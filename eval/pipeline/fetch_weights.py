@@ -137,6 +137,7 @@ def main() -> None:
             print(f"{state:9} {path.relative_to(REPO).as_posix()}")
         sys.exit(1 if missing else 0)
 
+    fetch_uav_dot()  # public: fetched even when the Kaggle files below cannot be
     missing = [k for k in KAGGLE if not ok(REPO / k[3], k[4])]
     if missing and shutil.which("kaggle") is None:
         sys.exit("the kaggle CLI is not installed (pip install kaggle).\n" + browser_help(missing))
@@ -146,7 +147,6 @@ def main() -> None:
         except subprocess.CalledProcessError:
             sys.exit(f"kaggle could not download {ref} (no API token, or this account has no "
                      f"access).\n" + browser_help(missing))
-    fetch_uav_dot()
     print("all Tier 1 weights are in place")
 
 

@@ -71,6 +71,7 @@ def test_pick_finds_the_file_plain_zipped_or_renamed(tmp_path):
 def test_without_the_kaggle_cli_it_prints_the_pages(tmp_path, monkeypatch):
     monkeypatch.setattr(fw, "REPO", tmp_path)
     monkeypatch.setattr(fw.shutil, "which", lambda name: None)
+    monkeypatch.setattr(fw, "fetch_uav_dot", lambda: None)  # no network in tests
     monkeypatch.setattr(sys, "argv", ["fetch_weights.py"])
     with pytest.raises(SystemExit) as e:
         fw.main()

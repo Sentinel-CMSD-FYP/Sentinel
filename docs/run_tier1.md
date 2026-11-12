@@ -1,15 +1,17 @@
 # Run Tier 1 on a GPU machine
 
 From a fresh clone to the dashboard with every model (A density, B points, C infrastructure,
-D flow, E tracks) running on an NVIDIA GPU. Tested so far on Kaggle T4 kernels and on a CPU only
-Windows PC; the RTX 4070 numbers of the sprint are still to be measured here (last section).
+D flow, E tracks) and the Tier 2 risk layer running on an NVIDIA GPU. Tested on Kaggle T4 kernels,
+a CPU only Windows PC and the team's Linux GPU PC (RTX 4000 Ada, the target GPU now; its numbers are
+in `docs/tier1_ticklist.md` v2).
 How a clip flows through the system: `docs/pipeline.md`. Per model facts: `docs/pipeline_models.md`.
 
 ## 1. What you need
 
 * NVIDIA GPU with a recent driver (`nvidia-smi` works), about 8 GB GPU memory for 4 streams.
-* Python 3.11 to 3.13, Node 20 or newer, git, and the GitHub CLI `gh` logged in to an account
-  with access to this repo (`gh auth login`); the trained weights are assets of a release here.
+* Python 3.11 to 3.13, Node 20 or newer, and git with access to this (private) repo.
+* For the trained weights: `pip install kaggle` and a Kaggle API token of an account with access to
+  the team's private Kaggle files, or a browser signed in to such an account (section 3).
 * About 15 GB of disk for DroneCrowd (only to rebuild the demo clips; own footage needs none).
 
 ## 2. Install (one Python environment for models and backend)
@@ -100,7 +102,7 @@ Tests that need weights or DroneCrowd skip themselves when those are missing.
 ## 7. Measure on this GPU (sprint targets)
 
 Kaggle T4 results are in `docs/decisions/0007-models-a-c-tier1-results.md` and
-`docs/pipeline.md` ("Live latency"). On the 4070:
+`docs/pipeline.md` ("Live latency"); RTX 4000 Ada results in `docs/tier1_ticklist.md` v2. On a GPU PC:
 
 ```bash
 # FPS of A and C alone, then 1 to 4 concurrent streams (DroneCrowd test frames)
@@ -115,3 +117,8 @@ Live latency, capture to overlay drawn (target 3 s or less), with the backend an
 section 5 running: open the Live page, paste `eval/pipeline/browser_latency.js` into the DevTools
 console, then `await latency.run(1)`, `await latency.run(3)`, `await latency.run(4)`. Worker side
 numbers per stream: `python eval/pipeline/live_latency.py data/samples/.streams/<id> ...`.
+Without a browser, the whole worker side run (1, 3 and 4 streams at once, all models) is
+`python eval/pipeline/live_latency_local.py --out runs/live` (on the shared PC under
+`infra/pc/gpu-job.sh`), and B + E per stream is `python eval/benchmark_be.py --infer-config
+ml/configs/infer_b.yaml --tracker-config ml/configs/tracker_e2_candidate.yaml --split test --streams 1 3 4
+--device cuda`.

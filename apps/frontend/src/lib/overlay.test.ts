@@ -64,4 +64,15 @@ describe('gridTop', () => {
     expect(gridTop(flow(0.1), arrows)).toBe(0.5)
     expect(gridTop(flow(2), arrows)).toBe(2)
   })
+
+  it('keeps risk on a fixed 0 to 1 scale, so a calm clip is not drawn hot', () => {
+    const risk = (r: number) =>
+      ({
+        schema_version: 1, clip_id: 'c', layer: 'risk', type: 'grid', frame_size: [10, 10],
+        max_age_frames: 1, grid: { rows: 1, cols: 1 }, units: 'risk_0_1', fields: ['risk'],
+        frames: { '0': { valid: [[1]], risk: [[r]] } },
+      }) as Layer & { type: 'grid' }
+    const heat = { layer: 'risk', type: 'grid', label: 'R', style: { render: 'heatmap', field: 'risk' } } as LayerMeta
+    expect(gridTop(risk(0.08), heat)).toBe(1)
+  })
 })
