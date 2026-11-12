@@ -116,7 +116,39 @@ def _tracks(device: str | None, points: Module, fps: float | None, **overrides) 
     return _about(m, "point tracker (tracker_e2_candidate)", points.cfg.every, "cpu")
 
 
+def _risk(device: str | None, sources: dict, fps: float | None, camera: dict | None,
+          **overrides) -> Module:
+    """Tier 2 risk layer (decision 0008): reads the layers its features need, builds no model."""
+    from dataclasses import replace as _replace
+
+    from sentinel_ml.features import FEATURES
+    from sentinel_ml.risk import RiskConfig, RiskModule, build_scorer
+
+    cfg = _replace(RiskConfig.from_yaml(CONFIGS / "risk.yaml"), **overrides)
+    scorer = build_scorer(cfg.scorer, [n for n in cfg.features if n in FEATURES], _from_repo)
+    area = None
+    if camera and sources:
+        from sentinel_ml.geometry import NadirCamera
+
+        size = getattr(next(iter(sources.values())), "frame_size", None) or (1920, 1080)
+        gsd = NadirCamera(camera["altitude_m"], camera["hfov_deg"], size[0]).gsd
+        area = (size[0] / cfg.cols * gsd) * (size[1] / cfg.rows * gsd)
+    m = RiskModule({k: v for k, v in sources.items()}, cfg, fps, area, scorer)
+    weights = _from_repo(cfg.scorer.weights) if scorer is not None else None
+    return _about(m, f"risk ({m.scorer_name})", cfg.every, "cpu", weights)
+
+
+def risk_reads() -> tuple[str, ...]:
+    """Layers the configured risk features read; built before the risk module."""
+    from sentinel_ml.features import FEATURES, layers_needed
+    from sentinel_ml.risk import RiskConfig
+
+    cfg = RiskConfig.from_yaml(CONFIGS / "risk.yaml")
+    return layers_needed([n for n in cfg.features if n in FEATURES])
+
+
 BUILDERS: dict[str, Callable[..., Module]] = {
+    "risk": _risk,
     "density": _density,
     "flow": _flow,
     "infrastructure": _infrastructure,
@@ -124,8 +156,9 @@ BUILDERS: dict[str, Callable[..., Module]] = {
     "tracks": _tracks,
 }
 NEEDS: dict[str, tuple[str, ...]] = {"tracks": ("points",)}  # passed to the builder by name
-USES_FPS = {"flow", "tracks"}  # builders that take the clip's fps
-USES_CAMERA = {"flow"}  # builders that take the clip.json "camera" block (altitude, FOV)
+READS = {"risk": risk_reads}  # derived modules: read these modules' samples, own thread live
+USES_FPS = {"flow", "tracks", "risk"}  # builders that take the clip's fps
+USES_CAMERA = {"flow", "risk"}  # builders that take the clip.json "camera" block (altitude, FOV)
 # Layers switched on when a clip opens. Points stay off (tracks already mark the people) and so
 # does flow (on DroneCrowd people barely move, so its arrows are mostly noise there).
 SHOWN = {"density", "infrastructure", "tracks"}
@@ -157,13 +190,16 @@ def build_modules(names: list[str], device: str | None = None, fps: float | None
             return
         if name not in BUILDERS:
             raise KeyError(f"unknown module {name!r}; available: {', '.join(available())}")
-        for dep in NEEDS.get(name, ()):
+        reads = READS[name]() if name in READS else ()
+        for dep in NEEDS.get(name, ()) + tuple(reads):
             add(dep)
-        lost = [dep for dep in NEEDS.get(name, ()) if dep in failed]
+        lost = [dep for dep in NEEDS.get(name, ()) + tuple(reads) if dep in failed]
         if lost:
             failed[name] = f"needs {lost}, which failed"
             return
         kwargs = {dep: built[dep] for dep in NEEDS.get(name, ())}
+        if name in READS:
+            kwargs["sources"] = {dep: built[dep] for dep in reads}
         if name in USES_FPS:
             kwargs["fps"] = fps
         if name in USES_CAMERA:

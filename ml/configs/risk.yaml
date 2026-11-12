@@ -1,0 +1,31 @@
+# Tier 2 risk module (decision 0008). Every number here is a starting point, not a measured
+# fact; the window size and the rule weights are to be chosen on the simulation validation set.
+rows: 9               # zone grid = density's grid (9 x 16, 120 px zones at 1920x1080)
+cols: 16
+every: 25             # one tick per second at 25 fps (also max_age_frames of the risk layer)
+window: 10            # W ticks; a zone is scored only when all W are valid (dwell rule)
+lag: 5                # frames after the tick before it is scored: flow stores a sample under the
+                      # first frame of its pair, so it exists gap (5) frames later
+wait_s: 3.0           # live only: longest wait for a slower model's sample of the tick
+features:             # computed in this order; the rule score reads the ones it knows
+  - density_mean
+  - density_trend
+  - density_gradient
+rule:
+  # Placeholder until decision m2 fixes the critical density with a citation. Fruin level of
+  # service F is above about 5 people / m2; 4 is used here as the alarm level.
+  critical_per_m2: 4.0
+  zone_area_m2: null  # null = derive from camera altitude and FOV, else assume area_assumed_m2
+  area_assumed_m2: 100.0   # DroneCrowd has no altitude; 120 px zone at an assumed ~0.1 m/px ~ 144
+  horizon_s: 10.0     # score looks this far ahead using the density trend
+  flag_at: 0.7        # a zone is flagged when risk >= this
+  top_k: 3            # features named per flagged zone
+scorer:
+  # rule = the score above. A trained model (p8a): kind xgb (Model G, xgboost Booster file),
+  # weights and feature_order (the JSON list of feature names it was trained on, which must all
+  # be in `features`). Paths are relative to the repo root. Needs `pip install -e ml[risk]`.
+  kind: rule
+  # kind: xgb
+  # weights: data/weights/risk/model_g.json
+  # feature_order: data/weights/risk/model_g_features.json
+  # name: G

@@ -129,6 +129,9 @@ def run_live(frames: Iterable[np.ndarray], modules: list[Module], clip_id: str, 
     if len(set(names)) != len(names):
         raise ValueError(f"module names must be unique, got {names}")
     groups = chains(modules)
+    for m in modules:
+        if hasattr(m, "live"):  # derived modules (risk) wait for slower models' samples live
+            m.live = True
     cond = threading.Condition()
     out = threading.Lock()  # on_sample and the error bookkeeping, one thread at a time
     queues: dict[str, deque] = {g[0].name: deque() for g in groups}

@@ -20,6 +20,8 @@ eval = ["matplotlib>=3.8", "scipy>=1.11"]  # eval/ scripts: threshold-sweep plot
 export = ["imageio-ffmpeg>=0.5"]  # H.264 video for the viewer; without it the video won't play
 # Locally install the CPU wheel first: pip install torch --index-url https://download.pytorch.org/whl/cpu
 density = ["torch>=2.2"]
+# Tier 2 trained risk scorer (Model G, XGBoost); the rule score needs nothing extra
+risk = ["xgboost>=2"]
 # YOLO26 (Model C); pulls torchvision, matplotlib, polars
 infra = ["ultralytics>=8.4"]
 # Model B (DOT + Pixel Distill, code in ml/third_party/uav-dot); smp 0.3.4 needs timm 0.9.7

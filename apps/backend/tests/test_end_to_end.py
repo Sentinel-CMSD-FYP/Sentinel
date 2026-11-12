@@ -77,7 +77,7 @@ def test_ingest_all_models_and_the_api(tmp_path, settings, client):
     layers = {n: client.get(f"/api/v1/clips/seq011/layers/{n}").json() for n in available()}
     assert {n: d["type"] for n, d in layers.items()} == {
         "density": "grid", "flow": "grid", "infrastructure": "polygons", "points": "points",
-        "tracks": "tracks"}
+        "risk": "grid", "tracks": "tracks"}
 
     # Not only valid JSON: the counts on frame 0 must be near the ground truth.
     count = sum(map(sum, layers["density"]["frames"]["0"]["density"]))
@@ -87,6 +87,9 @@ def test_ingest_all_models_and_the_api(tmp_path, settings, client):
     assert len(layers["tracks"]["frames"][str(N_FRAMES - 1)]) > 0.5 * GT_FRAME_0
     assert layers["infrastructure"]["frames"]["0"]  # walls and vehicles on frame 0
     assert "0" in layers["flow"]["frames"]
+    # 10 frames is one tick: risk has its entry but no zone has a full window, so none is scored.
+    risk = layers["risk"]["frames"]
+    assert list(risk) == ["0"] and not any(map(any, risk["0"]["valid"]))
 
 
 def test_upload_and_run_through_the_api(tmp_path, settings, client, monkeypatch):

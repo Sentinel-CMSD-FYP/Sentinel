@@ -93,6 +93,36 @@ number, unique within the clip, and never reused for a different person. Optiona
                "5": [[7, 748.2, 592.9, 0.9], [8, 761.1, 601.0, 0.8]]}
   }
 
+## Example: the risk layer (Tier 2, a grid with extra keys)
+
+The risk layer (decision 0008, `ml/src/sentinel_ml/risk/layer.py`; how to add features and
+models: `docs/tier2_features.md`; a sample: `docs/samples/demo_fake_risk.json`) is a normal grid layer. It
+needs no new type. It uses density's 9 x 16 zone grid and has one entry per second
+(`max_age_frames` 25 at 25 fps). Its fields are:
+
+  risk      risk of the zone, 0 to 1 (units "risk_0_1")
+  flag      1 where risk >= flag_at, else 0
+  history   how many ticks of valid history the zone has, 0 to window. A zone with valid = 0
+            and history < window is still filling up and is drawn grey.
+  top1..topK  for a flagged zone, the index into feature_names of the features that raised
+            its risk most (best first). -1 means none. This explains a flag (FR5).
+
+It also has four extra top-level keys. Readers that do not know them must ignore them:
+
+  feature_names  e.g. ["density_mean", "density_trend", "density_gradient"]
+  window         W, the ticks a zone must stay valid before it gets a score (10)
+  flag_at        the flag threshold (0.7)
+  scorer         "rule" today. A trained model gives its own name.
+
+A zone has valid = 1 only when every layer its features read was valid for the last W ticks.
+Any gap restarts the count for that zone, and an old score is never kept. An entry is keyed by
+the tick frame (0, 25, 50, ...). The module writes it 5 frames later, because flow stores a
+sample under the first frame of its pair.
+
+  "frames": {"225": {"valid": [[1, 0, ...], ...], "risk": [[0.42, 0, ...], ...],
+                     "flag": [[0, 0, ...], ...], "history": [[10, 3, ...], ...],
+                     "top1": [[-1, -1, ...], ...], "top2": ..., "top3": ...}}
+
 ## What to send Mahid
 
 1. Your layer file(s), one per clip, named after the layer: density.json, points.json, ...
