@@ -39,7 +39,16 @@ sample as soon as it arrives. See "Live streams" in `apps/backend/README.md` and
 `apps/frontend/README.md`; latency below.
 
 `CLIPS_ROOT` defaults to `data/samples/` (gitignored). Layers on a clip today: `density` (A, grid),
-`points` (B), `infrastructure` (C, polygons), `flow` (D, grid of u, v, speed), `tracks` (E).
+`points` (B), `infrastructure` (C, polygons), `flow` (D, grid of u, v, speed), `tracks` (E), and
+the Tier 2 `risk` layer (grid of risk, flag, history, top features; see `docs/layers/layers.md`
+and decision 0008).
+
+`risk` runs no model of its own. It reads the `samples` of the layers its features need
+(`READS` in the registry, today density only), so it is built after them and runs last, or in
+its own thread when live. It scores each one-second tick 5 frames late (`lag`), and live it
+waits up to `wait_s` (3 s) for a slower model's sample before it counts that tick as a gap.
+Config: `ml/configs/risk.yaml`. The scorer is a rule until trained models plug in through
+`sentinel_ml.risk.scorer.load_scorer`.
 
 Own footage: give the camera at ingest (`ingest_clip --altitude 60 --dfov 82.1`, or the camera
 fields of the upload form). It is kept as clip.json `camera`, and every run (local, Kaggle, live)
@@ -70,7 +79,8 @@ video, a video size that differs from clip.json, and layers the clip already has
 2. Register a builder in `BUILDERS` (`ml/src/sentinel_ml/pipeline/registry.py`): config from
    `ml/configs/`, weights through `_from_repo`, wrapped with `_about(...)`. Add it to `NEEDS`,
    `USES_FPS` or `SHOWN` if it uses another module's output, the clip's fps, or should start
-   visible.
+   visible. A module that reads other modules' samples but is not in their chain (like `risk`)
+   goes in `READS` instead of `NEEDS`.
 3. Run `python manage.py run_models <clip> --modules <name>`, then check the layer in both
    frontend views. A new layer type also needs a renderer in `apps/frontend/src/lib/overlay.ts`.
 4. Add unit tests in `ml/tests/`; the end to end test below picks up every registered module
@@ -79,6 +89,12 @@ video, a video size that differs from clip.json, and layers the clip already has
 No model specific code goes into the backend.
 
 ## Live latency (step 29, 2026.10.21)
+
+**Re-measured 2026.11.12 on the RTX 4000 Ada GPU PC** (`eval/pipeline/live_latency_local.py`, same
+source and method, all models plus risk): every layer is under 3 s at 1, 3 and 4 streams (worst p90
+1.52 s, points/tracks at 4 streams), and every reader keeps 25 fps. Only B covers fewer frames per
+stream as streams are added (about 10, 3.8 and 2.7 FPS). See `docs/tier1_ticklist.md` v2, rows 7 and
+16 to 18. The T4 and CPU numbers below are the step 29 record.
 
 Source: `live_demo48` (DroneCrowd 11, 23, 70, 71 back to back, 1200 frames, 25 fps, 1920x1080), all
 five models, streams started together, numbers over the time all were live. Latency = frame
