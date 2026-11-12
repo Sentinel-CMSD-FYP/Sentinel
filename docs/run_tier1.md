@@ -38,10 +38,15 @@ python eval/pipeline/fetch_weights.py --check  # only reports
 
 | model | file | from |
 |---|---|---|
-| A DMCount | `data/weights/dmcount/finetune_e4.pth` (md5 725694ba...) | release `tier1-models` of this repo |
-| C YOLO26 | `data/weights/yolo26/model_c_best.pt` (md5 12213bde...) | release `tier1-models` of this repo |
+| A DMCount | `data/weights/dmcount/finetune_e4.pth` (md5 725694ba...) | private Kaggle dataset `ahmar004/sentinel-dmcount-ckpt`, file `best.pth` |
+| C YOLO26 | `data/weights/yolo26/model_c_best.pt` (md5 12213bde...) | output of the private Kaggle notebook `ahmar004/sentinel-infra-train`, file `run/weights/best.pt` |
 | B DOT | `ml/third_party/uav-dot` at a6d3664 + `checkpoints/dot_pd_dronecrowd_51.00.ckpt` | authors' GitHub + Google Drive |
 | D, E, geometry | none | |
+
+A and C need `pip install kaggle` and a Kaggle API token (`~/.kaggle/kaggle.json`) of the owner or a
+collaborator. Without them the script prints the two Kaggle pages; download the files in a browser
+and put them at the paths above (a browser may save a torch file as `.zip`: rename it). The GitHub
+release `tier1-models` named in older notes was never created.
 
 The first time B is built, torch also downloads its MiT b2 encoder (94 MB).
 

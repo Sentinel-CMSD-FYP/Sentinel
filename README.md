@@ -183,8 +183,10 @@ python eval/pipeline/fetch_weights.py
 python eval/pipeline/fetch_weights.py --check
 ```
 
-The first command downloads what is missing: models A and C from the GitHub release `tier1-models`,
-and model B from its authors (their code at a fixed version plus their checkpoint). It checks every file
+The first command downloads what is missing: models A and C from the team's private Kaggle files
+(account `ahmar004`; needs `pip install kaggle` and a Kaggle API token of an account with access, or
+download them in a browser: the script prints the two pages and where each file goes), and model B
+from its authors (their code at a fixed version plus their checkpoint). It checks every file
 by its md5. The second command only reports; every line should say ok. D, E and geometry need no
 weights.
 
@@ -322,7 +324,7 @@ clip, most of it waiting for Kaggle.
 |---|---|---|
 | `No module named 'django'` | the environment is not active | run `.venv\Scripts\Activate.ps1`, or use `..\..\.venv\Scripts\python` |
 | `torch.cuda.is_available()` prints `False` | PyTorch for CPU was installed | repeat step 4 of Way A with the CUDA index |
-| `fetch_weights.py` cannot find the release | `gh` is not logged in, or has no access to the repo | `gh auth login` with an account in the team |
+| `fetch_weights.py` cannot download A or C | no `kaggle` CLI, no API token, or the account has no access to the private Kaggle files | `pip install kaggle` and put a token in `~/.kaggle/kaggle.json`, or download the two files in a browser from the pages the script prints |
 | The clip list is empty | no clips in `data/samples/`, or the backend is not running | build or copy clips, start terminal 1 |
 | The video does not play | the video tools are missing | `pip install -e "ml[export]"` |
 | An upload says a model failed | that model could not run (for example no weights) | the other layers are still added; read the error in the panel |
