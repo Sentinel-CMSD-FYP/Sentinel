@@ -1,5 +1,7 @@
 # Note for the supervisor: tracking count-error target
 
+> **Outcome (reported by Ahmed, 30 November 2026):** the supervisor approved the 25% target and approved night and dusk as out of scope. The signature on the Phase 0 sheet is not confirmed.
+
 **Measured.** 37.9% with the 45-frame filter (35.2% without). DroneCrowd test, 30 clips, 5,092 people, frozen settings, second look, not blind.
 
 **Update, 30 November.** After a per-clip fix to Model B's score threshold (decision 0017), the same measure gives **16.8%** (day only 16.0%), which meets both 25% and 35%. It is the third look at the test split and not blind: the cause was found on test clips, and the rule was chosen on validation. ID switches remain (about 1 per person), so identity stability is still judged by eye only.

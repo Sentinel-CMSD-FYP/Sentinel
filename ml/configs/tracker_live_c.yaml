@@ -1,0 +1,17 @@
+# Live per-stream score threshold (decision 0018) on the E-6 benchmark tracker: same as
+# tracker_selected_e2.yaml plus adaptive_r (calibrated on val, decision 0016). Not a result config.
+tracker:
+  max_age: 25
+  min_hits: 3
+  score_thr: 0.35
+  size_px: 20
+  border_margin_px: 10
+  p_pos: 10.0
+  p_vel: 10000.0
+  q_pos: 1.0
+  q_vel: 0.5
+  r_meas: 1.0
+  max_age_s: 3.0
+  adaptive_r: 0.7237
+  adaptive_floor: 0.2
+  adaptive_frames: 100
