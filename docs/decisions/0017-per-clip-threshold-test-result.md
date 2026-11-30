@@ -32,7 +32,7 @@ Read this with the limits below before using it.
 - **Unfiltered, the picture is worse:** 2.05 IDs per person (104.5 % error). Only the 45-frame filter removes the short fragments. The filter needs the whole clip, so it is an offline measure.
 - **Not blind and not unseen:** the rule was found on test clips. A fair estimate for unseen footage needs our own footage or a clean split.
 - **C is computed offline here.** The median score uses the clip's first 100 frames and is applied to the whole clip. A live version would use a running median for the first 100 frames; this has not been tested.
-- **Speed not re-measured.** A lower threshold passes more points to the tracker; B's cost is unchanged. B+E FPS with C has not been run.
+- **Speed:** B+E FPS with C has not been run on the GPU. The tracker alone was timed on this PC's CPU (clips 11, 22, 111, 17, 1,200 frames, one run each): 499 frames/s with the fixed 0.35 and 288 frames/s with C, about 3.5 ms per frame against roughly 100 ms per frame for B+E at 10 FPS. B's cost does not change. The full B+E number still needs the GPU benchmark.
 - **Run 2 differs from this run in `max_age`** (3 s against 25 frames). The clean comparison is run 1 (same tracker, fixed 0.35).
 - The released B weights were probably selected using test frames (decision 0003), so B's test numbers may be slightly optimistic.
 
