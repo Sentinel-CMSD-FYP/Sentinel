@@ -1,0 +1,13 @@
+# Config for eval/score_thr_candidates.py. Values fixed BEFORE it ran (docs/decisions/0016).
+# Do not change them after seeing results.
+data_config: ml/configs/dronecrowd_data.yaml
+tracker_config: ml/configs/tracker_selected.yaml   # frozen; only score_thr is varied
+points_dir: data/outputs/points/val                # the script refuses the test split
+min_len_frames: 45
+cap: 0.35          # the current global threshold; C is never stricter than this
+floor: 0.20        # B's own operating threshold (decision 0004)
+thr_a: 0.25        # candidate A, one global threshold
+n_frames: 100      # C: median score over the clip's first 100 frames
+guard_points: 1.0  # a candidate may be at most this many points worse than the reference (val, filtered)
+min_coverage: 0.88 # and must keep mean GT-people coverage at least this
+out_dir: data/outputs/score_thr_candidates
