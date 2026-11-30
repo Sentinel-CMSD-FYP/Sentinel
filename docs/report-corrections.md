@@ -9,6 +9,8 @@ Speed figures below are from `docs/decisions/0012-e5-speed.md` (RTX 4000 Ada, Dr
 |---|---|---|
 | 3 (B) | Measured `F1 0.689 (P 0.718, R 0.662)`, Status `Reported` | Measured `F1 0.689 (P 0.718, R 0.662), threshold 0.2 chosen on validation, released weights`. Status `Met (reported; no F1 target)` |
 | 4 (E) | Measured `37.9% filtered; IDF1 0.388, HOTA 0.300`, Status `Reported` | Measured `37.9% filtered (35.2% unfiltered); IDF1 0.388, HOTA 0.300`. Status `Gap: target 35% (stretch 25%) missed` |
+
+> **Update 30 Nov 2026 (decision 0017):** with the per-clip score threshold the filtered count error is 16.8% (IDF1 0.465, HOTA 0.361), which meets 35% and 25% on DroneCrowd. It is the third look at the test split, not blind, and ID switches remain (about 1 per person). The sentences below that say 37.9% / gap / IDF1 0.388 predate this and need rewording before the report is final, once the supervisor has signed the target.
 | 6 (B+E speed) | Measured `4.9-5.3 on a Kaggle T4`, Status `At target` | Measured `RTX 4000 Ada: 10.2 FPS for 1 stream; 4.4 for 3 streams and 3.3 for 4 streams (lowest stream). Earlier Kaggle T4: 4.9-5.3`. Status `Met for 1 stream; Gap for 3 to 4 streams` |
 | 10 (latency, streams) | Measured `First single-stream check 1.4 s`, Status `Full test at Tier 2 start` | Measured `Latency not measured (a first single-stream check showed 1.4 s). 3 to 4 streams: see row 6`. Status `Not measured (latency)` |
 | 2 (A) | Status `Refined in Tier 2` | Status `Gap (25.1% and 28.0% against 15%)` |
