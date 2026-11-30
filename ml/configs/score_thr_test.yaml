@@ -1,0 +1,14 @@
+# Config for eval/score_thr_test.py: the single test scoring of candidate C (docs/decisions/0016).
+# Values fixed on val before this ran. Do not change them after seeing results.
+data_config: ml/configs/dronecrowd_data.yaml
+tracker_config: ml/configs/tracker_selected.yaml      # same frozen tracker as run 1 (score 0.35 there)
+val_results: data/outputs/score_thr_candidates/results.json   # holds r, calibrated on val
+points_dir: data/outputs/points
+trackeval_path: ml/third_party/uav-dot-track/eval/TrackEval
+tracks_dir: data/outputs/tracks_c
+out_dir: data/outputs/trackeval_c
+min_len_frames: 45
+thresholds: [0.5, 0.3]      # IoU 0.5 primary, 0.3 secondary, as in decision 0009
+cap: 0.35
+floor: 0.20
+n_frames: 100
