@@ -74,10 +74,10 @@ s_frontend() {
   docker run --rm --user "$UID:$GID" -e HOME=/tmp -v "$PWD/apps/frontend:/app" -w /app node:20 \
     bash -c "npm ci && npm run lint --if-present && npm test --if-present && npm run build"
 }
-s_pipeline() {
-  find ml/src/sentinel_ml/pipeline -name '*.py' ! -name '__init__.py' 2>/dev/null | grep -q . \
-    || { echo "ml/src/sentinel_ml/pipeline has no code yet"; return 77; }
-  echo "pipeline code exists but no entry point is defined in this script yet"; return 77
+s_pipeline() {  # density, flow, points, tracks and risk on one val clip (Tier 1 chain plus Tier 2)
+  [ -f data/weights/dmcount/finetune_e4.pth ] || { echo "Model A weights missing: python eval/pipeline/fetch_weights.py"; return 1; }
+  [ -d "${SENTINEL_DATA_DIR:-data/dronecrowd}/val_data" ] || { echo "dataset missing: set SENTINEL_DATA_DIR (see docs/gpu-pc-setup.md)"; return 1; }
+  ml env PYTHONPATH=ml/src python eval/pipeline/tier2_smoke.py --out data/outputs/smoke/tier2_risk.json
 }
 
 stage "1 GPU + torch (host and container)"      s_gpu
@@ -89,7 +89,7 @@ stage "4 Tracking smoke on those points"        s_tracking_smoke
 for m in flow density geometry risk features; do stage "5 module: $m" "s_module $m"; done
 stage "6 Backend (ruff, migrations, pytest)"    s_backend
 stage "7 Frontend (npm ci, lint, test, build)"  s_frontend
-stage "8 Pipeline end-to-end"                   s_pipeline
+stage "8 Pipeline end-to-end with Tier 2 risk"  s_pipeline
 
 echo; echo "================ SUMMARY ================"; printf '%s\n' "${RESULTS[@]}"
 [ $FAILED -eq 0 ] && echo "OVERALL: PASS (no failures; SKIPs are listed above)" || echo "OVERALL: FAIL"
