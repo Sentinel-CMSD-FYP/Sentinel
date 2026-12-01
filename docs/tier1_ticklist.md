@@ -1,6 +1,6 @@
 # Tier 1 tick list (sprint [3-5]) and Tier 2 handover
 
-Date: 2026.10.21, v2 2026.11.12 (rows 7, 8, 10, 11, 16, 17, 18 re-measured on the RTX 4000 Ada)   Owner: Ahmar   Status: DRAFT for team review
+Date: 2026.10.21, v2 2026.11.12 (rows 7, 8, 10, 11, 16, 17, 18 re-measured on the RTX 4000 Ada), v3 2026.12.01 (end of sprint: team results merged from `docs/tier1-status.md` and decisions 0014 to 0026, live site engine added as s4.3)   Owner: Ahmar   Status: DRAFT for team review
 Context: the sprint asks to go through Phase 0 sheet s4.1 to 4.2 row by row, put the measured number
 beside each target and mark pass, fail or gap. The Phase 0 sheet itself is not in the repo and is
 unsigned, so the rows below are rebuilt from the sprint task targets (`guide/Sentinel Tier 1 Sprint.html`),
@@ -28,18 +28,18 @@ DroneCrowd official test split (30 clips, 9000 frames, all clips incl. night) un
 
 | # | Target | Source | Measured | Verdict |
 |---|---|---|---|---|
-| 1 | A density, sparse (< 100 people) count error ≤ 15% (MAE main number) | sprint [2-5], 0005 | 25.1%, MAE 17.3 (day only 10.2%) | fail (provisional), night drives it |
-| 2 | A density, moderate (100 to 200) ≤ 15% | sprint [2-5], 0005 | 28.0%, MAE 39.9 (day only 24.6%) | fail (provisional) |
+| 1 | A density, sparse (< 100 people) count error ≤ 15% (MAE main number) | sprint [2-5], 0005 | 25.1%, MAE 17.3 (day only 10.2%). v3: retraining with scale and low light augmentation (0024) gave no checkpoint past the val guard, so `finetune_e4` stays and test was not scored again (0026) | fail, night drives it (night approved as out of scope, 0019) |
+| 2 | A density, moderate (100 to 200) ≤ 15% | sprint [2-5], 0005 | 28.0%, MAE 39.9 (day only 24.6%); unchanged after 0026 | fail |
 | 3 | A density, dense (> 200) ≤ 25% | sprint [2-5], 0005 | 8.0%, MAE 18.6 | pass (provisional) |
 | 4 | System count per bucket with the chosen split (B points for sparse and moderate, A for dense; step 10) | sprint [2-7] | sparse 24.2% (B), moderate 26.3% (B), dense 8.0% (A) | sparse and moderate fail, dense pass (provisional) |
 | 5 | B point localisation F1 at 10 px | sprint [0-3], [0-4] | 0.689 (P 0.718, R 0.662) | gap: no numeric target set (log 11 Oct) |
-| 6 | E tracking count error ≤ 25% (stretch); provisional sign off ≤ 35% with the 45 frame filter | sprint [0-7], project log 18 Oct | 37.9% filtered, 35.2% unfiltered; IDF1 0.388, HOTA 0.300 | fail (provisional) on both figures |
-| 7 | B + E ≥ 5 FPS per stream on the RTX 4070 | sprint [0-9] | **4000 Ada:** `benchmark_be.py` (B shared, one tracker per stream): 10.8 FPS at 1 stream, 4.0 at 3, 3.1 at 4 (all streams together ~12 FPS, B 85 ms per frame alone). Live run: points ran on 10.3 FPS of frames at 1 stream, 3.7 to 3.9 at 3, 2.7 to 2.8 at 4 (the rest dropped by design). Old: T4 4.9 to 5.3, CPU 0.9 | pass at 1 stream; fail at 3 and 4 (B's GPU throughput, ~12 FPS in total, is shared) |
+| 6 | E tracking count error ≤ 25% with the 45 frame filter (supervisor approved, reported 2026.11.30; signature not confirmed) | sprint [0-7], 0019 | v3: **16.8%** filtered (median 11.6%) with the per clip score threshold (0017; third look at test, not blind); IDF1 0.465, HOTA 0.361. Old (v2): 37.9% filtered, IDF1 0.388 | pass on DroneCrowd, with limits (not blind, offline filter, about 1 ID switch per person) |
+| 7 | B + E ≥ 5 FPS per stream on the RTX 4070 | sprint [0-9] | **4000 Ada:** `benchmark_be.py` (B shared, one tracker per stream): 10.8 FPS at 1 stream, 4.0 at 3, 3.1 at 4 (all streams together ~12 FPS, B 85 ms per frame alone). Live run: points ran on 10.3 FPS of frames at 1 stream, 3.7 to 3.9 at 3, 2.7 to 2.8 at 4 (the rest dropped by design). Old: T4 4.9 to 5.3, CPU 0.9 | pass at 1 stream; fail at 3 and 4 (B's GPU throughput, ~12 FPS in total, is shared). v3: opt in fp16 for B (0014, val F1 0.8635 to 0.8629) gives 12.98 / 5.65 / 4.35 FPS lowest stream at 1 / 3 / 4: 3 streams pass (p95 4.90 just under), 4 streams still fail |
 | 8 | A density keeps its 1 sample per second per stream (no numeric FPS target) | sprint [2-11] | **4000 Ada:** fp16 55 ms per frame (18.2 FPS) alone, 164 ms under 4 streams; live: 48 of 48 samples at 1, 3 and 4 streams, none dropped. Old: T4 140 / 295 ms | pass |
-| 9 | C infrastructure mAP (no numeric target) | sprint [2-9] | mask mAP50 0.318, `mAP50-95` 0.185 (30 val images); obstruction 0.778, wall 0.492, barrier 0.002, gate_exit 0 | gap: no numeric target; barrier and gate_exit not learned |
+| 9 | C infrastructure mAP (no numeric target) | sprint [2-9] | mask mAP50 0.318, `mAP50-95` 0.185 (30 val images); obstruction 0.778, wall 0.492, barrier 0.002, gate_exit 0 | gap: no numeric target; barrier and gate_exit not learned. v3 per class F1 (val, 0025): obstruction 0.758, wall 0.474, barrier 0, gate_exit 0, all 0.663 (P 0.766, R 0.584) |
 | 10 | C speed: runs every few seconds per stream | sprint [2-11] | **4000 Ada:** fp16 14.5 ms per frame (69 FPS) alone, 44 ms under 4 streams; live: 10 of 10 runs per stream at 1 to 4 streams. Old: T4 41 ms | pass |
 | 11 | D flow fits the ≥ 5 FPS / 3 s budget when sharing the GPU | sprint [1-8] | **4000 Ada box** (flow is Farneback on the CPU, i7-14700, 28 threads): live capture to ready median 0.33 s at 1 stream, 0.34 at 3, 0.40 at 4 (p90 0.34 / 0.38 / 0.46); 96 of 96 runs per stream. Old: T4 box 1.3 / 4.2 / 5.5 s | pass |
-| 12 | D flow accuracy against the DroneCrowd trajectory proxy | sprint [1-7], [1-12] | not recorded on this branch (Mahid's D results table) | gap: ask Mahid |
+| 12 | D flow accuracy against the DroneCrowd trajectory proxy | sprint [1-7], [1-12] | report B.1 row 8: flow recovers up to 0.88 of annotated head speed. m3 (val, 30 clips): end point error 1.66 px against 3.69 px for no motion (skill 0.551) at downscale 0.5, window 9 | gap: no numeric target |
 | 13 | Geometry px to m on an object of known size | sprint [1-6], 0006 | unit test: 4.5 m car back within 2 to 3%; seq011 parked cars imply 86 m (assumed 60 m), so DroneCrowd altitude is unknown | pass (unit test); real footage gap (row 15) |
 | 14 | Walking speed comes out near 1.2 m/s | sprint [1-10] | seq011 tracks, moving median 1.03 m/s (p90 1.30) at the car implied altitude; flow cell means 0.05 m/s (cells mix people and still ground) | pass for tracks (altitude assumed); flow cells far below |
 | 15 | Own 40 to 80 m footage through the whole pipeline, geometry checked | sprint [1-9], [3-n2] | software ready (upload with camera fields, `geometry_check.py`); no footage exists | gap: no footage (0006 open issue 2) |
@@ -51,27 +51,46 @@ DroneCrowd official test split (30 clips, 9000 frames, all clips incl. night) un
 
 | # | Check | Source | Result | Verdict |
 |---|---|---|---|---|
-| 19 | Track IDs do not flicker or swap on the best and worst clips | sprint [0-8] ("qualitative by design") | clips rendered by Ahmed's fixed rule (E-4); his judgement not yet recorded. On seq011, 43% of matched people keep one id (step 24) | gap: Ahmed's E-4 judgement |
+| 19 | Track IDs do not flicker or swap on the best and worst clips | sprint [0-8] ("qualitative by design") | v3 (0011, 0013): stable by eye on clips 16, 22, 23, 24, 101 where B finds the people; 17, 18, 108 fail because B misses people; TrackEval counts about 2 tracks per person in dense clips | pass by eye only, not supported by TrackEval in dense clips (Ahmed gives the final label) |
 | 20 | Combined overlay: points, tracks, flow arrows, density, infrastructure, with toggles | sprint [3-3] | all five layers on the 4 demo clips, single and split views, faint density, coarse arrows, polygon hover (step 25) | pass |
 | 21 | One stream shown live in the frontend | sprint [3-n3] | live mode with MJPEG picture, samples drawn as they arrive, grid of 1 to 4 streams (steps 28, 29) | pass |
 | 22 | Night clips | project log 18 Oct (out of scope) | A 85.0% (bias -85%), B 45.4%, seq070 density ~5 vs GT 42 | reported, no target (out of scope) |
 | 23 | Dusk clips | project log 18 Oct (no target) | A val dusk 19.3% (bias -19.3%) | reported, no target |
 
-Summary (v2):
-* Pass: #3, #8, #10, #11, #16, #17, #18, #20, #21; in part #4 (dense), #7 (1 stream), #13 (unit test),
-  #14 (tracks).
-* Fail (provisional unless stated): #1, #2, #6; in part #4 (sparse, moderate); #7 at 3 and 4 streams
-  (measured, not provisional: B + E reach 4.0 and 3.1 FPS per stream; B's ~12 FPS on the GPU is shared).
-* Gap, no target or no data: #5, #9, #12, #15. Waiting for Ahmed: #19.
-* v1 said the CPU side capped live streams at ~20 frames/s. On this PC it does not: every reader keeps
-  25 fps at 4 streams (see also `eval/pipeline/cpu_side_bench.py`).
+Summary (v3, 2026.12.01):
+* Pass: #3, #6, #8, #10, #11, #16, #17, #18, #20, #21, #24 to #27; in part #4 (dense), #7 (1 stream,
+  and 3 streams with fp16), #13 (unit test), #14 (tracks), #19 (by eye).
+* Fail: #1, #2 (A sparse and moderate; retraining did not help, 0026); in part #4 (sparse,
+  moderate); #7 at 4 streams even with fp16 (4.35 FPS).
+* Gap, no target or no data: #5, #9, #12, #15, #28.
+* Changed since v2: #6 fail to pass (0017), #7 at 3 streams with fp16, #19 judged, #9 and #12 got
+  numbers, s4.3 added.
 
 Sources for every number: 0007 (A, C, A + C streams), `docs/pipeline.md` "Live latency" (rows 16 and 17),
 `docs/project-log.md` summary table (B, E), `docs/pipeline_models.md` (D timing),
 `data/outputs/geometry_check/seq011_60m/` (rows 13, 14), `data/samples/seq0*/clip.json` `produced_by`
 (row 7).
 
+## s4.3 Site system (added v3): the live engine behind the Sentinel frontend
+
+Measured on the RTX 4000 Ada with 4 looping DroneCrowd streams (density, flow and risk on the GPU),
+`apps/backend/apps/ops`, 2026.12.01 (`../progress.md` 8.2 in the workspace).
+
+| # | Check | Source | Measured | Verdict |
+|---|---|---|---|---|
+| 24 | Site map updates once a second from 4 drones | SRS FR1, 3.1 | soak 12 min: 721 ticks, largest gap 1.03 s, no tick over 3 s, no backend errors | pass |
+| 25 | Tick latency of the fused grid ≤ 3 s (SRS asks 2 s at p95) | sprint [3-4], SRS | median about 0.26 s, p95 0.35 s (0.74 s in the window with a worker restart); browser about 1.2 s | pass |
+| 26 | Honest states: stale after 2 s, gap after 10 s, observed only after 30 s dwell | SRS | server killed under an open map: banner, stale, gap, automatic reconnect, scores back after the dwell | pass |
+| 27 | A failed stream worker comes back | reliability | silent worker replaced after 10 s, measured 12 s (was 62 s) | pass |
+| 28 | Risk flags scored against labels | rule 5 | rule score only, no labelled crowd risk data, so no F1 | gap |
+
+GPU memory 5.5 GB with 4 streams. Server memory still grows slowly while the one hour history
+fills (117 to 150 MB over 12 min); a longer soak is not done.
+
 ## What Tier 2 consumes
+
+Note v3: two Tier 2 implementations exist (this branch, decision 0008, used by the live site engine,
+and `feat/ml-tier2-risk`, decisions 0022 and 0023). The team picks one before the merge.
 
 Every output is a layer in a clip folder (`<CLIPS_ROOT>/<clip_id>/layers/<name>.json`, contract
 `docs/layers/`, `schema_version` 1, string frame keys, `frame_size` [1920, 1080] for DroneCrowd), served
@@ -94,11 +113,11 @@ device, seconds). Density for dense zones comes from A and counts for sparse and
 ## Gaps carried into Tier 2
 
 * Accuracy: night undercount (A 85%, B 45%); low altitude overcount by A (clips 17, 18, ~70%); moderate
-  bucket above 15% for A and B; E count error 37.9% and IDF1 0.388, set mainly by B's misses; C barrier and
+  bucket above 15% for A and B; E IDF1 0.465 (count error 16.8% only with the per clip threshold), limited by B's misses; C barrier and
   gate_exit not learned (58 and 10 labels), 120 of 150 C images never reviewed by a person.
-* Speed: all GPU numbers are T4, none 4070 (step 31b). The CPU side of a live stream (decode, x264
-  recording, preview JPEG, Farneback) caps throughput, so live real time holds for about 1 stream; ideas:
-  x264 ultrafast or recording in its own thread, a read rate option, flow on a smaller frame.
+* Speed (v3): GPU numbers are now on the RTX 4000 Ada, which replaced the 4070 as the target. The CPU
+  side is not a limit on this PC (25 fps readers at 4 streams). B + E at 4 streams stays below 5 FPS
+  even with fp16.
 * Live: the tracker assumes B runs every frame, so when live frames are skipped it associates over longer
   gaps than tuned; points and tracks of a saved stream flicker on replay (`max_age_frames` 1 with skipped
   frames).
