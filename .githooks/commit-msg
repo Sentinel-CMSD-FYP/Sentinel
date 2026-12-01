@@ -1,0 +1,22 @@
+#!/bin/sh
+# Every Sentinel commit is authored by Ahmar only (GitHub Ahmar004), never by Claude.
+# This hook removes any Claude or Anthropic attribution line from the message and
+# refuses a commit whose author or committer identity is Claude or Anthropic.
+# Enabled by: git config core.hooksPath .githooks (the SessionStart hook in
+# .claude/settings.json sets it). See CLAUDE.md, rule 1.
+
+msg_file="$1"
+
+for who in GIT_AUTHOR_IDENT GIT_COMMITTER_IDENT; do
+    ident=$(git var "$who")
+    case "$ident" in
+        *[Aa]nthropic*|*[Cc]laude*)
+            echo "commit refused: $who is \"$ident\"; use Ahmar Ali <csgeek2004@gmail.com>" >&2
+            exit 1 ;;
+    esac
+done
+
+tmp="$msg_file.sentinel.$$"
+grep -viE '^[[:space:]]*co[ _-]?authored[ _-]?by:.*(claude|anthropic)|^[[:space:]]*claude[ _-]?session:|generated (with|by) .*claude|claude\.(ai|com)/(code|claude.code)|noreply@anthropic\.com' "$msg_file" \
+    | awk 'NF { for (; blank > 0; blank--) print ""; print; next } { blank++ }' > "$tmp"
+mv "$tmp" "$msg_file"
