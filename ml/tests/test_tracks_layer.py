@@ -20,6 +20,8 @@ SIZE = (240, 320)  # (h, w) of the fake frames
 E2 = TrackerConfig(**yaml.safe_load((CONFIGS / "tracker_e2_candidate.yaml").read_text())["tracker"])
 
 
+AVAILABLE = "available: density, flow, infrastructure, points, risk, tracks"
+
 def check_layer():
     path = ROOT / "docs" / "layers" / "check_layer.py"
     spec = importlib.util.spec_from_file_location("layers_check", path)
@@ -126,5 +128,5 @@ def test_build_modules_adds_points_once_and_first(monkeypatch):
     assert modules[1].points is made[0] and modules[1].tracker_cfg.max_age == 75
     modules = build_modules(["tracks", "points"], fps=25.0)
     assert [m.name for m in modules] == ["points", "tracks"] and len(made) == 2
-    with pytest.raises(KeyError, match="available: density, flow, infrastructure, points, risk, tracks"):
+    with pytest.raises(KeyError, match=AVAILABLE):
         build_modules(["nope"])

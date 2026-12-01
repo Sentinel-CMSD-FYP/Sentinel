@@ -1,5 +1,6 @@
 """Tests for sentinel_ml.localization.data on a tiny synthetic DroneCrowd-shaped fixture."""
 
+import os
 from pathlib import Path
 
 import cv2
@@ -161,12 +162,14 @@ def test_draw_points_returns_bgr_image_with_dots(root, manifest):
     assert (out[9, 7] == [0, 0, 255]).all()  # red dot (BGR) at x=7, y=9
 
 
-REAL = Path(__file__).resolve().parents[2] / "data" / "dronecrowd"
+REAL = Path(os.environ.get("SENTINEL_DATA_DIR")
+            or Path(__file__).resolve().parents[2] / "data" / "dronecrowd")
+REAL_GT = REAL / TEST_DIR / "ground_truth" / "GT_img011001.mat"
 
 
-@pytest.mark.skipif(not REAL.exists(), reason="DroneCrowd not on this machine")
+@pytest.mark.skipif(not REAL_GT.is_file(), reason="DroneCrowd not on this machine")
 def test_real_clip_011_first_frame_has_211_points():
-    pts, ids = D.load_gt(REAL / TEST_DIR / "ground_truth" / "GT_img011001.mat")
+    pts, ids = D.load_gt(REAL_GT)
     assert pts.shape == (211, 2) and ids.shape == (211,)
 
 
