@@ -1,0 +1,7 @@
+# Tier 2 features and scoring (docs/decisions/0022). Starting values, NOT tuned or measured;
+# they are fixed on validation later. Zones are rows x cols over the original frame.
+rows: 9
+cols: 16
+every: 25          # frames between risk ticks (A and D also sample every 25 frames)
+tick_offset: 5     # ticks are at n * every + tick_offset; = D's gap, so D's sample is ready
+window_ticks: 10   # a zone is scored only when all required inputs are valid in this many ticks

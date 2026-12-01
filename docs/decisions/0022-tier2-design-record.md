@@ -10,7 +10,8 @@ Context: Tier 2 turns the Tier 1 layers into a per-zone crowd-risk score with re
 - Points and tracks are assigned to the zone containing their (x, y).
 
 ## 2. Timing and causality
-- A **tick** is every `every` frames (25, as A and D use now; 1 Hz only at 25 fps). All durations are stored in seconds as `frame / fps`, never assumed.
+- A **tick** happens at frames `tick_offset + n * every` (offset 5, every 25, as A and D sample now; 1 Hz only at 25 fps). All durations are stored in seconds as `frame / fps`, never assumed.
+- **Why the offset** (added 2026-12-01, found while building the skeleton): D stores a sample under frame `k` but computes it at `k + gap` (5), and it expires after 25 frames. A tick on frame `k + 25` would find the new sample not ready and the old one expired, so flow would never be usable. At `k + 5` D's sample of that period exists and A's is 5 frames old.
 - **Causality rule:** the sample at frame `t` may use only data that exists at frame `t`. A D sample stored under frame `k` was computed with frame `k + gap` (gap 5), so it may be used only when `k + gap <= t`. A uses frame `t` or earlier; points and tracks use frames `<= t`.
 - A sample older than its layer's `max_age_frames` is missing, never repeated or interpolated.
 - Replay and live use the same code path.
