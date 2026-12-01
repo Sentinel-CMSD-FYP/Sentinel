@@ -1,0 +1,40 @@
+@import 'tailwindcss';
+@import './theme/theme.css';
+
+body {
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* Zone boundary labels (C11 ZoneOverlay). Leaflet's default tooltip is an
+   opaque white box with an arrow, which over satellite imagery reads as a
+   popup rather than a map label. */
+/* Leaflet stacks its panes and controls at z-index 400 to 1000. Its own stacking context keeps
+   them inside the map, so dialogs (z-50) and the alert toast always sit above it. */
+.leaflet-container {
+  isolation: isolate;
+}
+
+.leaflet-tooltip.sentinel-zone-label {
+  background: color-mix(in srgb, var(--color-surface-raised) 82%, transparent);
+  border: 1px solid var(--color-border);
+  color: var(--color-ink);
+  box-shadow: none;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+.leaflet-tooltip.sentinel-zone-label::before {
+  display: none;
+}
+
+/* The imagery attribution has to stay legible in both themes. */
+.leaflet-control-attribution {
+  background: color-mix(in srgb, var(--color-surface-raised) 80%, transparent) !important;
+  color: var(--color-ink-muted) !important;
+  font-size: 10px;
+}
+.leaflet-control-attribution a {
+  color: var(--color-accent) !important;
+}
