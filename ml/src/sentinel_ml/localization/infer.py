@@ -240,7 +240,10 @@ class DotDetector:
         with torch.no_grad():
             batch = torch.from_numpy(x).unsqueeze(0).to(self.device)
             # autocast covers the network only; peak finding below runs in fp32
-            with torch.autocast(self.device.type, dtype=torch.float16, enabled=self.fp16):
+            # no autocast at all in fp32: torch 2.1 rejects a float16 CPU one even when disabled
+            context = (torch.autocast(self.device.type, dtype=torch.float16) if self.fp16
+                       else contextlib.nullcontext())
+            with context:
                 y_pred, _, _ = self.model(batch)
             y_pred = y_pred.float()
             # columns: class, x, y (network-input pixels), raw logit
