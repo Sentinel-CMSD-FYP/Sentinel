@@ -112,7 +112,7 @@ export default function AlertToast({ alerts, onView, onAcknowledge }: AlertToast
   if (visible.length === 0) return null
 
   return (
-    <div className="pointer-events-none fixed top-4 right-4 z-50 flex flex-col gap-2">
+    <div className="pointer-events-none fixed top-4 right-4 z-[2000] flex flex-col gap-2">
       {visible.map((alert) => (
         <div key={alert.alertId} className="pointer-events-auto">
           <Toast

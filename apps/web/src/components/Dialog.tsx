@@ -98,7 +98,7 @@ export default function Dialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center"
+      className="fixed inset-0 z-[2000] flex items-end justify-center bg-black/50 md:items-center"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onCancel()
       }}

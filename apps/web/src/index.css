@@ -12,7 +12,8 @@ body {
    opaque white box with an arrow, which over satellite imagery reads as a
    popup rather than a map label. */
 /* Leaflet stacks its panes and controls at z-index 400 to 1000. Its own stacking context keeps
-   them inside the map, so dialogs (z-50) and the alert toast always sit above it. */
+   them inside the map. Our map buttons beside it (Legend, Layers) use z-[400] and the phone
+   More menu z-[1000], so dialogs and the alert toast use z-[2000] to sit above all of them. */
 .leaflet-container {
   isolation: isolate;
 }
