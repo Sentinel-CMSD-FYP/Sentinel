@@ -268,10 +268,12 @@ export function AttributesStep({ onSaved }: StepProps) {
 
   const valid = parseCellId(cellId.trim()) !== null
 
-  const apply = async () => {
+  const label = ATTRIBUTES.find((a) => a.id === attribute)!.label.toLowerCase()
+
+  const apply = async (value: boolean) => {
     if (!site || !valid) return
-    await patchCellAttributes(site.id, cellId.trim(), { [attribute]: true })
-    onSaved?.(`${cellId.trim()} marked ${attribute}.`)
+    await patchCellAttributes(site.id, cellId.trim(), { [attribute]: value })
+    onSaved?.(`${cellId.trim()} ${value ? 'marked' : 'no longer marked'} ${label}.`)
     setCellId('')
   }
 
@@ -302,7 +304,7 @@ export function AttributesStep({ onSaved }: StepProps) {
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          void apply()
+          void apply(true)
         }}
         className="mt-3 flex flex-wrap items-end gap-2"
       >
@@ -323,7 +325,16 @@ export function AttributesStep({ onSaved }: StepProps) {
           disabled={!valid}
           className="rounded bg-accent px-3 py-2 text-sm font-medium text-surface disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
         >
-          Mark {ATTRIBUTES.find((a) => a.id === attribute)?.label.toLowerCase()}
+          Mark {label}
+        </button>
+        {/* A mark made by mistake must be removable. */}
+        <button
+          type="button"
+          onClick={() => void apply(false)}
+          disabled={!valid}
+          className="rounded border border-border px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          Remove mark
         </button>
       </form>
 
@@ -616,6 +627,9 @@ export function DronesStep({ onAssign }: StepProps & { onAssign?: (droneId: stri
     zoneId ? (zones.find((z) => z.zoneId === zoneId)?.name ?? zoneId) : 'No zone'
   const [fleet, setFleet] = useState<Drone[]>([])
   const siteId = site?.id ?? ''
+  // An assignment changes a drone's state, which is when its assigned zone is worth reading
+  // again.
+  const states = drones.map((d) => `${d.droneId}:${d.state}`).join()
 
   useEffect(() => {
     if (!siteId) return
@@ -631,7 +645,7 @@ export function DronesStep({ onAssign }: StepProps & { onAssign?: (droneId: stri
     return () => {
       cancelled = true
     }
-  }, [siteId])
+  }, [siteId, states])
 
   return (
     <div>
