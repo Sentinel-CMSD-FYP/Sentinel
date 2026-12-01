@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import yaml
 
+from sentinel_ml.layer_age import max_age_for
 from sentinel_ml.tracking.tracker import PointTracker, TrackerConfig, resolve_config
 
 if TYPE_CHECKING:
@@ -87,6 +88,7 @@ class TracksModule:
         if self._frame_size is None:
             raise ValueError("the points module produced no frames to track")
         return {"schema_version": 1, "clip_id": clip_id, "layer": self.name, "type": "tracks",
-                "frame_size": self._frame_size, "max_age_frames": self.cfg.max_age_frames,
+                "frame_size": self._frame_size,
+                "max_age_frames": max_age_for(map(int, self._frames), self.cfg.max_age_frames),
                 "camera_motion_compensated": self.tracker_cfg.use_cmc,
                 "frames": self._frames}

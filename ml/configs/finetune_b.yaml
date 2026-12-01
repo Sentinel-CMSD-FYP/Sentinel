@@ -1,0 +1,12 @@
+# Model B fine-tune (docs/decisions/0010-b-scoping.md). Fixed before the first run.
+data_config: ml/configs/dronecrowd_data.yaml
+repo_dir: ml/third_party/uav-dot
+checkpoint: ml/third_party/uav-dot/checkpoints/dot_pd_dronecrowd_51.00.ckpt
+out_dir: data/outputs/b_retrain
+every: 4          # every 4th train frame, as the DOT repo does
+batch_size: 8     # the repo's value
+workers: 10
+lr: 3.0e-5        # a tenth of the repo's 3e-4
+seed: 42
+min_scale: 0.5    # shrink to 50-100 % of the size, padded
+scale_p: 0.5
