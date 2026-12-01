@@ -100,11 +100,15 @@ export default function ZoneStrip({ zones, linkToDetail }: ZoneStripProps) {
 
   return (
     <div
-      className="flex gap-2 overflow-x-auto px-3 py-2"
+      // relative: keeps the cards' screen reader only text inside the scroll box, where it
+      // would otherwise widen the whole page on a phone
+      className="relative flex gap-2 overflow-x-auto px-3 py-2"
       role="list"
       aria-label="Zone summaries"
     >
-      <div role="listitem" className="shrink-0">
+      {/* Not on a phone: the cards say the same, and the pie's height pushed the alerts off
+          the screen. */}
+      <div role="listitem" className="hidden shrink-0 md:block">
         <ZoneRiskPie zones={zones} />
       </div>
       {zones.map((summary) => (

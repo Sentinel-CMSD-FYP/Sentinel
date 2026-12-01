@@ -126,7 +126,7 @@ export default function S02LiveMap() {
               and the alert sheet open below, an unbounded flex child would
               shrink to a sliver on a short phone. Below the floor the page
               scrolls instead. */}
-          <div className="relative min-h-[45vh] flex-1 md:min-h-0">
+          <div className="relative min-h-[30vh] flex-1 md:min-h-0">
             <SiteMap
               groundExtentM={site?.groundExtentM ?? SITE_EXTENT_M}
             >

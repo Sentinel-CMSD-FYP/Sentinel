@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import AppShell from '@/shell/AppShell'
 import RequireRole from '@/routes/RequireRole'
+import { CAPABILITY, hasCapability } from '@/auth/permissions'
 import LandingRedirect from '@/routes/LandingRedirect'
 import { ROUTE_DEFS } from '@/routes/routeConfig'
 import S01Login from '@/screens/S01Login'
@@ -26,9 +27,12 @@ import { PLAYBACK_SPEEDS, SCENARIOS } from '@/mock/scenarios'
  * default) talks to the Django backend (apps/backend, apps.ops) at `VITE_API_BASE`.
  */
 function hydrateConfig(siteId: string): void {
+  // The IT role reads no site configuration (SRS 2.4), so it does not ask for it.
+  const role = useSessionStore.getState().role
+  if (role && !hasCapability(role, CAPABILITY.VIEW_LIVE_MAP)) return
   const client = getSentinelClient()
   const config = useConfigStore.getState()
-  // A role that may not read a part of the configuration (IT reads none) just leaves it empty.
+  // Anything that fails to load just stays empty.
   const quiet = () => undefined
   client
     .getSiteState(siteId)

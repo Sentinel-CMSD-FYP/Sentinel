@@ -22,7 +22,7 @@ export default function S16NotPermitted() {
         the same permission matrix that built your navigation, so nothing
         else on your account has been affected.
       </p>
-      <Link to={homeRoute} className="mt-2 text-sm text-accent underline">
+      <Link to={homeRoute} className="mt-2 inline-block py-2 text-sm text-accent underline">
         Return to your dashboard
       </Link>
     </div>

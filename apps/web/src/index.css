@@ -38,3 +38,16 @@ body {
 .leaflet-control-attribution a {
   color: var(--color-accent) !important;
 }
+
+/* Fingers need a larger target than a mouse pointer (NFR usability on the ground). */
+@media (pointer: coarse) {
+  button,
+  select,
+  input:not([type='checkbox'], [type='radio']) {
+    min-height: 2.25rem;
+  }
+  main a.underline {
+    display: inline-block;
+    padding-block: 0.4rem;
+  }
+}
