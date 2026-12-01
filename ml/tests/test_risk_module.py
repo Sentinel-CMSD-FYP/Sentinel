@@ -69,14 +69,15 @@ def parts(people_per_zone):
                                    "speed_var": (grid * 0).tolist()},
                 delay=5, units="px_per_frame", cfg=SimpleNamespace(gap=5))
     points = Fake("points", lambda k: [], every=1, cfg=SimpleNamespace(max_age_frames=1))
-    return density, flow, points
+    tracks = Fake("tracks", lambda k: [], every=1)
+    return density, flow, points, tracks
 
 
 def run(people, frames=130):
-    density, flow, points = parts(people)
-    risk = RiskModule(density, flow, points, CFG, RuleConfig(persist_ticks=2), 25.0, CAMERA)
+    density, flow, points, tracks = parts(people)
+    risk = RiskModule(density, flow, points, tracks, CFG, RuleConfig(persist_ticks=2), 25.0, CAMERA)
     blank = np.zeros((300, 400, 3), np.uint8)
-    run_clip(((i, blank) for i in range(frames)), [density, flow, points, risk], "c1")
+    run_clip(((i, blank) for i in range(frames)), [density, flow, points, tracks, risk], "c1")
     return risk.layer("c1")
 
 
@@ -103,4 +104,4 @@ def test_calm_scene_is_never_flagged_and_unscored_values_are_zero():
 
 def test_registered_offline_only_after_its_inputs():
     assert "risk" in available() and OFFLINE_ONLY == {"risk"}
-    assert NEEDS["risk"] == ("density", "flow", "points")
+    assert NEEDS["risk"] == ("density", "flow", "points", "tracks")

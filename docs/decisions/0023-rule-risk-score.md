@@ -16,7 +16,7 @@ Decision:
 Known limits:
 - Geometry is assumed (60 m, 84 degrees) unless a clip states it. Density depends on the square of altitude, so an altitude error of 20 % changes density by about 30 to 56 %.
 - The "A sees people, B does not" check of decision 0022 is **not implemented** (no threshold chosen). When A's frame total is at most 200 the counts come from B, so B missing people lowers the risk. Both models can also fail together. A low risk must not be read as safe.
-- The layer has no `b_reliable` field yet (decision 0022 lists it), and `stop_go_valid` is always 0.
+- The layer has no `b_reliable` field yet (decision 0022 lists it). `stop_go` is computed since 2026-12-01 (decision 0029) and the rule does not use it.
 - Zones that are not scored are blank in the viewer, not grey.
 Evidence: `ml/tests/test_risk_module.py` (synthetic scenes with known answers).
 Alternatives and why not: threshold 7 people/m2 (later warning); an untuned convergence weight (would invent a number that changes alerts).

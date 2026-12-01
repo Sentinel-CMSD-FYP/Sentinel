@@ -1,4 +1,4 @@
-"""Feature functions, one per row of decision 0022 section 5. ``stop_go`` is not implemented yet.
+"""Feature functions, one per row of decision 0022 section 5.
 
 Every function returns ``(values, valid)``, two 2-D arrays (``valid`` boolean). Row 0 is the top
 of the frame. Distances are metres on the ground and times seconds (``units.py`` converts from
@@ -12,7 +12,12 @@ on D's own grid with that grid's cell size, and then be resampled onto the zones
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import numpy as np
+
+from .config import StopGoConfig
+from .units import Ground
 
 Grid = tuple[np.ndarray, np.ndarray]
 EPS = 1e-9
@@ -183,12 +188,69 @@ def counter_flow(u: np.ndarray, v: np.ndarray, valid: np.ndarray,
     return _result(out, ok)
 
 
-def stop_go(tracks: dict[int, list[list[float]]], frame_size: tuple[int, int], rows: int,
-            cols: int, fps: float) -> Grid:
+def _positions(rows: list[list[float]]) -> dict[int, tuple[float, float]]:
+    return {int(r[0]): (float(r[1]), float(r[2])) for r in rows}
+
+
+def stop_go(tracks: Mapping[int, list[list[float]]],
+            camera: Mapping[int, tuple[float, float] | None], t: int, ground: Ground,
+            rows: int, cols: int, fps: float, people: np.ndarray, people_valid: np.ndarray,
+            cfg: StopGoConfig) -> Grid:
     """Share of a zone's tracks that alternate between stopped and moving, 0 to 1.
 
-    ``tracks`` is ``{frame_id: [[track_id, x, y, score], ...]}`` in original frame pixels, only
-    frames up to the tick. NOT IMPLEMENTED: the stopped and moving speeds need a cited source or
-    a validation choice first (decision 0022, section 10).
+    ``tracks`` is ``{frame_id: [[track_id, x, y, score], ...]}`` in original frame pixels. Only
+    frames up to ``t`` are read. ``camera[f]`` is the camera's own image shift (dx, dy) in pixels
+    over the step that ends at frame ``f``; where it is missing or None the step has no speed
+    (camera movement is never assumed to be zero). Zoom and rotation are not removed.
+
+    The window is ``cfg.steps`` steps of ``cfg.step_s`` seconds ending at ``t``. A track's speed
+    over one step is its displacement minus the camera shift, in m/s on the ground. It is
+    "stopped" below ``cfg.stop_speed``, "moving" above ``cfg.move_speed`` and keeps its state in
+    between. A step without a speed forgets the state, so no change is counted across a gap. A
+    track *alternates* with at least ``cfg.min_changes`` state changes; it is *eligible* with at
+    least ``cfg.min_steps`` speeds and a position in frame ``t``'s newest step.
+
+    A zone (of the track's newest position) is valid with at least ``cfg.min_tracks`` eligible
+    tracks that are at least ``cfg.min_share`` of ``people``, B's point count in the zone.
     """
-    raise NotImplementedError
+    if not fps > 0:
+        raise ValueError("fps must be positive")
+    step = max(1, round(cfg.step_s * fps))
+    ends = [t - i * step for i in range(cfg.steps, -1, -1)]  # oldest first
+    seen = [_positions(tracks.get(f, [])) if f >= 0 else {} for f in ends]
+    state: dict[int, bool] = {}  # True = moving
+    changes: dict[int, int] = {}
+    speeds: dict[int, int] = {}
+    for i in range(1, len(ends)):
+        shift = camera.get(ends[i])
+        known: set[int] = set()
+        if shift is not None:
+            for tid, (x, y) in seen[i].items():
+                if tid not in seen[i - 1]:
+                    continue
+                px, py = seen[i - 1][tid]
+                dist = np.hypot(x - px - shift[0], y - py - shift[1])
+                v = dist * ground.gsd_m / (step / fps)
+                known.add(tid)
+                speeds[tid] = speeds.get(tid, 0) + 1
+                if v < cfg.stop_speed or v > cfg.move_speed:
+                    moving = bool(v > cfg.move_speed)
+                    if tid in state and state[tid] != moving:
+                        changes[tid] = changes.get(tid, 0) + 1
+                    state[tid] = moving
+        for tid in [k for k in state if k not in known]:
+            del state[tid]
+
+    eligible, alternating = np.zeros((rows, cols)), np.zeros((rows, cols))
+    w, h = ground.frame_size
+    for tid, (x, y) in seen[-1].items():
+        if speeds.get(tid, 0) < cfg.min_steps:
+            continue
+        r = min(max(int(y * rows // h), 0), rows - 1)
+        c = min(max(int(x * cols // w), 0), cols - 1)
+        eligible[r, c] += 1
+        alternating[r, c] += changes.get(tid, 0) >= cfg.min_changes
+    (p,) = _inputs(people_valid, people)
+    valid = (np.asarray(people_valid, bool) & (eligible >= cfg.min_tracks)
+             & (eligible >= cfg.min_share * p))
+    return _result(alternating / np.maximum(eligible, 1), valid)
