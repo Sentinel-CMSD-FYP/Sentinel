@@ -20,6 +20,7 @@ Context: Tier 2 turns the Tier 1 layers into a per-zone crowd-risk score with re
 - Features use metres and seconds, so that simulation and video mean the same thing: density in people per m2, speed in m/s.
 - Pixels are converted with `sentinel_ml.geometry` (straight-down camera) from `altitude_m` and `hfov_deg` in `clip.json`.
 - **DroneCrowd has neither.** Those clips use an assumed altitude and field of view, written into the output as `assumed`. Their metric values are not measurements.
+- Assumed values (2026-12-01): **altitude 60 m** (approved by Ahmed; Model E assumes the same) and **horizontal field of view 84 degrees**, the value the team already uses (decision 0006). Ahmed asked for the value with the best current result; no result depends measurably on it, because there is no metric ground truth, so consistency decided it. For comparison, an 84 degree *diagonal* lens (DJI Phantom 4 Pro spec sheets) would give 76.2 degrees horizontal on 16:9, which makes every distance and speed about 13 % smaller. DroneCrowd used several DJI drones, so any single value is an approximation.
 - The conversion holds only for near straight-down views. Slanted footage is outside the supported conditions.
 
 ## 4. People per zone
@@ -34,11 +35,12 @@ All are computed over a window of the last `W` ticks. Exact formulas are fixed i
 | `density_trend` | slope of density over the window | people/m2/s | A or B |
 | `density_gradient` | difference to the neighbouring zones | people/m2 per m | A or B |
 | `speed_mean` | mean flow speed | m/s | D |
-| `speed_var` | variance of speed over the zone and its 8 neighbours | (m/s)^2 | D |
+| `speed_var` | variance of speed in the zone: inside D's cells plus between them | (m/s)^2 | D |
 | `convergence` | negative divergence of the flow field (inward movement is positive) | 1/s | D |
 | `counter_flow` | disagreement of flow directions in the neighbourhood, 0 = one direction, 1 = opposing | 0 to 1 | D |
 | `stop_go` | share of tracks that alternate between stopped and moving within the window | 0 to 1 | E |
-- `speed_var` and `counter_flow` come from neighbouring cells because D's layer gives only the mean per cell. Variation inside one cell is not seen. Adding it would change D's layer (Mahid's decision).
+- D's layer gained `speed_var` (variance inside each cell) on 2026-12-01, so `speed_var` includes it. A zone smaller than a D cell takes that cell as uniform. Mahid to be told.
+- `convergence` and `counter_flow` are computed on D's own 6 x 10 grid (neighbouring cells, 3 x 3 for `counter_flow`) and then resampled onto the zones.
 - The feature order is fixed in one list in code; trained models are loaded only if their stored order matches.
 
 ## 6. Validity: unreliable input is never scored as safe
@@ -74,8 +76,9 @@ A normal `grid` layer (`docs/layers/schemas/layer_grid.schema.json`), so no sche
 | risk threshold | none | on validation |
 | `N_min`, `r_min` (stop_go) | 3 tracks, 0.5 | on validation |
 | stopped / moving speeds | none | from a cited source or validation |
+| critical density (for the rule score and the label) | none; sources: congestion risk above 4 to 5 /m2 and, quoting Fruin, a fluid mass at about 7 /m2 (Helbing and Mukerji 2012, arXiv 1206.5856) | team choice |
 | A against B disagreement | none | on DroneCrowd validation |
-| assumed altitude, HFOV for DroneCrowd | 60 m, none | team decision; labelled `assumed` |
+| assumed altitude, HFOV for DroneCrowd | 60 m, 84 deg (section 3) | team to agree; labelled `assumed` |
 | critical density, horizon `H`, label | not here | simulation scenario spec (next record), with citation |
 | splits, metrics, false-alarm definition | not here | evaluation protocol, written before any training |
 
