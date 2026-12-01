@@ -47,6 +47,10 @@ class TrackerConfig:
     ref_altitude_m: altitude at which the gate equals ``size_px`` (the authors use 100 m).
     max_age_s: if set, the miss limit in seconds; it replaces ``max_age`` (frames) once the
         clip's fps and frame_stride are known. ``resolve_config`` does the conversion.
+    adaptive_r: if set, a per-stream score threshold (decision 0018): ``score_thr`` becomes the
+        cap and each frame uses ``clamp(adaptive_r * m, adaptive_floor, score_thr)``, where m is
+        the median score (0 to 1) of the points with score >= ``adaptive_floor`` seen in the first
+        ``adaptive_frames`` frames (running median until then, frozen after). Causal. None: off.
     use_cmc: apply the per-frame camera shifts passed to ``PointTracker.update`` (the full
         translation, in original pixels) to the predicted track positions. Off by default.
 
@@ -63,6 +67,9 @@ class TrackerConfig:
     ref_altitude_m: float = 100.0
     max_age_s: float | None = None
     use_cmc: bool = False
+    adaptive_r: float | None = None
+    adaptive_floor: float = 0.2
+    adaptive_frames: int = 100
     p_pos: float = 10.0
     p_vel: float = 10000.0
     q_pos: float = 1.0
@@ -161,10 +168,25 @@ class PointTracker:
         self.tracks: list[Track] = []
         self._next_id = 1
         self._initialized = False
+        self._scores: list[float] = []  # adaptive threshold: scores seen in the first frames
+        self._frames_seen = 0
 
     def _new_track(self, xy: tuple[float, float], score: float, state: State) -> None:
         self.tracks.append(Track(self._next_id, xy, score, state, self.cfg))
         self._next_id += 1
+
+    def _threshold(self, pts: np.ndarray) -> float:
+        """Score threshold for this frame: ``score_thr``, or the causal per-stream one."""
+        cfg = self.cfg
+        if cfg.adaptive_r is None:
+            return cfg.score_thr
+        if self._frames_seen < cfg.adaptive_frames:
+            self._scores.extend(pts[pts[:, 2] >= cfg.adaptive_floor][:, 2].tolist())
+        self._frames_seen += 1
+        if not self._scores:
+            return cfg.score_thr
+        m = float(np.median(self._scores))
+        return float(min(cfg.score_thr, max(cfg.adaptive_floor, cfg.adaptive_r * m)))
 
     def _gate(self) -> float:
         return float(2 * (self.cfg.size_px // 2))
@@ -189,7 +211,7 @@ class PointTracker:
             with the matched detection's position.
         """
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
-        pts = pts[pts[:, 2] >= self.cfg.score_thr]
+        pts = pts[pts[:, 2] >= self._threshold(pts)]
 
         if not self._initialized:
             if len(pts) == 0:
