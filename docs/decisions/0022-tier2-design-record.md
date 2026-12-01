@@ -38,7 +38,7 @@ All are computed over a window of the last `W` ticks. Exact formulas are fixed i
 | `speed_var` | variance of speed in the zone: inside D's cells plus between them | (m/s)^2 | D |
 | `convergence` | negative divergence of the flow field (inward movement is positive) | 1/s | D |
 | `counter_flow` | disagreement of flow directions in the neighbourhood, 0 = one direction, 1 = opposing | 0 to 1 | D |
-| `stop_go` | share of tracks that alternate between stopped and moving within the window | 0 to 1 | E |
+| `stop_go` | share of tracks that alternate between stopped and moving within the window (details: decision 0029) | 0 to 1 | E, camera shift from D |
 - D's layer gained `speed_var` (variance inside each cell) on 2026-12-01, so `speed_var` includes it. A zone smaller than a D cell takes that cell as uniform. Mahid to be told.
 - `convergence` and `counter_flow` are computed on D's own 6 x 10 grid (neighbouring cells, 3 x 3 for `counter_flow`) and then resampled onto the zones.
 - The feature order is fixed in one list in code; trained models are loaded only if their stored order matches.

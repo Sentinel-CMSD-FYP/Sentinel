@@ -1,8 +1,8 @@
 """The ``risk`` grid layer behind the common pipeline interface (decision 0022, section 8).
 
-It reads the samples of the density, flow and points modules, which must run before it on every
-frame. It scores a zone only after a full window of valid inputs. Offline runs only: the live
-scheduler cannot yet run a module that needs three model chains.
+It reads the samples of the density, flow, points and tracks modules, which must run before it
+on every frame. It scores a zone only after a full window of valid inputs. Offline runs only: the
+live scheduler cannot yet run a module that reads several model chains.
 
 Known limit: the check "A sees people where B sees almost none" is not implemented yet, so when
 A's frame total is at most 200 the counts come from B, and B missing people lowers the risk.
@@ -25,14 +25,15 @@ FIELDS = ["risk", "flag", "count_source", "stop_go_valid",
 
 class RiskModule:
     name = "risk"
-    needs = ("density", "flow", "points")
+    needs = ("density", "flow", "points", "tracks")
 
-    def __init__(self, density, flow, points, cfg: FeatureConfig | None = None,
+    def __init__(self, density, flow, points, tracks, cfg: FeatureConfig | None = None,
                  rule: RuleConfig | None = None, fps: float | None = None,
                  camera: dict | None = None) -> None:
         if not fps or fps <= 0:
             raise ValueError("the risk module needs the clip's fps")
         self.density, self.flow, self.points = density, flow, points
+        self.tracks = tracks
         self.cfg, self.rule, self.fps = cfg or FeatureConfig(), rule or RuleConfig(), fps
         self.camera = camera
         if flow.every != self.cfg.every or flow.cfg.gap > self.cfg.tick_offset:
@@ -51,6 +52,14 @@ class RiskModule:
     def samples(self) -> dict:
         return self._frames
 
+    def _camera_shifts(self) -> dict[str, tuple[float, float]] | None:
+        """D's trusted camera shift in px per frame at each of its samples, or None."""
+        fits = getattr(self.flow, "camera", None)
+        if fits is None:
+            return None
+        gap = self.flow.cfg.gap
+        return {k: (cam.tx / gap, cam.ty / gap) for k, (cam, ok) in fits.items() if ok}
+
     def process(self, frame_id: int, frame: np.ndarray) -> None:
         if not self.wants(frame_id):
             return
@@ -64,7 +73,8 @@ class RiskModule:
                         flow_units=self.flow.units,
                         density_max_age=self.density.cfg.max_age_frames,
                         flow_max_age=self.flow.every, flow_gap=self.flow.cfg.gap,
-                        points_max_age=self.points.cfg.max_age_frames)
+                        points_max_age=self.points.cfg.max_age_frames,
+                        tracks=self.tracks.samples, camera=self._camera_shifts())
         step = self._engine.step(frame_id, layers)
         shape = (self.cfg.rows, self.cfg.cols)
         none = np.zeros(shape), np.zeros(shape, bool)
@@ -84,7 +94,7 @@ class RiskModule:
         sample = {"valid": scored.astype(int).tolist(), "risk": grid(risk),
                   "flag": flag.astype(int).tolist(),
                   "count_source": step.count_source.astype(int).tolist(),
-                  "stop_go_valid": np.zeros(shape, int).tolist()}
+                  "stop_go_valid": feature("stop_go")[1].astype(int).tolist()}
         for n in FEATURE_NAMES:
             sample[f"why_{n}"] = grid(why.get(n, np.zeros(shape)))
         self._frames[str(frame_id)] = sample

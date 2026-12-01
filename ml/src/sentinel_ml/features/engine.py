@@ -34,6 +34,10 @@ class Layers:
     flow_max_age: int = 25
     flow_gap: int = 5  # D's gap: a flow sample stored at k exists only from frame k + gap
     points_max_age: int = 1
+    # E's rows by frame, and D's camera shift in px per frame at each flow sample key. stop_go is
+    # computed only when both are given: without a camera estimate it stays invalid.
+    tracks: Mapping[str, list] | None = None
+    camera: Mapping[str, tuple[float, float]] | None = None
 
 
 @dataclass(frozen=True)
@@ -77,6 +81,24 @@ class FeatureEngine:
             np.add.at(people, (r, c), 1)
         return people, np.ones(shape, bool), np.zeros(shape, int)
 
+    def _stop_go(self, layers: Layers, t: int, people: np.ndarray, ok: np.ndarray,
+                 source: np.ndarray) -> Z.Grid:
+        cfg, sg = self.cfg, self.cfg.stop_go
+        step = max(1, round(sg.step_s * self.fps))
+        ends = [t - i * step for i in range(sg.steps + 1)]
+        tracks = {f: layers.tracks[str(f)] for f in ends if str(f) in layers.tracks}
+        keys = [int(k) for k in layers.camera]
+        camera = {}
+        for f in ends:
+            # the newest estimate that exists at t and started inside this step
+            k = latest_usable(keys, min(f, t - layers.flow_gap), step)
+            if k is not None:
+                dx, dy = layers.camera[str(k)]
+                camera[f] = (dx * step, dy * step)
+        # the coverage rule needs B's counts; where counts come from A it uses A's
+        return Z.stop_go(tracks, camera, t, self.ground, cfg.rows, cfg.cols, self.fps,
+                         people, ok & (source >= 0), sg)
+
     def step(self, t: int, layers: Layers) -> Step:
         """Features at tick frame ``t``. ``t`` must be a tick frame, later than the last one."""
         cfg = self.cfg
@@ -113,6 +135,9 @@ class FeatureEngine:
             put("counter_flow", Z.resample_to_zones(
                 *Z.counter_flow(f["u"], f["v"], f["valid"], cfg.counter_flow_min_speed),
                 *shape, cover))
+
+        if layers.tracks is not None and layers.camera is not None:
+            put("stop_go", self._stop_go(layers, t, people, ok, source))
 
         tick = Tick(t, values, valid)  # features without input are absent, so invalid
         self.window.push(tick)

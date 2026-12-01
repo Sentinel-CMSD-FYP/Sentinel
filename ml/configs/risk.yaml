@@ -14,3 +14,14 @@ assumed_altitude_m: 60.0
 assumed_hfov_deg: 84.0
 min_cover: 0.5                # share of a zone that valid flow cells must cover
 counter_flow_min_speed: 0.1   # m/s; slower cells have no reliable direction. Not tuned
+
+# Stop-and-go from E's tracks (decision 0029). Starting values, NOT tuned.
+stop_go:
+  stop_speed: 0.2     # m/s; "fully stopped" cut-off used with motion capture (see 0029)
+  move_speed: 0.5     # m/s; stopping threshold used on trajectory data (arXiv 2502.16847)
+  step_s: 1.0         # one speed per second of video
+  steps: 10           # look back 10 s
+  min_steps: 5        # speeds a track needs to count
+  min_changes: 2      # for example moving, stopped, moving
+  min_tracks: 3       # per zone
+  min_share: 0.5      # counted tracks as a share of the zone's people

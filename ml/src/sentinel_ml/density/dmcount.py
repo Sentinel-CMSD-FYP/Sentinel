@@ -11,6 +11,7 @@ The map sums to the predicted head count.
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -122,7 +123,10 @@ class DMCount:
 
     @torch.inference_mode()
     def predict(self, frame_bgr: np.ndarray) -> DensityMap:
-        with torch.autocast(self.device.type, dtype=torch.float16, enabled=self.half):
+        # no autocast at all in fp32: torch 2.1 rejects a float16 CPU autocast even when disabled
+        context = (torch.autocast(self.device.type, dtype=torch.float16) if self.half
+                   else nullcontext())
+        with context:
             mu, _ = self.model(self.preprocess(frame_bgr))
         density = mu[0, 0].float().cpu().numpy()
         return DensityMap(density=density, frame_shape=frame_bgr.shape[:2])

@@ -1,0 +1,26 @@
+# Targets in one place, for scripts and reports. A value here is a target, never a result.
+tier1:   # docs/decisions/0019 (25 % approval reported by Ahmed 2026-11-30; signature not confirmed)
+  point_match_radius_px: 10
+  tracking_count_error_pct_max: 25
+  be_fps_per_stream_min: 5
+  end_to_end_latency_s_max: 3
+
+tier2:   # docs/decisions/0027. PROPOSED, not signed by the team yet
+  status: proposed
+  label:
+    critical_density_per_m2: 5.0
+    sustain_ticks: 3
+    horizon_ticks: 10
+    sensitivity_critical_per_m2: [4.0, 7.0]
+  headline_data: noisy simulation test set
+  event_recall_min: 0.80
+  alert_precision_min: 0.60
+  median_lead_time_s_min: 5
+  false_alarms_per_stream_hour_max: 6
+  min_events_per_split: 30
+  operating_point:
+    persist_ticks: [1, 3, 5]
+    window_ticks: [5, 10, 20]
+  bootstrap:
+    resamples: 1000
+    seed: 0
