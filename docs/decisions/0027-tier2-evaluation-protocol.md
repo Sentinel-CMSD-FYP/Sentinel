@@ -44,6 +44,11 @@ only data that exists at `t`.
 - An event whose zone was never scored in the warning range counts as **missed** (an unscored zone
   is never counted as safe or as correct), and is also counted in "events without coverage".
 
+- Clarified while writing `eval/risk_metrics.py` (2026-12-01, before any risk result): an alert
+  that begins fewer than `H` ticks before the end of a run, with no event found, is **unresolved**
+  (neither true nor false, counted separately). Runs of at least `sustain` critical ticks merge
+  into one event when fewer than 3 non-critical ticks lie between them.
+
 ## 4. Metrics
 | metric | definition |
 |---|---|
