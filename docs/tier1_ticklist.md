@@ -113,3 +113,9 @@ F1 (precision, recall): obstruction 0.758 (0.844, 0.689), wall 0.474 (0.574, 0.4
 and gate_exit 0 (nothing predicted), all 0.663 (0.766, 0.584). Optimistic: val chose the epoch and
 23 of its images were never reviewed. Details: `docs/decisions/0025-model-c-class-f1.md`.
 
+
+## Added 2026.12.01: Model A retraining (decision 0026)
+
+Scale and low light augmentation, 18 checkpoints, val only. None passed the guard of decision 0024,
+so `finetune_e4` stays and test was not scored. Closest: low light epoch 6 (S 16.9 against 30.9),
+rejected for plain dense error 11.1% against 7.7%. Details: `docs/decisions/0026-density-retrain-result.md`.
