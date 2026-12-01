@@ -1,0 +1,124 @@
+# Running and deploying the site map
+
+The site map (`apps/web`, the Sentinel frontend) talks to the Django backend (`apps/backend`,
+app `apps.ops`): the SRS REST API under `/api/v1` and the live WebSocket
+`/ws/v1/sites/site-01/live/`. The backend runs on the GPU PC, because every drone stream runs the
+density, flow and risk models there. Online, the frontend is a static site on Vercel and reaches
+the GPU PC through a tunnel.
+
+```
+browser ── https ──> Vercel (apps/web, static)
+   │
+   └── https + wss ──> tunnel (ngrok) ──> GPU PC 127.0.0.1:8000
+                                           uvicorn: API, WebSocket, live engine
+                                           4 drone stream workers on the GPU
+```
+
+## What the live picture is
+
+Each drone of the fleet (D-01 to D-04) replays one DroneCrowd clip as a live stream, looped,
+with Models A (density), D (flow) and the Tier 2 risk rule. The engine (`apps/ops/engine.py`)
+writes their outputs once a second onto the 5 m cells under the drone's footprint and applies
+the SRS honesty rules: a cell is scored only after 30 s of continuous observation, it turns stale
+2 s after its last observation and becomes a gap after 10 s. Zones, alerts with their attribution,
+ranked and safeguarded suggestions, outcomes, history, replay, analytics, accounts and the audit
+log all come from this backend.
+
+Two things are configured rather than measured, and the UI says so:
+
+* where a drone is on the site: DroneCrowd has no flight log, so its footprint is placed by its
+  zone assignment, and battery and registration read "No telemetry";
+* the camera: an assumed altitude of 57.4 m with a 69.71 degree lens, which makes the 1920 px
+  frame 80 m wide, so every 120 px zone of the density and risk grids is one 5 m cell.
+
+The DroneCrowd crowds stay far below the alert threshold (peak risk about 0.35 against 0.70), so
+alerts are rare with this footage. That is the honest reading; lowering a zone's threshold in
+Configuration, Thresholds is the way to see the alert path during a demo.
+
+## Locally
+
+Terminal 1, the backend (holds the team GPU lock while it runs):
+
+```
+infra/pc/site_server.sh
+```
+
+It migrates the database, seeds the site (`manage.py seed_site`), then starts uvicorn on
+127.0.0.1:8000 with the live engine. The drone streams appear under `data/samples/.streams`; a
+stream stops by itself 30 s after the server is gone.
+
+Terminal 2, the frontend:
+
+```
+cd apps/web
+npm ci
+npm run dev
+```
+
+Open http://127.0.0.1:5174. The dev server forwards `/api` and `/ws` to the backend, so the
+browser sees one origin. The seeded test accounts are `a.rahman` (coordinator), `s.iqbal`
+(administrator), `m.tariq` (drone operator) and `n.hassan` (IT), password `sentinel`.
+
+`VITE_BACKEND=mock npm run dev` runs the self contained proposal defence demo instead, with no
+backend.
+
+## Online
+
+### 1. Before the backend is reachable from outside
+
+The seeded accounts share a known password. Sign in as the administrator, open Accounts and give
+every account its own password (at least 8 characters) before the tunnel is opened.
+
+Run the backend with production settings:
+
+```
+export DJANGO_DEBUG=0
+export DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')"
+export DJANGO_ALLOWED_HOSTS="127.0.0.1,localhost,<your tunnel domain>"
+export CORS_ALLOWED_ORIGINS="https://<your vercel domain>"
+# optional, for Vercel preview builds:
+export CORS_ALLOWED_ORIGIN_REGEXES='^https://sentinel[a-z0-9_]*\.vercel\.app$'
+infra/pc/site_server.sh
+```
+
+Keep the secret key in a file outside the repository (for example `~/.sentinel_env`, sourced
+before the command); never commit it.
+
+### 2. The tunnel (ngrok)
+
+Why a tunnel: Vercel cannot reach a PC behind a router or campus network, and SSH alone only lets in
+people with an account on this PC. ngrok gives an https address that forwards to port 8000,
+WebSockets included, and its free plan includes one fixed domain, so the address the frontend is
+built with never changes.
+
+1. Create an ngrok account (the account owner does this) and copy the authtoken.
+2. Install the agent on the GPU PC and run `ngrok config add-authtoken <token>` once.
+3. In the ngrok dashboard, claim the free static domain.
+4. Start it next to the backend: `ngrok http --url=https://<static domain> 8000`.
+
+Check from any machine: `curl https://<static domain>/api/v1/health` answers `{"status": "ok"}`.
+
+To check before relying on it: the free plan shows a warning page to browsers. The frontend
+sends the `ngrok-skip-browser-warning` header on every API call, but a browser WebSocket cannot
+send headers. If the live map stays on "Connecting" through the tunnel, use a Cloudflare tunnel
+instead (`cloudflared tunnel --url http://127.0.0.1:8000`, no warning page; its quick tunnel
+address changes on every start, which the `?api=` override below covers).
+
+### 3. Vercel
+
+1. Import the GitHub repository in Vercel (New Project).
+2. Root Directory: `apps/web`. Framework preset: Vite (also set in `apps/web/vercel.json`).
+3. Environment variable: `VITE_API_BASE = https://<tunnel domain>` (no trailing slash).
+4. Deploy. `vercel.json` sends every path to `index.html`, so direct links such as `/fleet/D-01`
+   work.
+
+If the tunnel address changes, the deployed site can be pointed at the new one without a
+rebuild: open it once as `https://<vercel domain>/?api=https://<new tunnel domain>`. The browser
+remembers it; `?api=` with nothing after it goes back to the built in address.
+
+## Checks
+
+| Suite | Command |
+| --- | --- |
+| backend | `cd apps/backend && PYTHONPATH=../../ml/src ../../../.venv/bin/python -m pytest` |
+| frontend | `cd apps/web && npm test && npm run lint && npm run build` |
