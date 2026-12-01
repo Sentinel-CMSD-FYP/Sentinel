@@ -65,7 +65,8 @@ Example (density, 2 rows x 3 cols, one sample at frame 0 and one at frame 25):
     }
   }
 
-For flow, use fields ["u", "v", "speed"] and units "px_per_frame". u is movement to the right,
+For flow, use fields ["u", "v", "speed", "speed_var"] (speed_var is the variance of speed inside the
+cell, in the square of the units; added 2026-12-01) and units "px_per_frame". u is movement to the right,
 v is movement downward, in original-frame pixels per frame. When flow is converted to ground
 speed the units will change to "m_per_s", so always fill in "units".
 
@@ -141,7 +142,7 @@ The frontend downloads each layer once and shows the entry that matches the curr
 
 - What does the fifth model output? It should fit grid, points or tracks; if it does not, a
   fourth type is needed.
-- Flow's real grid size, and whether flow also sends speed variance for the Tier 2 features.
+- Flow's real grid size. (Speed variance is now sent, as speed_var.)
 - Ahmed: docs/contracts.md v1.0 files are accepted as they are (add_layer.py converts them), so
   Models B and E do not need to change their output. Please confirm that frame_stride is the
   right default for how long a sample stays up.

@@ -3,12 +3,14 @@ real weights, and the API serves all layers; once through the commands, once thr
 and run endpoints (local runner, worker run in this process).
 
 About 1 min on CPU. Needs the repo .venv (sentinel_ml with the density, infra and points extras,
-ffmpeg), the weights named in ``ml/configs`` and the local DroneCrowd copy; skipped otherwise, so
-CI (no weights, no dataset) skips it.
+ffmpeg), the weights named in ``ml/configs`` and DroneCrowd, in ``data/dronecrowd`` or in the
+folder named by ``SENTINEL_DATA_DIR``; skipped otherwise, so CI (no weights, no dataset) skips
+it.
 """
 
 import importlib.util
 import json
+import os
 import shutil
 from pathlib import Path
 
@@ -27,7 +29,8 @@ from sentinel_ml.pipeline import available  # noqa: E402
 
 REPO = Path(settings.REPO_ROOT)
 CONFIGS = REPO / "ml" / "configs"
-FRAMES = REPO / "data" / "dronecrowd" / "test_data-001" / "test_data" / "images"
+DATA = Path(os.environ.get("SENTINEL_DATA_DIR") or REPO / "data" / "dronecrowd")
+FRAMES = DATA / "test_data-001" / "test_data" / "images"
 N_FRAMES = 10  # flow pairs frame 0 with frame 5; tracks confirm a track after 3 frames
 GT_FRAME_0 = 211  # people in test clip 11, frame 0
 
@@ -77,7 +80,7 @@ def test_ingest_all_models_and_the_api(tmp_path, settings, client):
     layers = {n: client.get(f"/api/v1/clips/seq011/layers/{n}").json() for n in available()}
     assert {n: d["type"] for n, d in layers.items()} == {
         "density": "grid", "flow": "grid", "infrastructure": "polygons", "points": "points",
-        "tracks": "tracks"}
+        "risk": "grid", "tracks": "tracks"}
 
     # Not only valid JSON: the counts on frame 0 must be near the ground truth.
     count = sum(map(sum, layers["density"]["frames"]["0"]["density"]))
@@ -87,6 +90,14 @@ def test_ingest_all_models_and_the_api(tmp_path, settings, client):
     assert len(layers["tracks"]["frames"][str(N_FRAMES - 1)]) > 0.5 * GT_FRAME_0
     assert layers["infrastructure"]["frames"]["0"]  # walls and vehicles on frame 0
     assert "0" in layers["flow"]["frames"]
+    assert "speed_var" in layers["flow"]["fields"]
+    risk = layers["risk"]
+    assert risk["scorer"] == "rule" and risk["geometry"] == "assumed"
+    assert list(risk["frames"]) == ["5"]  # the one tick in 10 frames
+    first = risk["frames"]["5"]  # a 10 tick window is not full: nothing is scored or flagged
+    assert not any(map(sum, first["valid"])) and not any(map(sum, first["flag"]))
+    entry = next(e for e in clip["layers"] if e["layer"] == "risk")
+    assert entry["style"]["max"] == 1 and entry["default_visible"] is False
 
 
 def test_upload_and_run_through_the_api(tmp_path, settings, client, monkeypatch):

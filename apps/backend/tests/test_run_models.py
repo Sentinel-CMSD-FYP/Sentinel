@@ -106,7 +106,7 @@ def test_the_real_flow_module_adds_an_arrows_layer(clip):
     """Flow needs no weights, so the registered module runs here as it does on a real clip."""
     call_command("run_models", "demo", "--modules", "flow")
     doc = json.loads((clip / "layers" / "flow.json").read_text())
-    assert doc["type"] == "grid" and doc["fields"] == ["u", "v", "speed"]
+    assert doc["type"] == "grid" and doc["fields"] == ["u", "v", "speed", "speed_var"]
     assert list(doc["frames"]) == ["0"]  # every 25 frames, the pair needs frame 5 (10 frames)
     entry = manifest(clip)[0]
     assert entry["layer"] == "flow" and entry["style"]["render"] == "arrows"
@@ -223,3 +223,12 @@ def test_progress_is_logged_while_frames_are_decoded(clip, fake, monkeypatch, ca
         call_command("run_models", "demo", "--modules", "fake_density")
     lines = [r.getMessage() for r in caplog.records if "frames/s" in r.getMessage()]
     assert [line.split(",")[0] for line in lines] == ["demo: 4/10 frames", "demo: 8/10 frames"]
+
+
+def test_risk_runs_offline_but_is_left_out_of_live_runs():
+    from apps.pipeline.runner import RunError, module_names
+
+    assert "risk" in module_names(["all"])
+    assert "risk" not in module_names(["all"], live=True)
+    with pytest.raises(RunError, match="do not run live"):
+        module_names(["risk"], live=True)

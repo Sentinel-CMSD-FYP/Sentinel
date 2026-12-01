@@ -19,6 +19,8 @@ class Recorder:
         return {"clip_id": clip_id, "layer": self.name, "frames": list(self.seen)}
 
 
+AVAILABLE = "available: density, flow, infrastructure, points, risk, tracks"
+
 def frames(n: int):
     return ((i, np.zeros((4, 6, 3), np.uint8)) for i in range(n))
 
@@ -115,8 +117,8 @@ def test_recorder_and_real_adapters_follow_the_interface():
 
 
 def test_registry_lists_the_modules_and_rejects_unknown_names():
-    assert available() == ["density", "flow", "infrastructure", "points", "tracks"]
-    with pytest.raises(KeyError, match="available: density, flow, infrastructure, points, tracks"):
+    assert available() == ["density", "flow", "infrastructure", "points", "risk", "tracks"]
+    with pytest.raises(KeyError, match=AVAILABLE):
         build_module("nope")
 
 

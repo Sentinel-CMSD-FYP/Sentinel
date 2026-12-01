@@ -52,7 +52,7 @@ def test_registry_module_writes_a_px_per_frame_grid_layer():
     doc = run_clip(sliding(60), [module], "c1")["flow"]
     assert check_layer(doc, 60) == []
     assert list(doc["frames"]) == ["0", "25", "50"]  # every 25, each needs the frame 5 later
-    assert doc["units"] == "px_per_frame" and doc["fields"] == ["u", "v", "speed"]
+    assert doc["units"] == "px_per_frame" and doc["fields"] == ["u", "v", "speed", "speed_var"]
     assert doc["max_age_frames"] == 25 and doc["grid"] == {"rows": 6, "cols": 10}
     assert doc["frame_size"] == [320, 240]
     assert median_u(doc["frames"]["25"]) == pytest.approx(2.0, abs=0.4)
@@ -101,3 +101,16 @@ def test_frame_size_change_and_empty_runs_are_refused():
     module.process(0, np.zeros((240, 320, 3), np.uint8))
     with pytest.raises(ValueError, match="earlier frames"):
         module.process(1, np.zeros((120, 160, 3), np.uint8))
+
+
+def test_speed_var_is_zero_for_uniform_motion_and_scales_with_the_square_of_the_units():
+    px = FlowModule(FlowLayerConfig(every=10, stabilise=False))
+    ms = FlowModule(FlowLayerConfig(every=10, stabilise=False, altitude_m=50, hfov_deg=80),
+                    fps=25)
+    a = run_clip(sliding(20), [px], "c1")["flow"]["frames"]["0"]
+    b = run_clip(sliding(20), [ms], "c1")["flow"]["frames"]["0"]
+    valid = np.array(a["valid"], bool)
+    var = np.array(a["speed_var"])
+    assert (var >= 0).all() and np.median(var[valid]) < 0.1     # the whole frame moves as one
+    scale = NadirCamera(50, 80, 320).gsd * 25
+    assert np.array(b["speed_var"]) == pytest.approx(var * scale ** 2, abs=1e-4)

@@ -8,7 +8,7 @@ export interface LayerMeta {
   label: string
   units?: string
   default_visible?: boolean
-  style?: { render?: string; field?: string; u?: string; v?: string }
+  style?: { render?: string; field?: string; u?: string; v?: string; max?: number }
 }
 
 /** Straight down camera facts (clip.json "camera"); with them flow is in m/s. */

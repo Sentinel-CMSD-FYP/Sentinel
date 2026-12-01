@@ -1,0 +1,16 @@
+# Tier 2 features and scoring (docs/decisions/0022). Starting values, NOT tuned or measured;
+# they are fixed on validation later. Zones are rows x cols over the original frame.
+rows: 9
+cols: 16
+every: 25          # frames between risk ticks (A and D also sample every 25 frames)
+tick_offset: 5     # ticks are at n * every + tick_offset; = D's gap, so D's sample is ready
+window_ticks: 10   # a zone is scored only when all required inputs are valid in this many ticks
+
+# Camera values used when a clip states none (DroneCrowd has none). ASSUMED, not measured, and
+# every output made with them is labelled "assumed". 60 m approved by Ahmed (2026-12-01).
+# 84 deg horizontal: the value the team already uses (decision 0006), chosen 2026-12-01 so that
+# all m/s figures agree. It is NOT shown to be more accurate than another value.
+assumed_altitude_m: 60.0
+assumed_hfov_deg: 84.0
+min_cover: 0.5                # share of a zone that valid flow cells must cover
+counter_flow_min_speed: 0.1   # m/s; slower cells have no reliable direction. Not tuned

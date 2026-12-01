@@ -1,0 +1,8 @@
+# The first, rule-based risk score (docs/decisions/0022 section 7, 0023). Decision support only;
+# NOT validated: no labelled crowd-risk data has been used.
+critical_density: 5.0     # people/m2. Chosen by Ahmed 2026-12-01. Helbing and Mukerji 2012
+                          # (arXiv 1206.5856): above 4 to 5 /m2 congestion can build quickly
+threshold: 1.0            # flag when risk >= this; 1.0 means the density reached the critical value
+persist_ticks: 3          # ticks in a row before a flag. A starting value, not tuned
+convergence_weight: 0.0   # OFF: no sourced or validated scale for convergence yet
+convergence_ref: null     # 1/s that would count as strong convergence; needed if weight > 0

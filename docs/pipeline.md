@@ -39,7 +39,7 @@ sample as soon as it arrives. See "Live streams" in `apps/backend/README.md` and
 `apps/frontend/README.md`; latency below.
 
 `CLIPS_ROOT` defaults to `data/samples/` (gitignored). Layers on a clip today: `density` (A, grid),
-`points` (B), `infrastructure` (C, polygons), `flow` (D, grid of u, v, speed), `tracks` (E).
+`points` (B), `infrastructure` (C, polygons), `flow` (D, grid of u, v, speed, speed_var), `tracks` (E).
 
 Own footage: give the camera at ingest (`ingest_clip --altitude 60 --dfov 82.1`, or the camera
 fields of the upload form). It is kept as clip.json `camera`, and every run (local, Kaggle, live)

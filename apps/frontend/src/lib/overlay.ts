@@ -19,7 +19,7 @@ export function gridTop(layer: GridLayer, meta: LayerMeta): number {
     top =
       mode.kind === 'arrows'
         ? Math.max(maxSpeed(layer, mode.u, mode.v), ARROW_FLOOR[layer.units] ?? 0)
-        : fieldMax(layer, mode.field)
+        : (mode.max ?? fieldMax(layer, mode.field))
     scales.set(layer, top)
   }
   return top

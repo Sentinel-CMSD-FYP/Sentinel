@@ -13,7 +13,7 @@ still missing before it can join. Status as of 2026.10.21 (roadmap step 24).
 | A density (DM-Count) | `density` | grid 9x16, `people_per_cell` | every 25 | 5.5 s | 140 ms fp16 (317 fp32) | Ahmar | in pipeline |
 | B points (DOT + Pixel Distill) | `points` | points `[x, y, score]`, score >= 0.2 | every frame | 1.1 s | 209 ms (model only) | Ahmed | in pipeline |
 | C infrastructure (YOLO26 seg) | `infrastructure` | polygons | every 125 | 0.4 s | 41 ms fp16 | Ahmar | in pipeline |
-| D flow (Farneback) | `flow` | grid 6x10, `u, v, speed`, px per frame (m/s with clip `camera`) | every 25, pair gap 5 | 180 ms per sample | runs on CPU | Mahid | in pipeline |
+| D flow (Farneback) | `flow` | grid 6x10, `u, v, speed, speed_var`, px per frame (m/s with clip `camera`) | every 25, pair gap 5 | 180 ms per sample | runs on CPU | Mahid | in pipeline |
 | E tracks (Kalman point tracker) | `tracks` | tracks `[track_id, x, y, score]`, score >= 0.35 | every frame B runs on | 5 ms | runs on CPU | Ahmed | in pipeline, needs `points` |
 | Geometry (ground sampling) | none (library) | none | none | negligible | none | Mahid | used by D for m/s |
 

@@ -61,17 +61,24 @@ def build_modules(names: list[str], device: str | None = None, fps: float | None
     return build(module_names(names), device, fps, errors, camera)
 
 
-def module_names(names: list[str]) -> list[str]:
-    """``names`` checked against the registry, with ``["all"]`` meaning every module."""
+def module_names(names: list[str], live: bool = False) -> list[str]:
+    """``names`` checked against the registry, with ``["all"]`` meaning every module.
+
+    With ``live``, modules that only run offline are left out of "all" and refused by name.
+    """
     try:
         from sentinel_ml.pipeline import available
+        from sentinel_ml.pipeline.registry import OFFLINE_ONLY
     except ImportError as e:
         raise RunError(
             "sentinel_ml is not installed in this environment. Use the repo .venv, which has "
             'it (pip install -e "ml[density,infra]")'
         ) from e
+    skip = OFFLINE_ONLY if live else set()
     if names == ["all"]:
-        return available()
+        return [n for n in available() if n not in skip]
+    if set(names) & skip:
+        raise RunError(f"modules {sorted(set(names) & skip)} do not run live yet")
     unknown = sorted(set(names) - set(available()))
     if unknown or not names:
         raise RunError(f"unknown modules {unknown}; available: {', '.join(available())}")
