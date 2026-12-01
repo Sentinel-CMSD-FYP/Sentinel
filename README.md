@@ -80,23 +80,25 @@ and moderate ones, because each model is better in its own range.
 
 ## 3. Where we stand (Tier 1 results)
 
-All numbers come from the DroneCrowd test split (30 clips, 9000 frames). GPU numbers are from a
-Kaggle Tesla T4, because the RTX 4070 we planned to use was not available. The full list of targets,
-with pass, fail or gap for each, is in `docs/tier1_ticklist.md`.
+All numbers come from the DroneCrowd test split (30 clips, 9000 frames). Speed and latency are
+measured on the team's GPU PC, an NVIDIA RTX 4000 Ada (20 GB), which replaced the planned RTX 4070.
+The full list of targets, with pass, fail or gap for each, is in `docs/tier1_ticklist.md` (v3,
+2026.12.01).
 
 | What | Result | Target | Reading |
 |---|---|---|---|
 | A count error, dense frames (over 200 people) | 8.0% | 25% or less | meets it |
 | A count error, sparse frames (under 100) | 25.1% (day only 10.2%) | 15% or less | misses it, night clips pull it down |
-| A count error, moderate frames | 28.0% | 15% or less | misses it |
-| B finding people (F1 at 10 px) | 0.689 | none set | |
-| C outlines (mask mAP50, 30 unseen images) | 0.318 (vehicles 0.78, walls 0.49) | none set | barriers and exits not learned yet |
-| E count error from tracks | 37.9% | 35% (provisional) | misses it |
-| Speed of A, B and C on a T4 | A 7 FPS, B about 5 FPS, C 24 FPS | B with E 5 FPS on the 4070 | 4070 numbers still to measure |
-| Time from frame to dashboard, 1 stream, T4 | 0.2 to 1.4 s per model | 3 s or less | meets it on a GPU |
-| Same, 3 or 4 streams at once, T4 | flow 4 to 6 s, others under 3 s | 3 s or less | the CPU side is the bottleneck |
+| A count error, moderate frames | 28.0% | 15% or less | misses it (retraining did not help, decision 0026) |
+| B finding people (F1 at 10 px) | 0.689 (precision 0.718, recall 0.662) | none set | |
+| C outlines, F1 per class (30 val images) | vehicles 0.758, walls 0.474, all 0.663 | none set | barriers and exits not learned yet |
+| E count error from tracks | 16.8% | 25% or less | meets it on DroneCrowd (per clip threshold, decision 0017) |
+| B with E, frames per second per stream | 10.2 at 1 stream; with fp16 5.65 at 3 and 4.35 at 4 | 5 or more | meets it up to 3 streams with fp16 |
+| Time from frame to dashboard, 1 to 4 streams | 1.15 to 1.54 s median (points, the slowest layer) | 3 s or less | meets it |
+| Live site map, 4 drones, 12 minute soak | tick every second, median 0.26 s | 3 s or less | meets it |
+| Risk flags (Tier 2) | rule score, no labelled data yet | F1 once labels exist | not measured |
 
-The targets are still provisional, because the team's target sheet is not signed yet.
+The targets are provisional until the team's target sheet is signed.
 
 Known weak spots, carried into Tier 2:
 
@@ -104,8 +106,7 @@ Known weak spots, carried into Tier 2:
 * Low or slanted camera angles (big people close to the camera): A overcounts or undercounts, because
   the training data is mostly high, straight down views.
 * C has very few labels for barriers (58) and exits (10), so it cannot find them yet.
-* Running several live streams on one machine: video decoding and recording on the CPU slow
-  everything down.
+* Running 4 live streams with points and tracks: B processes fewer frames per stream.
 
 ## 4. Run it
 
@@ -113,7 +114,7 @@ Pick the way that fits your machine. All three use the same code; only where the
 
 | Way | Your machine | Models run on | Good for |
 |---|---|---|---|
-| A. Full system on a GPU machine | NVIDIA GPU (for example the RTX 4070 box) | your GPU | the demo, live mode, speed numbers |
+| A. Full system on a GPU machine | NVIDIA GPU (for example the team's RTX 4000 Ada PC) | your GPU | the demo, the site map, live mode, speed numbers |
 | B. CPU only PC | any Windows, Linux or Mac PC | your CPU (slow) | looking at stored clips, small tests |
 | C. CPU PC with Kaggle | any PC plus a Kaggle account | a free Kaggle GPU in the cloud | uploading videos without owning a GPU |
 
@@ -124,15 +125,15 @@ variables with `export NAME=value` instead of `$env:NAME="value"`.
 ### Way A: the full system on a GPU machine
 
 This is the complete setup: every model on the GPU, the backend, the dashboard, upload and live mode.
-The longer version, with the speed measurements for the RTX 4070, is `docs/run_tier1.md`.
+The longer version, with the speed measurements, is `docs/run_tier1.md`.
 
 **Step 1. Check what you need.**
 
 * An NVIDIA GPU with a recent driver. Run `nvidia-smi`; it must print your GPU. About 8 GB of GPU
   memory is enough for 4 live streams.
 * Python 3.11, 3.12 or 3.13 (`python --version`), Node 20 or newer (`node --version`) and git.
-* The GitHub CLI `gh`, logged in to an account that can see this repo: run `gh auth login` once.
-  Our trained weights are stored in a release of this repo, and the download needs this login.
+* A Kaggle account that the team has given access to our weights (step 6), or the two weight files
+  from a teammate.
 * About 15 GB of free disk if you want the demo clips (for the DroneCrowd dataset).
 
 **Step 2. Get the code.**
@@ -250,6 +251,29 @@ cd apps/frontend; npm test; npm run lint; npm run build; cd ../..
 All three should pass. One backend test runs every model end to end on 10 DroneCrowd frames; it skips
 itself when the weights or the dataset are missing.
 
+**Step 12. The Sentinel site map (the product frontend in `apps/web`).**
+
+This is the operations screen: one live map of the whole site built from 4 drones, zones, alerts
+with suggestions, history, analytics, fleet and accounts. It needs steps 1 to 6 and the DroneCrowd
+test clips under `data/dronecrowd/` (step 7). On Linux or Mac, terminal 1:
+
+```bash
+infra/pc/site_server.sh
+```
+
+It migrates, seeds the site and its test accounts, and starts the backend on 127.0.0.1:8000 with
+the live engine (4 looping DroneCrowd streams on the GPU, under the team GPU lock). Terminal 2:
+
+```bash
+cd apps/web
+npm ci
+npm run dev
+```
+
+Open http://127.0.0.1:5174 and sign in as `a.rahman` (coordinator) or `s.iqbal` (administrator);
+the local password of the seeded accounts is in `docs/deploy.md`. Scores appear after 30 s of
+observation. Putting it online (Vercel plus a tunnel to the GPU PC) is in `docs/deploy.md`.
+
 ### Way B: a CPU only PC
 
 Everything works without a GPU, only more slowly. Showing stored clips is instant; running the models
@@ -360,8 +384,9 @@ at once. When a stream ends, it is saved as a normal clip, so it can be replayed
 
 | Folder | What is inside |
 |---|---|
-| `apps/frontend` | The dashboard (React, Vite, Tailwind) |
-| `apps/backend` | The web API (Django and Django REST Framework) and the pipeline commands |
+| `apps/web` | The Sentinel site map, the product frontend (React, Vite, Tailwind, Leaflet) |
+| `apps/frontend` | The Tier 1 model viewer (React, Vite, Tailwind) |
+| `apps/backend` | The web API (Django and Django REST Framework), the pipeline commands, and `apps/ops`: the site API, live engine and WebSocket |
 | `ml/src/sentinel_ml` | All model code, one folder per model, plus `pipeline/` that runs them together |
 | `ml/configs` | Settings for every model (weights, how often it runs, thresholds) |
 | `ml/tests` | Tests for the model code |
@@ -378,6 +403,7 @@ at once. When a stream ends, it is saved as a normal clip, so it can be replayed
 python -m pytest ml/tests              # model code
 cd apps/backend && python -m pytest    # API and pipeline, includes a full end to end run
 cd apps/frontend && npm test && npm run lint && npm run build
+cd apps/web && npm test && npm run lint && npm run build
 ```
 
 Tests that need weights or the DroneCrowd dataset skip themselves when those are missing, so they also
@@ -390,6 +416,7 @@ pass on GitHub's CI, which has neither. CI runs all three on every pull request.
 | `docs/pipeline.md` | how a clip travels through the system, how to add a new model, live latency numbers |
 | `docs/pipeline_models.md` | facts per model: entry function, weights, config, speed |
 | `docs/run_tier1.md` | how to set up a GPU machine from a fresh clone |
+| `docs/deploy.md` | how to run the site map locally and put it online |
 | `docs/tier1_ticklist.md` | every Tier 1 target with the measured number, and what Tier 2 receives |
 | `docs/demo_checklist.md` | how to run the demo, step by step |
 | `docs/layers/README.md` | the exact layer format |
