@@ -5,6 +5,8 @@ the camera's own shift, zoom and rotation are removed (``camera.py``), and the f
 over a ``rows x cols`` grid and divided by ``gap``: pixels per frame, or metres per second when
 the camera's altitude and field of view are known (``sentinel_ml.geometry``). A sample is stored
 under the first frame of its pair, so it appears ``gap`` frames after that frame was read.
+Each cell has ``u``, ``v``, ``speed`` (mean speed) and ``speed_var`` (variance of speed over the
+cell's pixels, in the square of the layer units).
 
     module = FlowModule(FlowLayerConfig(every=25), FarnebackConfig(downscale=0.5))
     layers = run_clip(frames, [module], "seq011")   # {"flow": {...}}
@@ -188,6 +190,8 @@ class FlowModule:
             "u": np.round(pooled.mean_u * k * to, 4).tolist(),
             "v": np.round(pooled.mean_v * k * to, 4).tolist(),
             "speed": np.round(pooled.mean_speed * k * to, 4).tolist(),
+            # spread of speed inside the cell, in (layer units)^2: the scale factor is squared
+            "speed_var": np.round(pooled.speed_var * (k * to) ** 2, 6).tolist(),
         }
         self.speeds.append(float(pooled.mean_speed[valid].mean() * k) if valid.any() else 0.0)
 
@@ -197,6 +201,6 @@ class FlowModule:
         cfg = self.cfg
         return {"schema_version": 1, "clip_id": clip_id, "layer": self.name, "type": "grid",
                 "frame_size": self._frame_size, "grid": {"rows": cfg.rows, "cols": cfg.cols},
-                "units": self.units, "fields": ["u", "v", "speed"],
+                "units": self.units, "fields": ["u", "v", "speed", "speed_var"],
                 "max_age_frames": self.every, "frames": self._frames}
 

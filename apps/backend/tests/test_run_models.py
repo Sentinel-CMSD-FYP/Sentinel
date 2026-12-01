@@ -106,7 +106,7 @@ def test_the_real_flow_module_adds_an_arrows_layer(clip):
     """Flow needs no weights, so the registered module runs here as it does on a real clip."""
     call_command("run_models", "demo", "--modules", "flow")
     doc = json.loads((clip / "layers" / "flow.json").read_text())
-    assert doc["type"] == "grid" and doc["fields"] == ["u", "v", "speed"]
+    assert doc["type"] == "grid" and doc["fields"] == ["u", "v", "speed", "speed_var"]
     assert list(doc["frames"]) == ["0"]  # every 25 frames, the pair needs frame 5 (10 frames)
     entry = manifest(clip)[0]
     assert entry["layer"] == "flow" and entry["style"]["render"] == "arrows"
