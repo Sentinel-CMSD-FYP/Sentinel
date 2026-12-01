@@ -22,6 +22,11 @@ if not SECRET_KEY:
         raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set when DJANGO_DEBUG is 0")
     SECRET_KEY = "dev-only-insecure-key"
 
+# The Tier 1 viewer API (clips, uploads, model runs, live streams; used by apps/frontend) has no
+# sign in. It is mounted only when SENTINEL_TIER1_API is 1, the default while DEBUG is on, so a
+# deployed backend (DEBUG off) serves the site map API of apps.ops alone unless asked.
+TIER1_API = os.environ.get("SENTINEL_TIER1_API", "1" if DEBUG else "0") == "1"
+
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]").split(",")
 
 INSTALLED_APPS = [

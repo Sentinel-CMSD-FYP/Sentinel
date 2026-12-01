@@ -57,7 +57,8 @@ npm run dev
 
 Open http://127.0.0.1:5174. The dev server forwards `/api` and `/ws` to the backend, so the
 browser sees one origin. The seeded test accounts are `a.rahman` (coordinator), `s.iqbal`
-(administrator), `m.tariq` (drone operator) and `n.hassan` (IT), password `sentinel`.
+(administrator), `m.tariq` (drone operator) and `n.hassan` (IT), password `sentinel` until
+`set_passwords` (below) has been run on that database.
 
 `VITE_BACKEND=mock npm run dev` runs the self contained proposal defence demo instead, with no
 backend.
@@ -66,23 +67,48 @@ backend.
 
 ### 1. Before the backend is reachable from outside
 
-The seeded accounts share a known password. Sign in as the administrator, open Accounts and give
-every account its own password (at least 8 characters) before the tunnel is opened.
+The seeded accounts share a known password. Give every active account a new random password;
+the command writes them to a file outside the repository that only you can read (mode 600), and
+that file is the only copy:
 
-Run the backend with production settings:
+```
+cd apps/backend
+PYTHONPATH=../../ml/src ../../../.venv/bin/python manage.py set_passwords --out ~/.sentinel/site_passwords.txt
+```
+
+Hand each person their own line. An administrator can change any password later in Accounts.
+
+Keep the production settings in a file outside the repository, for example
+`~/.sentinel/site.env` (mode 600):
 
 ```
 export DJANGO_DEBUG=0
-export DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')"
+export DJANGO_SECRET_KEY="<python -c 'import secrets; print(secrets.token_urlsafe(50))'>"
 export DJANGO_ALLOWED_HOSTS="127.0.0.1,localhost,<your tunnel domain>"
 export CORS_ALLOWED_ORIGINS="https://<your vercel domain>"
 # optional, for Vercel preview builds:
 export CORS_ALLOWED_ORIGIN_REGEXES='^https://sentinel[a-z0-9_]*\.vercel\.app$'
-infra/pc/site_server.sh
 ```
 
-Keep the secret key in a file outside the repository (for example `~/.sentinel_env`, sourced
-before the command); never commit it.
+Then start the backend with it:
+
+```
+SENTINEL_ENV_FILE=~/.sentinel/site.env infra/pc/site_server.sh
+```
+
+With `DJANGO_DEBUG=0` the script first runs `manage.py check_production`, which refuses to start
+while DEBUG is on, the secret key is missing or short, no https origin is allowed, the Tier 1 API
+is mounted, or an active account still accepts the seed password.
+
+What production changes:
+
+* Only the site map API (`apps.ops`) is served. The Tier 1 viewer API (clips, uploads, model
+  runs, live streams of `apps/frontend`) has no sign in, so it is mounted only while DEBUG is on
+  or with `SENTINEL_TIER1_API=1`. Use the Tier 1 viewer locally.
+* Sign in is refused for 15 minutes after 5 failed attempts for one username from one address,
+  or 20 from one address (the login screen says so).
+* The demo account list is not shown on a built site (only in dev, the mock demo, or with
+  `VITE_SHOW_DEMO_ACCOUNTS=true`).
 
 ### 2. The tunnel (ngrok)
 

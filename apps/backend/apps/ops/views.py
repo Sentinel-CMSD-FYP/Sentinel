@@ -13,6 +13,7 @@ import statistics
 from datetime import datetime, timedelta, timezone
 
 from django.contrib.auth.hashers import check_password, make_password
+from django.core.cache import cache
 from django.db import transaction
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
@@ -103,16 +104,42 @@ def config_event(site_id: str, summary: str, ref: str, zone_id: str | None = Non
 # ------------------------------------------------------------------ auth
 
 
+# Password guessing through the public tunnel: after LOGIN_MAX_FAILS failed sign ins for one
+# username from one address, or LOGIN_MAX_FAILS_IP from one address, sign in is refused for
+# LOGIN_LOCK_S seconds. Counts live in the process cache (one uvicorn worker).
+LOGIN_MAX_FAILS = 5
+LOGIN_MAX_FAILS_IP = 20
+LOGIN_LOCK_S = 15 * 60
+
+
+def _login_keys(request, username: str) -> list[tuple[str, int]]:
+    ip = request.META.get("REMOTE_ADDR", "")
+    return [(f"login_fail:{ip}:{username.lower()}", LOGIN_MAX_FAILS),
+            (f"login_fail:{ip}", LOGIN_MAX_FAILS_IP)]
+
+
 @csrf_exempt
 @public
 def login(request):
     method(request, "POST")
     data = body(request)
-    account = M.Account.objects.filter(username=str(data.get("username", ""))).first()
+    username = str(data.get("username", ""))
+    keys = _login_keys(request, username)
+    if any(cache.get(k, 0) >= limit for k, limit in keys):
+        raise ApiError(429, "TOO_MANY_ATTEMPTS",
+                       "Too many failed sign ins. Wait 15 minutes and try again.", "password")
+    account = M.Account.objects.filter(username=username).first()
     # FR10.1: unknown user, wrong password and deactivated account fail the same way.
     if (account is None or not account.active
             or not check_password(str(data.get("password", "")), account.password)):
+        for k, _ in keys:
+            if not cache.add(k, 1, LOGIN_LOCK_S):
+                try:
+                    cache.incr(k)
+                except ValueError:  # expired between the two calls
+                    cache.set(k, 1, LOGIN_LOCK_S)
         raise ApiError(401, "INVALID_CREDENTIALS", "Invalid username or password.", "password")
+    cache.delete(keys[0][0])
     account.last_login_at = datetime.now(timezone.utc)
     account.save(update_fields=["last_login_at"])
     return ok(session_for(account))

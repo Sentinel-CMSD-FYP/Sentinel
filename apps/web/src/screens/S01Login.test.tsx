@@ -103,6 +103,21 @@ describe('S01 Login', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('cannot be reached')
   })
 
+  it('asks to wait after too many failed sign ins', async () => {
+    setSentinelClient(
+      fakeClient(async () => {
+        throw Object.assign(new Error('locked'), { status: 429 })
+      }),
+    )
+    renderLogin()
+
+    fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'a.rahman' } })
+    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'secret' } })
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Wait 15 minutes')
+  })
+
   it('clears the fields on Escape', () => {
     renderLogin()
     const username = screen.getByLabelText(/username/i) as HTMLInputElement

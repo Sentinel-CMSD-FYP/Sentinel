@@ -40,6 +40,7 @@ function signInError(err: unknown): string {
     return 'Incorrect username or password.'
   }
   if (status === 0) return 'The Sentinel server cannot be reached. Check your connection and try again.'
+  if (status === 429) return 'Too many failed sign ins. Wait 15 minutes and try again.'
   return 'The Sentinel server could not sign you in. Try again in a moment.'
 }
 

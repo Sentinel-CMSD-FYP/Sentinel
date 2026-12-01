@@ -48,3 +48,13 @@ def clips_root(tmp_path, settings):
 
     settings.CLIPS_ROOT = tmp_path
     return tmp_path
+
+
+@pytest.fixture(autouse=True)
+def _fresh_cache():
+    """Failed sign in counts live in the cache; start every test without any."""
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()
