@@ -197,19 +197,35 @@ class PointTracker:
         dist = np.linalg.norm(dets[:, None, :] - trks[None, :, :], axis=-1)
         return 1.0 - np.minimum(dist, gate) / gate
 
-    def update(self, points: np.ndarray, camera_shift: tuple[float, float] | None = None
-               ) -> list[tuple[int, float, float, float]]:
+    def _skip(self, steps: int) -> None:
+        """Move every track over ``steps`` intervals in which the detector did not run."""
+        for t in self.tracks:
+            for _ in range(steps):
+                if t.state is State.DEAD:
+                    break
+                t.predict(self.frame_size)
+                t.missing_counter += 1  # nothing was looked at: a new track keeps its hits
+                if t.missing_counter > self.cfg.max_age:
+                    t.state = State.DEAD
+        self.tracks = [t for t in self.tracks if t.state is not State.DEAD]
+
+    def update(self, points: np.ndarray, camera_shift: tuple[float, float] | None = None,
+               steps: int = 1) -> list[tuple[int, float, float, float]]:
         """Process one frame.
 
         Args:
             points: (N, 3) array of (x, y, score), pixels and score in [0, 1]. May be empty.
             camera_shift: (dx, dy) in original pixels, how far a static point moved in the image
                 since the previous frame. Used only if ``cfg.use_cmc``; ``None`` means no shift.
+            steps: processed-frame intervals since the previous call. 1 when none was skipped;
+                a larger value predicts across the skipped ones and counts them as time passed.
 
         Returns:
             Rows (track_id, x, y, score) of the confirmed tracks matched in this frame,
             with the matched detection's position.
         """
+        if steps < 1:
+            raise ValueError("steps must be at least 1")
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
         pts = pts[pts[:, 2] >= self._threshold(pts)]
 
@@ -221,6 +237,8 @@ class PointTracker:
             self._initialized = True
             return [(t.id, t.xy[0], t.xy[1], t.score) for t in self.tracks]
 
+        if steps > 1:
+            self._skip(steps - 1)
         shift = camera_shift if self.cfg.use_cmc else None
         for t in self.tracks:
             t.predict(self.frame_size, shift)

@@ -15,6 +15,7 @@ import cv2
 import numpy as np
 import yaml
 
+from sentinel_ml.layer_age import max_age_for
 from sentinel_ml.localization.infer import Detector
 
 
@@ -86,5 +87,6 @@ class PointsModule:
         if self._frame_size is None:
             raise ValueError(f"no frame id is a multiple of every={self.cfg.every}")
         return {"schema_version": 1, "clip_id": clip_id, "layer": self.name, "type": "points",
-                "frame_size": self._frame_size, "max_age_frames": self.cfg.max_age_frames,
+                "frame_size": self._frame_size,
+                "max_age_frames": max_age_for(map(int, self._frames), self.cfg.max_age_frames),
                 "frames": self._frames}
