@@ -49,22 +49,22 @@ export default function TopBar({ onOpenNotifications, onOpenInstall }: TopBarPro
   }, [healthTick])
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-surface-raised px-4">
-      <div className="flex items-center gap-3">
-        <span className="text-base font-semibold">{siteName ?? 'No site selected'}</span>
+    <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface-raised px-3 md:px-4">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="truncate text-base font-semibold">{siteName ?? 'No site selected'}</span>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex shrink-0 items-center gap-2 md:gap-4">
         <ConnectionChip state={connectionState} />
         <span
-          className={`text-xs tabular-nums ${
+          className={`text-xs whitespace-nowrap tabular-nums ${
             latencyMs !== null && latencyMs > LATENCY_BUDGET_MS ? 'text-risk-elevated' : 'text-ink-muted'
           }`}
           title={`End-to-end latency, against a ${LATENCY_BUDGET_MS} ms budget`}
         >
           {latencyMs === null ? 'latency unknown' : `${(latencyMs / 1000).toFixed(1)} s`}
         </span>
-        <span className="text-xs text-ink-muted" suppressHydrationWarning>
+        <span className="hidden text-xs text-ink-muted md:inline" suppressHydrationWarning>
           {clock.toLocaleTimeString()}
         </span>
 
@@ -91,7 +91,7 @@ export default function TopBar({ onOpenNotifications, onOpenInstall }: TopBarPro
             className="flex items-center gap-2 rounded border border-border px-2 py-1 text-xs"
           >
             <UserIcon className="size-4" aria-hidden="true" />
-            {user?.username ?? 'Guest'}
+            <span className="sr-only md:not-sr-only">{user?.username ?? 'Guest'}</span>
           </button>
 
           {menuOpen && (

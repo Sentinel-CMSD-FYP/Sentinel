@@ -2,6 +2,8 @@ import { Dialog } from '@/components'
 
 export interface InstallAppProps {
   open: boolean
+  /** False when this browser has not offered installation (or the app is installed). */
+  canInstall: boolean
   onInstall: () => void
   onDismiss: () => void
 }
@@ -15,20 +17,20 @@ export interface InstallAppProps {
  * served from cache, because a held last frame presented as current is the
  * exact failure this system is built to avoid (NFR2, NFR6).
  */
-export default function InstallApp({ open, onInstall, onDismiss }: InstallAppProps) {
+export default function InstallApp({ open, canInstall, onInstall, onDismiss }: InstallAppProps) {
   return (
     <Dialog
       open={open}
       title="Install Sentinel"
       description="Run it from the home screen rather than a browser tab."
-      confirmLabel="Install"
-      cancelLabel="Not now"
+      confirmLabel={canInstall ? 'Install' : undefined}
+      cancelLabel={canInstall ? 'Not now' : 'Close'}
       onConfirm={onInstall}
       onCancel={onDismiss}
     >
       <ul className="flex list-disc flex-col gap-1 pl-4 text-sm">
         <li>Launches from the home screen, full screen, with no browser chrome taking vertical space.</li>
-        <li>Receives alert notifications while the app is in the background or closed.</li>
+        <li>Keeps alert tones and notifications coming while it runs in the background.</li>
         <li>Opens instantly, because the interface itself is cached on the device.</li>
       </ul>
 
@@ -38,7 +40,12 @@ export default function InstallApp({ open, onInstall, onDismiss }: InstallAppPro
         presented as current is exactly the mistake this system exists to prevent.
       </p>
 
-      <p className="mt-2 text-xs text-ink-muted">Declining is remembered. This prompt will not return on its own.</p>
+      {canInstall ? null : (
+        <p className="mt-2 text-xs text-ink-muted">
+          This browser is not offering installation here. Sentinel may be installed already, or the browser keeps the
+          option in its own menu, often named Install app or Add to home screen.
+        </p>
+      )}
     </Dialog>
   )
 }

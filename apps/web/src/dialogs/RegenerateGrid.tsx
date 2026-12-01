@@ -42,8 +42,9 @@ export default function RegenerateGrid({ cellSizeM, onClose, onRegenerated }: Re
       await putGrid(site.id, { cellSizeM, originLatLon: grid.originLatLon })
       onRegenerated(`Grid regenerated at ${cellSizeM} m cells, ${cols} by ${rows}.`)
       onClose()
-    } catch {
-      setError('The grid could not be regenerated. The existing grid is unchanged.')
+    } catch (err) {
+      const reason = err instanceof Error ? ` ${err.message}` : ''
+      setError(`The grid could not be regenerated. The existing grid is unchanged.${reason}`)
     } finally {
       setSaving(false)
     }

@@ -88,6 +88,21 @@ describe('S01 Login', () => {
     expect(alert).toHaveTextContent('Incorrect username or password.')
   })
 
+  it('says the server cannot be reached rather than blaming the password', async () => {
+    setSentinelClient(
+      fakeClient(async () => {
+        throw Object.assign(new Error('offline'), { status: 0 })
+      }),
+    )
+    renderLogin()
+
+    fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'a.rahman' } })
+    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'secret' } })
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('cannot be reached')
+  })
+
   it('clears the fields on Escape', () => {
     renderLogin()
     const username = screen.getByLabelText(/username/i) as HTMLInputElement

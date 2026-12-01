@@ -14,6 +14,7 @@ import AssignDrone from '@/dialogs/AssignDrone'
 import EditThresholds from '@/dialogs/EditThresholds'
 import RegenerateGrid from '@/dialogs/RegenerateGrid'
 import DemoHarness from '@/dialogs/DemoHarness'
+import { getDemoHarness } from '@/demo/harness'
 
 type Tab = 'plan' | 'grid' | 'attributes' | 'exits' | 'zones' | 'thresholds' | 'drones' | 'demo'
 
@@ -60,7 +61,8 @@ export default function S12SiteConfiguration() {
         </p>
 
         <div role="tablist" aria-label="Configuration" className="mt-3 flex flex-wrap gap-1 border-b border-border">
-          {TABS.map((t) => (
+          {/* The harness drives the mock feed, so a real backend has no Demo tab. */}
+          {TABS.filter((t) => t.id !== 'demo' || getDemoHarness() !== null).map((t) => (
             <button
               key={t.id}
               type="button"

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { useConfigStore } from '@/store'
 import {
   AttributesStep,
@@ -41,6 +42,8 @@ const STEPS = [
  */
 export default function S11VenueSetupWizard() {
   const zones = useConfigStore((s) => s.zones)
+  const thresholds = useConfigStore((s) => s.thresholds)
+  const navigate = useNavigate()
   const [step, setStep] = useState(1)
   const [visited, setVisited] = useState<Set<number>>(new Set([1]))
   const [toast, setToast] = useState<string | null>(null)
@@ -102,7 +105,7 @@ export default function S11VenueSetupWizard() {
           {step === 6 ? <ZonesStep onSaved={setToast} /> : null}
           {step === 7 ? <ThresholdsStep onEdit={setEditingZone} /> : null}
           {step === 8 ? <DronesStep onAssign={setAssigning} /> : null}
-          {step === 9 ? <ReviewStep onSave={() => setToast('Configuration saved and audit-logged.')} /> : null}
+          {step === 9 ? <ReviewStep onFinish={() => void navigate('/live')} /> : null}
 
           <div className="mt-6 flex flex-wrap gap-2">
             <button
@@ -136,7 +139,7 @@ export default function S11VenueSetupWizard() {
         open={zoneBeingEdited !== undefined}
         zoneId={zoneBeingEdited?.zoneId ?? ''}
         zoneName={zoneBeingEdited?.name ?? ''}
-        current={undefined}
+        current={thresholds.find((t) => t.zoneId === editingZone)}
         onClose={() => setEditingZone(null)}
         onSaved={setToast}
       />

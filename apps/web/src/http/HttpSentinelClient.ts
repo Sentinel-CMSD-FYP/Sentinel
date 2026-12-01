@@ -100,6 +100,16 @@ function loadSession(): Session | null {
 /** Ticks come once a second; this long without any message means the feed is degraded. */
 const QUIET_MS = 3500
 const RECONNECT_MAX_MS = 10_000
+/** A socket this long without any message is dead even if it still looks open (a tunnel or a
+ * network that dropped silently), so it is replaced. */
+const DEAD_MS = 15_000
+/** No request may leave a button waiting for ever. */
+const REQUEST_TIMEOUT_MS = 30_000
+
+type Renewal = 'renewed' | 'refused' | 'unreachable'
+
+const unreachable = () =>
+  new SentinelHttpError(0, 'NETWORK', 'The Sentinel server cannot be reached.', 'none')
 
 export interface HttpClientOptions {
   /** Backend origin, empty for the page's own origin. */
@@ -126,7 +136,7 @@ export class HttpSentinelClient implements SentinelClient {
   private readonly opts: HttpClientOptions
   private readonly fetchImpl: typeof fetch
   private session: Session | null = null
-  private refreshing: Promise<boolean> | null = null
+  private refreshing: Promise<Renewal> | null = null
   private readonly handlers: Record<LiveChannel, Set<(msg: LiveMessage) => void>> = {
     CELLS: new Set(),
     ZONES: new Set(),
@@ -141,6 +151,7 @@ export class HttpSentinelClient implements SentinelClient {
   private reconnectDelay = 1000
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private quietTimer: ReturnType<typeof setTimeout> | null = null
+  private deadTimer: ReturnType<typeof setTimeout> | null = null
   private closedOnPurpose = false
 
   constructor(opts: HttpClientOptions) {
@@ -172,16 +183,16 @@ export class HttpSentinelClient implements SentinelClient {
         method,
         headers,
         body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       })
     }
-    let response: Response
-    try {
-      response = await send()
-    } catch {
-      throw new SentinelHttpError(0, 'NETWORK', 'The Sentinel server cannot be reached.', 'none')
-    }
-    if (response.status === 401 && opts.auth !== false && this.session && (await this.renew())) {
-      response = await send()
+    const attempt = () => send().catch(() => Promise.reject(unreachable()))
+    let response = await attempt()
+    if (response.status === 401 && opts.auth !== false && this.session) {
+      const renewal = await this.renew()
+      // The server went away between the two calls: the session may well still be good.
+      if (renewal === 'unreachable') throw unreachable()
+      if (renewal === 'renewed') response = await attempt()
     }
     if (response.status === 204) return undefined as T
     const text = await response.text()
@@ -205,17 +216,19 @@ export class HttpSentinelClient implements SentinelClient {
     return data as T
   }
 
-  private renew(): Promise<boolean> {
-    if (!this.session) return Promise.resolve(false)
+  private renew(): Promise<Renewal> {
+    if (!this.session) return Promise.resolve('refused')
     if (!this.refreshing) {
       const refreshToken = this.session.refreshToken
       this.refreshing = this.request<Session>('POST', '/auth/refresh', { body: { refreshToken }, auth: false })
-        .then((session) => {
+        .then((session): Renewal => {
           this.session = session
           storeSession(session)
-          return true
+          return 'renewed'
         })
-        .catch(() => false)
+        .catch((err: unknown): Renewal =>
+          err instanceof SentinelHttpError && (err.status === 401 || err.status === 403) ? 'refused' : 'unreachable',
+        )
         .finally(() => {
           this.refreshing = null
         })
@@ -453,6 +466,7 @@ export class HttpSentinelClient implements SentinelClient {
       socket.send(JSON.stringify({ type: 'subscribe', channels }))
       this.setState(CONNECTION_STATE.LIVE)
       this.armQuietTimer()
+      this.armDeadTimer()
     }
     socket.onmessage = (event) => {
       let msg: LiveMessage | { type: 'pong' }
@@ -463,6 +477,7 @@ export class HttpSentinelClient implements SentinelClient {
       }
       this.setState(CONNECTION_STATE.LIVE)
       this.armQuietTimer()
+      this.armDeadTimer()
       if (msg.type === 'pong') return
       const channel = CHANNEL_OF[msg.type]
       if (!channel) return
@@ -472,10 +487,11 @@ export class HttpSentinelClient implements SentinelClient {
       if (this.socket !== socket) return
       this.socket = null
       this.clearQuietTimer()
+      this.clearDeadTimer()
       if (this.closedOnPurpose) return
       this.setState(CONNECTION_STATE.DISCONNECTED)
       if (event.code === 4401) {
-        void this.renew().then((ok) => (ok ? this.scheduleReconnect() : this.expire()))
+        void this.renew().then((renewal) => (renewal === 'refused' ? this.expire() : this.scheduleReconnect()))
         return
       }
       this.scheduleReconnect()
@@ -497,6 +513,7 @@ export class HttpSentinelClient implements SentinelClient {
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
     this.reconnectTimer = null
     this.clearQuietTimer()
+    this.clearDeadTimer()
     const socket = this.socket
     this.socket = null
     if (socket && socket.readyState <= 1) socket.close(1000)
@@ -510,6 +527,25 @@ export class HttpSentinelClient implements SentinelClient {
   private clearQuietTimer(): void {
     if (this.quietTimer) clearTimeout(this.quietTimer)
     this.quietTimer = null
+  }
+
+  private armDeadTimer(): void {
+    this.clearDeadTimer()
+    this.deadTimer = setTimeout(() => {
+      const socket = this.socket
+      if (!socket) return
+      // A dead connection may take minutes to report its own close, so it is dropped first.
+      this.socket = null
+      this.clearQuietTimer()
+      socket.close(1000)
+      this.setState(CONNECTION_STATE.DISCONNECTED)
+      this.scheduleReconnect()
+    }, DEAD_MS)
+  }
+
+  private clearDeadTimer(): void {
+    if (this.deadTimer) clearTimeout(this.deadTimer)
+    this.deadTimer = null
   }
 
   private sendSubscription(type: 'subscribe' | 'unsubscribe', channels: LiveChannel[]): void {

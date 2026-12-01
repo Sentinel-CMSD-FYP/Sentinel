@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Navigate, Outlet, useNavigate } from 'react-router-dom'
 import Nav from './Nav'
 import TopBar from './TopBar'
@@ -7,6 +7,9 @@ import AlertToast from '@/dialogs/AlertToast'
 import InstallApp from '@/dialogs/InstallApp'
 import NotificationPermission from '@/dialogs/NotificationPermission'
 import SessionExpired from '@/dialogs/SessionExpired'
+import ActionError from '@/components/ActionError'
+import { canInstall, installApp } from './installPrompt'
+import { useAlertSignals } from './useAlertSignals'
 
 /**
  * design.md 3.1. `flex-col-reverse` on mobile puts the nav (declared
@@ -27,7 +30,8 @@ export default function AppShell() {
 
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [installOpen, setInstallOpen] = useState(false)
-  const [muted, setMuted] = useState(false)
+  const viewAlert = useCallback((alertId: string) => void navigate(`/live/alerts/${alertId}`), [navigate])
+  const { muted, setMuted } = useAlertSignals(alerts, viewAlert)
 
   if (!role) {
     return <Navigate to="/login" replace />
@@ -36,7 +40,7 @@ export default function AppShell() {
   return (
     <div className="flex h-dvh flex-col-reverse bg-surface text-ink md:flex-row">
       <Nav role={role} />
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <TopBar
           onOpenNotifications={() => setNotificationsOpen(true)}
           onOpenInstall={() => setInstallOpen(true)}
@@ -50,7 +54,7 @@ export default function AppShell() {
           whatever screen they happen to be on, not only the live map. */}
       <AlertToast
         alerts={alerts}
-        onView={(alertId) => navigate(`/live/alerts/${alertId}`)}
+        onView={viewAlert}
         onAcknowledge={(alertId) => void getSentinelClient().acknowledgeAlert(alertId)}
       />
 
@@ -63,9 +67,15 @@ export default function AppShell() {
 
       <InstallApp
         open={installOpen}
-        onInstall={() => setInstallOpen(false)}
+        canInstall={canInstall()}
+        onInstall={() => {
+          setInstallOpen(false)
+          void installApp()
+        }}
         onDismiss={() => setInstallOpen(false)}
       />
+
+      <ActionError />
 
       {/* D12. Not dismissable: everything behind it is stale by
           definition, so the only way out is signing in again. */}

@@ -14,6 +14,7 @@ import type {
   ZoneUpdate,
 } from '@/domain/types'
 import { getSentinelClient } from './clientRegistry'
+import { ageFeed, type Feed } from './ageFeed'
 
 export interface LiveState {
   cells: Record<string, CellObservation>
@@ -53,6 +54,17 @@ function safeToCellObservation(update: CellUpdate): CellObservation {
   }
 }
 
+/** The cells, zones and drones exactly as last received, and when cells last arrived. The
+ * store shows them aged (`ageFeed`) while the feed is silent. */
+let fed: Feed = { cells: {}, zones: {}, drones: {} }
+let lastCellsAt: number | null = null
+let ageTimer: ReturnType<typeof setInterval> | null = null
+
+function show(next: Partial<Feed>): void {
+  fed = { ...fed, ...next }
+  useLiveStoreInternal.setState(next)
+}
+
 function applyMessage(msg: LiveMessage): void {
   switch (msg.type) {
     case 'snapshot': {
@@ -62,27 +74,27 @@ function applyMessage(msg: LiveMessage): void {
       for (const zone of msg.payload.zones) zones[zone.zoneId] = zone
       const drones: Record<string, DroneUpdate> = {}
       for (const drone of msg.payload.drones) drones[drone.droneId] = drone
-      useLiveStoreInternal.setState({ cells, zones, drones })
+      lastCellsAt = Date.now()
+      show({ cells, zones, drones })
+      // The server repeats every open alert after a snapshot; one that cleared while the
+      // connection was down must not stay on screen as open.
+      useLiveStoreInternal.setState({ alerts: {}, suggestions: {} })
       return
     }
     case 'cell.batch': {
-      useLiveStoreInternal.setState((state) => {
-        const cells = { ...state.cells }
-        for (const cell of msg.payload) cells[cell.cellId] = safeToCellObservation(cell)
-        return { cells }
-      })
+      const cells = { ...fed.cells }
+      for (const cell of msg.payload) cells[cell.cellId] = safeToCellObservation(cell)
+      lastCellsAt = Date.now()
+      // zones and drones too: they may still be showing their aged form
+      show({ cells, zones: fed.zones, drones: fed.drones })
       return
     }
     case 'zone.update': {
-      useLiveStoreInternal.setState((state) => ({
-        zones: { ...state.zones, [msg.payload.zoneId]: msg.payload },
-      }))
+      show({ zones: { ...fed.zones, [msg.payload.zoneId]: msg.payload } })
       return
     }
     case 'drone.update': {
-      useLiveStoreInternal.setState((state) => ({
-        drones: { ...state.drones, [msg.payload.droneId]: msg.payload },
-      }))
+      show({ drones: { ...fed.drones, [msg.payload.droneId]: msg.payload } })
       return
     }
     case 'alert.raised':
@@ -128,16 +140,32 @@ const LIVE_CHANNELS: LiveChannel[] = [
  * stream the store subscribes to, matching the real backend's Django
  * Channels WebSocket rather than a snapshot polled by components.
  */
-export function connectLiveStore(): void {
+export function connectLiveStore(options: { ageSilentFeed?: boolean } = {}): void {
   disconnectLiveStore()
   const client = getSentinelClient()
   unsubscribers = LIVE_CHANNELS.map((channel) => client.subscribe(channel, applyMessage))
   useLiveStoreInternal.setState({ connectionState: client.connectionState() })
+  if (options.ageSilentFeed) {
+    ageTimer = setInterval(() => {
+      if (lastCellsAt === null) return
+      const aged = ageFeed(fed, Date.now() - lastCellsAt)
+      if (aged !== fed) useLiveStoreInternal.setState(aged)
+    }, 1000)
+  }
+}
+
+/** Forgets everything received, so the next person to sign in starts from nothing. */
+export function resetLiveState(): void {
+  fed = { cells: {}, zones: {}, drones: {} }
+  lastCellsAt = null
+  useLiveStoreInternal.setState({ ...fed, alerts: {}, suggestions: {} })
 }
 
 export function disconnectLiveStore(): void {
   for (const unsubscribe of unsubscribers) unsubscribe()
   unsubscribers = []
+  if (ageTimer) clearInterval(ageTimer)
+  ageTimer = null
 }
 
 export function setConnectionState(connectionState: ConnectionState): void {

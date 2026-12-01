@@ -23,7 +23,7 @@ export default function SessionExpired({ open, onSignInAgain }: SessionExpiredPr
       title="Session ended"
       description="You are no longer signed in."
       confirmLabel="Sign in again"
-      cancelLabel="Sign in again"
+      cancelLabel={null}
       onConfirm={onSignInAgain}
       onCancel={onSignInAgain}
     >

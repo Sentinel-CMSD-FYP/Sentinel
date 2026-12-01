@@ -46,14 +46,14 @@ export default function NotificationPermission({
       onCancel={onClose}
     >
       <p className="text-sm">
-        Browser notifications carry elevated and critical alerts when Sentinel is in a background tab or the app is
-        installed and closed. They carry the zone, the cell and the score, and open the alert when tapped.
+        Browser notifications carry elevated and critical alerts while Sentinel is open in a background tab or window.
+        They carry the cell and the score, and open the alert when selected. A closed app receives nothing.
       </p>
 
       <div className="mt-3 rounded border border-border bg-surface-sunken p-2 text-xs">
         <p>
-          Notifications are in-app, browser push and an audible tone. There is no SMS and no email, because every
-          gateway for those requires payment details, and this project takes no dependency that does.
+          Alerts arrive on screen, as browser notifications and as an audible tone. There is no SMS and no email,
+          because every gateway for those requires payment details, and this project takes no dependency that does.
         </p>
       </div>
 

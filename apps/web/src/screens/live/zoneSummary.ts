@@ -56,3 +56,15 @@ export function summariseZones(
 ): ZoneSummary[] {
   return zones.map((zone) => summariseZone(zone, updatesById[zone.zoneId], cellsById))
 }
+
+/** Why a zone has no score. The three reasons call for different actions, so they are never
+ * folded into one sentence. */
+export function noScoreReason(coverage: ZoneUpdate['coverage']): string {
+  if (coverage.notEnoughDwell > 0) {
+    return 'Cells are still filling their 30 second window, so this zone has no score yet.'
+  }
+  if (coverage.observed + coverage.stale > 0) {
+    return 'There is no fresh reading from this zone, so it has no score.'
+  }
+  return 'No drone is watching this zone, so it has no score.'
+}

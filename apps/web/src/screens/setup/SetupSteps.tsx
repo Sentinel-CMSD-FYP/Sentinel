@@ -62,9 +62,6 @@ export function PlanStep() {
             {extent.width} m by {extent.height} m
           </span>
         </Row>
-        <Row label="Scale reference">
-          <span className="text-xs">50 m across the south stand</span>
-        </Row>
       </dl>
 
       <div className="mt-3 h-64 overflow-hidden rounded border border-border">
@@ -358,13 +355,16 @@ export function ExitsStep({ onSaved }: StepProps) {
   const save = async () => {
     if (!site) return
     setSaving(true)
-    await putExits(
-      site.id,
-      current.map(({ exitId, cellIds, capacityPerMin, label }) => ({ exitId, cellIds, capacityPerMin, label })),
-    )
-    onSaved?.('Exit capacities saved.')
-    setDraft([])
-    setSaving(false)
+    try {
+      await putExits(
+        site.id,
+        current.map(({ exitId, cellIds, capacityPerMin, label }) => ({ exitId, cellIds, capacityPerMin, label })),
+      )
+      onSaved?.('Exit capacities saved.')
+      setDraft([])
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -412,6 +412,20 @@ export function ExitsStep({ onSaved }: StepProps) {
   )
 }
 
+/** Every cell of the rectangle between two corner cells, empty while either is not a cell. */
+function rectangleOfCells(first: string, last: string): string[] {
+  const a = parseCellId(first)
+  const b = parseCellId(last)
+  if (!a || !b) return []
+  const cells: string[] = []
+  for (let row = Math.min(a.row, b.row); row <= Math.max(a.row, b.row); row += 1) {
+    for (let col = Math.min(a.col, b.col); col <= Math.max(a.col, b.col); col += 1) {
+      cells.push(formatCellId(col, row))
+    }
+  }
+  return cells
+}
+
 /* --------------------------------------------------------------- */
 /* Step 6 - Zones (FR9.6, FR6.5)                                     */
 /* --------------------------------------------------------------- */
@@ -422,21 +436,26 @@ export function ZonesStep({ onSaved }: StepProps) {
   const saveZone = useConfigStore((s) => s.saveZone)
   const deleteZone = useConfigStore((s) => s.deleteZone)
   const [name, setName] = useState('')
+  const [firstCell, setFirstCell] = useState('')
+  const [lastCell, setLastCell] = useState('')
+  const cellIds = rectangleOfCells(firstCell.trim(), lastCell.trim())
 
   const atLimit = zones.length >= MAX_ZONES
   const belowMinimum = zones.length < MIN_ZONES
 
   const add = async () => {
-    if (!site || atLimit || name.trim().length === 0) return
+    if (!site || atLimit || name.trim().length === 0 || cellIds.length === 0) return
     await saveZone(site.id, {
       zoneId: `zone-${Date.now()}`,
       name: name.trim(),
-      cellIds: [],
+      cellIds,
       riskThreshold: DEFAULT_ALERT_THRESHOLD,
       densityThreshold: DEFAULT_DENSITY_THRESHOLD_PER_SQM,
     })
     onSaved?.(`Zone ${name.trim()} created.`)
     setName('')
+    setFirstCell('')
+    setLastCell('')
   }
 
   return (
@@ -487,14 +506,40 @@ export function ZonesStep({ onSaved }: StepProps) {
             className="w-56 rounded border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-accent disabled:opacity-50"
           />
         </div>
+        {(
+          [
+            ['zone-first-cell', 'First corner cell', firstCell, setFirstCell, formatCellId(0, 0)],
+            ['zone-last-cell', 'Opposite corner cell', lastCell, setLastCell, formatCellId(9, 9)],
+          ] as const
+        ).map(([id, label, value, set, example]) => (
+          <div key={id}>
+            <label htmlFor={id} className="mb-1 block text-sm font-medium">
+              {label}
+            </label>
+            <input
+              id={id}
+              value={value}
+              onChange={(event) => set(event.target.value)}
+              disabled={atLimit}
+              placeholder={example}
+              className="w-40 rounded border border-border bg-surface px-3 py-2 font-mono text-sm outline-none focus:border-accent disabled:opacity-50"
+            />
+          </div>
+        ))}
         <button
           type="submit"
-          disabled={atLimit || name.trim().length === 0}
+          disabled={atLimit || name.trim().length === 0 || cellIds.length === 0}
           className="rounded bg-accent px-3 py-2 text-sm font-medium text-surface disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
         >
           Add zone
         </button>
       </form>
+
+      <p className="mt-2 text-xs text-ink-muted">
+        A zone covers the rectangle between its two corner cells, which may not overlap another zone. Select a cell on
+        the live map to read its identifier.
+        {cellIds.length > 0 ? ` This rectangle holds ${cellIds.length} cells.` : ''}
+      </p>
 
       {/* FR6.5. The limit is stated inline rather than only enforced, so an
           administrator who wonders why the control is disabled reads the
@@ -632,7 +677,7 @@ export function DronesStep({ onAssign }: StepProps & { onAssign?: (droneId: stri
 /* Review                                                            */
 /* --------------------------------------------------------------- */
 
-export function ReviewStep({ onSave }: { onSave?: () => void }) {
+export function ReviewStep({ onFinish }: { onFinish?: () => void }) {
   const site = useConfigStore((s) => s.site)
   const grid = useConfigStore((s) => s.grid)
   const zones = useConfigStore((s) => s.zones)
@@ -653,7 +698,9 @@ export function ReviewStep({ onSave }: { onSave?: () => void }) {
   return (
     <div>
       <h3 className="text-base font-semibold">Review</h3>
-      <p className="mt-1 text-sm text-ink-muted">Everything configured above, before it is saved.</p>
+      <p className="mt-1 text-sm text-ink-muted">
+        Everything configured above. Each step saved its changes as they were made.
+      </p>
 
       <dl className="mt-3">
         <Row label="Site">{site?.name ?? '-'}</Row>
@@ -684,13 +731,13 @@ export function ReviewStep({ onSave }: { onSave?: () => void }) {
         </SiteMap>
       </div>
 
-      {onSave ? (
+      {onFinish ? (
         <button
           type="button"
-          onClick={onSave}
+          onClick={onFinish}
           className="mt-3 rounded bg-accent px-3 py-2 text-sm font-medium text-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
         >
-          Save configuration
+          Finish and open the live map
         </button>
       ) : null}
 

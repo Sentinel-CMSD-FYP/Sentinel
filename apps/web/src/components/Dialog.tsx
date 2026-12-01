@@ -12,8 +12,8 @@ export interface DialogProps {
   children?: ReactNode
   /** Label for the submitting action. Omit to render a dialog with no primary action. */
   confirmLabel?: string
-  /** Label for the cancelling action. */
-  cancelLabel?: string
+  /** Label for the cancelling action; null for a dialog with only one way out. */
+  cancelLabel?: string | null
   /** Called on submit, on Enter, and on the primary button. */
   onConfirm?: () => void
   /** Called on Esc, on the backdrop, on the close control, and on the cancel button. */
@@ -145,13 +145,15 @@ export default function Dialog({
 
           <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
             <div className="min-w-0 flex-1 text-xs text-ink-muted">{footnote}</div>
-            <button
-              type="button"
-              onClick={onCancel}
-              className="rounded border border-border px-3 py-1.5 text-sm hover:bg-surface-sunken focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              {cancelLabel}
-            </button>
+            {cancelLabel === null ? null : (
+              <button
+                type="button"
+                onClick={onCancel}
+                className="rounded border border-border px-3 py-1.5 text-sm hover:bg-surface-sunken focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                {cancelLabel}
+              </button>
+            )}
             {confirmLabel ? (
               <button
                 type="submit"

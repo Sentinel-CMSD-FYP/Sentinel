@@ -15,7 +15,7 @@ import {
 } from '@/store'
 import { CAPABILITY, hasCapability } from '@/auth/permissions'
 import CoverageTimeline from './live/CoverageTimeline'
-import { summariseZone } from './live/zoneSummary'
+import { summariseZone, noScoreReason } from './live/zoneSummary'
 import EditThresholds from '@/dialogs/EditThresholds'
 
 type StateFilter = ObservationState | 'ALL'
@@ -178,8 +178,8 @@ export default function S03ZoneDetail() {
 
         {!risk ? (
           <p className="mt-2 text-xs text-ink-muted">
-            This zone has no score. Every cell in it is still filling its 30 second window, so there is nothing to
-            report yet. This is not the same as a calm zone.
+            {update ? noScoreReason(update.coverage) : 'This zone has no score yet.'} This is not the same as a calm
+            zone.
           </p>
         ) : null}
 
@@ -187,7 +187,7 @@ export default function S03ZoneDetail() {
           <div>
             <p className="text-xs text-ink-muted">Estimated people</p>
             {summary?.estimatedPeople === null ? (
-              <p className="text-sm text-ink-muted">No estimate, no cell observed for a full window</p>
+              <p className="text-sm text-ink-muted">No estimate, no cell is currently observed</p>
             ) : (
               <p className="text-sm">
                 <span className="font-mono tabular-nums">{summary?.estimatedPeople?.toLocaleString()}</span> over{' '}

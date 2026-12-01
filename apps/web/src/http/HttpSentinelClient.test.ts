@@ -223,3 +223,41 @@ describe('resolveBackendConfig', () => {
     expect(normaliseBase(' https://x.example// ')).toBe('https://x.example')
   })
 })
+
+describe('HttpSentinelClient on a bad connection', () => {
+  beforeEach(() => {
+    FakeSocket.last = null
+    vi.useFakeTimers()
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('replaces a socket that has gone silent', async () => {
+    const { client } = makeClient([() => json(200, SESSION)])
+    await client.login({ username: 'a.rahman', password: 'sentinel' })
+    const first = FakeSocket.last!
+    first.open()
+    vi.advanceTimersByTime(14_000)
+    expect(FakeSocket.last).toBe(first)
+    vi.advanceTimersByTime(2_000) // the dead timer, then the first reconnect delay
+    expect(first.readyState).toBe(3)
+    expect(FakeSocket.last).not.toBe(first)
+  })
+
+  it('keeps the session when it cannot be renewed because the server is unreachable', async () => {
+    const onSessionExpired = vi.fn()
+    const { client } = makeClient(
+      [
+        () => json(200, SESSION),
+        () => json(401, { error: { code: 'TOKEN_EXPIRED', message: 'Expired.', requestId: 'r' } }),
+        () => {
+          throw new TypeError('offline')
+        },
+      ],
+      { onSessionExpired },
+    )
+    await client.login({ username: 'a.rahman', password: 'sentinel' })
+    const err = await client.getZones('site-01').catch((e) => e)
+    expect(err.code).toBe('NETWORK')
+    expect(onSessionExpired).not.toHaveBeenCalled()
+  })
+})

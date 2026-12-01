@@ -28,6 +28,21 @@ const CASE_STUDIES = [
   },
 ] as const
 
+/** The demo account list belongs to local runs and the mock demo, never to a deployed site. */
+const SHOW_DEMO_ACCOUNTS =
+  import.meta.env.DEV ||
+  import.meta.env.VITE_BACKEND === 'mock' ||
+  import.meta.env.VITE_SHOW_DEMO_ACCOUNTS === 'true'
+
+function signInError(err: unknown): string {
+  const status = (err as { status?: unknown } | null)?.status
+  if (typeof status !== 'number' || status === 400 || status === 401 || status === 403) {
+    return 'Incorrect username or password.'
+  }
+  if (status === 0) return 'The Sentinel server cannot be reached. Check your connection and try again.'
+  return 'The Sentinel server could not sign you in. Try again in a moment.'
+}
+
 /**
  * S01 - Login, design.md Section 5, FR10.1.
  *
@@ -58,9 +73,10 @@ export default function S01Login() {
       await login({ username, password })
       const role = useSessionStore.getState().role
       navigate(role ? landingRouteForRole(role) : '/login', { replace: true })
-    } catch {
-      // FR10.1: an error must not disclose which field was wrong.
-      setFormError('Incorrect username or password.')
+    } catch (err) {
+      // FR10.1: an error must not disclose which field was wrong. A server that cannot be
+      // reached, or one that failed, is not a wrong password and must not read as one.
+      setFormError(signInError(err))
     } finally {
       setSubmitting(false)
     }
@@ -136,36 +152,38 @@ export default function S01Login() {
           {/* Proof-of-concept scaffolding, marked as such in the same way the
               demo harness is. Each role sees a genuinely different screen set
               (FR10), so being able to switch roles in one click is what makes
-              that visible at the defence rather than merely claimed. Nothing
-              here survives the arrival of a real backend. */}
-          <div className="mt-6 border-t border-border pt-4">
-            <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">Demo accounts</h2>
-            <p className="mt-1 mb-2 text-xs text-ink-muted">
-              Proof of concept only. Every account uses the password{' '}
-              <code className="font-mono">{DEMO_PASSWORD}</code>.
-            </p>
-            <ul className="flex flex-col gap-1">
-              {DEMO_ACCOUNTS.map((account) => (
-                <li key={account.username}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setUsername(account.username)
-                      setPassword(DEMO_PASSWORD)
-                      setFormError(null)
-                    }}
-                    className="flex w-full items-baseline justify-between gap-2 rounded border border-border px-2 py-1 text-left text-xs hover:bg-surface-sunken focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                  >
-                    <span className="font-mono">{account.username}</span>
-                    <span className="text-ink-muted">{account.role}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-xs text-ink-muted">
-              {DEACTIVATED_ACCOUNT.username} is deactivated and cannot sign in, which is how FR10.5 is demonstrated.
-            </p>
-          </div>
+              that visible at the defence rather than merely claimed. A deployed
+              build leaves it out. */}
+          {SHOW_DEMO_ACCOUNTS ? (
+            <div className="mt-6 border-t border-border pt-4">
+              <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">Demo accounts</h2>
+              <p className="mt-1 mb-2 text-xs text-ink-muted">
+                Proof of concept only. Every account uses the password{' '}
+                <code className="font-mono">{DEMO_PASSWORD}</code>.
+              </p>
+              <ul className="flex flex-col gap-1">
+                {DEMO_ACCOUNTS.map((account) => (
+                  <li key={account.username}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUsername(account.username)
+                        setPassword(DEMO_PASSWORD)
+                        setFormError(null)
+                      }}
+                      className="flex w-full items-baseline justify-between gap-2 rounded border border-border px-2 py-1 text-left text-xs hover:bg-surface-sunken focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                    >
+                      <span className="font-mono">{account.username}</span>
+                      <span className="text-ink-muted">{account.role}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-ink-muted">
+                {DEACTIVATED_ACCOUNT.username} is deactivated and cannot sign in, which is how FR10.5 is demonstrated.
+              </p>
+            </div>
+          ) : null}
         </form>
 
         <a

@@ -10,7 +10,7 @@ import { SEED_SITE_ID } from '@/mock/seed'
 import { HttpSentinelClient } from '@/http/HttpSentinelClient'
 import { resolveBackendConfig } from '@/http/backendConfig'
 import { getSentinelClient, setSentinelClient } from '@/store/clientRegistry'
-import { connectLiveStore, setConnectionState } from '@/store/liveStore'
+import { connectLiveStore, resetLiveState, setConnectionState } from '@/store/liveStore'
 import { useConfigStore } from '@/store/configStore'
 import { useSessionStore } from '@/store/sessionStore'
 import { setDemoHarness } from '@/demo/harness'
@@ -69,11 +69,15 @@ function bootstrapHttpBackend(apiBase: string, siteId: string): void {
       useSessionStore.setState({ status: 'error', error: 'Your session has expired. Sign in again.' }),
   })
   setSentinelClient(client)
-  connectLiveStore()
+  // The backend ages cells while it can speak; this covers a dropped or silent feed.
+  connectLiveStore({ ageSilentFeed: true })
   // The backend answers only a signed in user, so the configuration is read after sign in.
   useSessionStore.subscribe((state, previous) => {
     if (state.status === 'authenticated' && previous.status !== 'authenticated') hydrateConfig(siteId)
-    if (state.status === 'idle' && previous.status === 'authenticated') void client.logout()
+    if (state.status === 'idle' && previous.status !== 'idle') {
+      resetLiveState()
+      if (previous.status === 'authenticated') void client.logout()
+    }
   })
   // A reload of the tab keeps the user signed in (an expired token ends in D12 as usual).
   const restored = client.restoreSession()

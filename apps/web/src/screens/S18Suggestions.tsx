@@ -61,6 +61,11 @@ function OutcomeCell({ item }: { item: SuggestionListItem }) {
   return <StateChip kind="outcomeVerdict" value={item.outcomeVerdict} />
 }
 
+function safeguardsPassedText(count: number): string {
+  if (count === 0) return 'No route safeguard applies to this option.'
+  return count === 1 ? 'Its safeguard passed.' : `All ${count} safeguards passed.`
+}
+
 function OptionRow({ item }: { item: SuggestionListItem }) {
   const failed = item.safeguards.find((s) => !s.passed)
   const rejected = item.status === SUGGESTION_STATUS.REJECTED
@@ -96,7 +101,7 @@ function OptionRow({ item }: { item: SuggestionListItem }) {
         </p>
       ) : (
         <p className="mt-2 text-xs text-ink-muted">
-          All {item.safeguards.length} safeguards passed.
+          {safeguardsPassedText(item.safeguards.length)}
         </p>
       )}
 

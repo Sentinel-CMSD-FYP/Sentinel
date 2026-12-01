@@ -63,24 +63,24 @@ export default function ZoneRiskPie({ zones }: ZoneRiskPieProps) {
       ) : (
         <ul className="flex flex-col gap-1">
           {slices.map((slice) => (
-            <li key={slice.zoneId} className="flex items-center justify-between gap-2 text-xs">
-              <span className="flex min-w-0 items-center gap-1.5">
-                <span
-                  aria-hidden="true"
-                  className="size-2.5 shrink-0 rounded-sm"
-                  style={{ backgroundColor: slice.fillToken }}
-                />
-                <span className="truncate">{slice.name}</span>
+            <li key={slice.zoneId} className="flex items-start gap-1.5 text-xs">
+              <span
+                aria-hidden="true"
+                className="mt-0.5 size-2.5 shrink-0 rounded-sm"
+                style={{ backgroundColor: slice.fillToken }}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{slice.name}</span>
+                {slice.observed ? (
+                  <span className="block tabular-nums">
+                    <span className="font-mono font-medium">{slice.score!.toFixed(2)}</span>
+                    <span className="text-ink-muted"> {RISK_BAND_LABEL[slice.band!]}, </span>
+                    <span className="text-ink-muted">{slice.observedPercent}% observed</span>
+                  </span>
+                ) : (
+                  <span className="block text-ink-muted">no reading</span>
+                )}
               </span>
-              {slice.observed ? (
-                <span className="shrink-0 tabular-nums">
-                  <span className="font-mono font-medium">{slice.score!.toFixed(2)}</span>
-                  <span className="text-ink-muted"> {RISK_BAND_LABEL[slice.band!]}</span>
-                  <span className="text-ink-muted"> - {slice.observedPercent}% observed</span>
-                </span>
-              ) : (
-                <span className="shrink-0 text-ink-muted">no reading</span>
-              )}
             </li>
           ))}
         </ul>

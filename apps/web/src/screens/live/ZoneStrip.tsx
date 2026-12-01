@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { CoverageBar, StateChip } from '@/components'
-import type { ZoneSummary } from './zoneSummary'
+import { noScoreReason, type ZoneSummary } from './zoneSummary'
 import ZoneRiskPie from './ZoneRiskPie'
 
 export interface ZoneStripProps {
@@ -15,7 +15,7 @@ function PeopleFigure({ summary }: { summary: ZoneSummary }) {
     return (
       <span className="text-ink-muted">
         No estimate
-        <span className="sr-only"> - no cell in this zone has been observed for a full window</span>
+        <span className="sr-only">, no cell in this zone is currently observed</span>
       </span>
     )
   }
@@ -47,7 +47,7 @@ function ZoneCard({ summary, linkToDetail }: { summary: ZoneSummary; linkToDetai
           <StateChip kind="riskBand" value={risk.band} />
         ) : (
           <p className="text-xs text-ink-muted">
-            Every cell is still filling its 30 second window, so this zone has no score yet.
+            {update ? noScoreReason(update.coverage) : 'This zone has no score yet.'}
           </p>
         )}
       </div>

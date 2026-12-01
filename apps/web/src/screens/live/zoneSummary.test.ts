@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { OBSERVATION_STATE, RISK_BAND } from '@/domain/constants'
 import type { CellObservation, Zone } from '@/domain/types'
-import { summariseZone } from './zoneSummary'
+import { summariseZone, noScoreReason } from './zoneSummary'
 
 const zone = (cellIds: string[]): Zone => ({
   zoneId: 'zone-c',
@@ -63,5 +63,14 @@ describe('summariseZone', () => {
     const summary = summariseZone(zone(['a', 'never-sent']), undefined, { a: observed(4) })
     expect(summary.estimatedPeople).toBe(100)
     expect(summary.observedCellCount).toBe(1)
+  })
+})
+
+describe('noScoreReason', () => {
+  const base = { observed: 0, notEnoughDwell: 0, stale: 0, gap: 4, total: 4 }
+  it('tells an unwatched zone from one that is filling or gone quiet', () => {
+    expect(noScoreReason(base)).toMatch(/No drone is watching/)
+    expect(noScoreReason({ ...base, notEnoughDwell: 1, gap: 3 })).toMatch(/still filling/)
+    expect(noScoreReason({ ...base, stale: 2, gap: 2 })).toMatch(/no fresh reading/)
   })
 })
