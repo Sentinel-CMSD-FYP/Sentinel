@@ -1,0 +1,19 @@
+# Decision 0024, candidate C1. density_train.yaml plus augmentation.
+# DM-Count's published QNRF settings (train.py, commit cc5f213); data and strides come from density_data.yaml.
+init_weights: data/weights/dmcount/finetune_e4.pth  # decision 0024: every candidate starts here
+crop_size: 512          # random square crop per frame per epoch, plus a random horizontal flip
+batch_size: 10
+lr: 1.0e-5              # Adam
+weight_decay: 1.0e-4
+wot: 0.1                # weight of the OT loss
+wtv: 0.01               # weight of the TV loss (the count loss has weight 1)
+ot_reg: 10.0            # Sinkhorn entropy regularisation
+ot_iters: 100           # Sinkhorn iterations
+num_workers: 4          # Kaggle kernels have 4 CPUs
+log_every: 50           # steps between running loss prints
+seed: 0
+time_limit_h: 5.0       # one candidate on the GPU PC
+patience: 0             # every epoch is kept and scored (eval/density_dmcount/stress_val.py)
+keep_epochs: true
+augment:
+  scale: [0.7, 2.0]       # zoom factor, log uniform

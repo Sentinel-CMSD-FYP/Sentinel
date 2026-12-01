@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import math
 import random
 import time
 from pathlib import Path
@@ -60,15 +61,31 @@ def discrete_map(points: np.ndarray, size: int, cell: int) -> np.ndarray:
     return out
 
 
+def low_light(img: np.ndarray, cfg: dict) -> np.ndarray:
+    """A darker, noisier version of an RGB uint8 image: gamma, then gain, then noise, each
+    drawn from the ranges in ``cfg`` (decision 0024)."""
+    x = (img.astype(np.float32) / 255.0) ** random.uniform(*cfg["gamma"])
+    x = x * random.uniform(*cfg["gain"]) * 255.0
+    sigma = random.uniform(0.0, cfg["noise"])
+    x = x + np.random.default_rng(random.getrandbits(32)).normal(0.0, sigma, x.shape)
+    return np.clip(x, 0, 255).astype(np.uint8)
+
+
 class CropDataset(Dataset):
     """Random ``crop`` x ``crop`` crops with a random horizontal flip, from frames that
     give ``.image`` (RGB uint8) and ``.points`` ((N, 2) x, y in pixels) per index.
-    Returns (image tensor, crop points (M, 2), discrete map (1, crop/8, crop/8))."""
+    Returns (image tensor, crop points (M, 2), discrete map (1, crop/8, crop/8)).
 
-    def __init__(self, frames, crop: int, cell: int = DOWNSAMPLE) -> None:
+    ``augment`` (decision 0024) may hold ``scale: [low, high]``, a zoom factor drawn log
+    uniformly (a square of ``crop / factor`` pixels is resized to ``crop``), and
+    ``low_light: {p, gamma, gain, noise}``."""
+
+    def __init__(self, frames, crop: int, cell: int = DOWNSAMPLE,
+                 augment: dict | None = None) -> None:
         if crop % cell:
             raise ValueError(f"crop {crop} is not a multiple of {cell}")
         self.frames, self.crop, self.cell = frames, crop, cell
+        self.augment = augment or {}
 
     def __len__(self) -> int:
         return len(self.frames)
@@ -79,10 +96,22 @@ class CropDataset(Dataset):
         c = self.crop
         if min(h, w) < c:
             raise ValueError(f"frame {w}x{h} is smaller than crop {c}")
-        top, left = random.randint(0, h - c), random.randint(0, w - c)
-        img = s.image[top:top + c, left:left + c]
+        side = c
+        if "scale" in self.augment:
+            low, high = self.augment["scale"]
+            factor = math.exp(random.uniform(math.log(low), math.log(high)))
+            side = min(round(c / factor), h, w)
+        top, left = random.randint(0, h - side), random.randint(0, w - side)
+        img = s.image[top:top + side, left:left + side]
         pts = clip_points(s.points, w, h) - np.array([left, top], np.float32)
-        pts = pts[(pts >= 0).all(1) & (pts <= c).all(1)]
+        pts = pts[(pts >= 0).all(1) & (pts <= side).all(1)]
+        if side != c:
+            how = cv2.INTER_AREA if side > c else cv2.INTER_LINEAR
+            img = cv2.resize(img, (c, c), interpolation=how)
+            pts = pts * np.float32(c / side)
+        light = self.augment.get("low_light")
+        if light and random.random() < light["p"]:
+            img = low_light(img, light)
         if random.random() < 0.5:
             img = img[:, ::-1]
             pts[:, 0] = c - pts[:, 0]  # Crowd_qnrf convention, stays in [0, c]
@@ -246,7 +275,8 @@ def train(cfg: dict, data_cfg: dict, out: Path, epochs: int, root: Path | None =
     if limit:
         train_ds.refs, val_ds.refs = train_ds.refs[:limit], val_ds.refs[:limit]
     workers = int(cfg["num_workers"])
-    train_dl = DataLoader(CropDataset(train_ds, int(cfg["crop_size"])),
+    train_dl = DataLoader(CropDataset(train_ds, int(cfg["crop_size"]),
+                                      augment=cfg.get("augment")),
                           batch_size=int(cfg["batch_size"]), shuffle=True,
                           num_workers=workers, collate_fn=collate,
                           pin_memory=dev.type == "cuda", persistent_workers=workers > 0,
@@ -312,6 +342,8 @@ def train(cfg: dict, data_cfg: dict, out: Path, epochs: int, root: Path | None =
                                     for k in HISTORY_FIELDS])
         save_atomic({"epoch": epoch, "model": model.state_dict(), "optimizer": opt.state_dict(),
                      "best": best, "config": cfg}, last)
+        if cfg.get("keep_epochs"):
+            save_atomic(model.state_dict(), out / f"epoch_{epoch}.pth")
         if out_of_patience(epoch, best["epoch"], int(cfg.get("patience", 0))):
             print(f"early stop after epoch {epoch}: no val MAE gain for {cfg['patience']} epochs",
                   flush=True)

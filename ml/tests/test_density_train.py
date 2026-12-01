@@ -1,5 +1,6 @@
 """Tests for sentinel_ml.density.train (crops, discrete maps, Sinkhorn, OT loss, resume)."""
 
+import random
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -12,6 +13,7 @@ from sentinel_ml.density.train import (
     OTLoss,
     collate,
     discrete_map,
+    low_light,
     out_of_patience,
     sinkhorn,
     train_epoch,
@@ -110,3 +112,28 @@ def test_out_of_patience_counts_epochs_since_best():
     assert not out_of_patience(epoch=5, best_epoch=2, patience=4)
     assert out_of_patience(epoch=6, best_epoch=2, patience=4)
     assert not out_of_patience(epoch=50, best_epoch=2, patience=0)  # 0 = off
+
+
+def test_scale_augment_moves_the_points_with_the_pixels():
+    s = frame([[40.0, 40.0]], h=64, w=64)
+    s.image[:] = 0
+    s.image[38:43, 38:43] = 255
+    ds = CropDataset([s], 64, augment={"scale": [2.0, 2.0]})
+    random.seed(1)
+    for _ in range(20):
+        image, points, dots = ds[0]
+        assert image.shape == (3, 64, 64)
+        assert dots.sum().item() == len(points)
+        for x, y in points.tolist():
+            assert image[0, min(int(y), 63), min(int(x), 63)] > 1.0  # still on the bright blob
+
+
+def test_low_light_darkens_and_keeps_the_points():
+    s = frame([[10.0, 10.0]], h=64, w=64)
+    s.image[:] = 200
+    light = {"p": 1.0, "gamma": [2.0, 2.0], "gain": [0.5, 0.5], "noise": 0.0}
+    out = low_light(s.image, light)
+    assert out.mean() == pytest.approx(255 * (200 / 255) ** 2 * 0.5, abs=1.0)
+    _, points, _ = CropDataset([s], 64, augment={"low_light": light})[0]
+    assert len(points) == 1
+
