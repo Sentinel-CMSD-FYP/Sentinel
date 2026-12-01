@@ -264,3 +264,36 @@ def test_the_worker_process_runs_a_stream(client, root, settings):
     log = (streams.streams_dir() / s["stream_id"] / "log.txt").read_text()
     assert status["state"] == "done", log
     assert status["frames_read"] == N_FRAMES and (root / status["clip_id"] / "video.mp4").is_file()
+
+
+# ---- looping drone streams (apps.ops) ----
+
+def test_a_looping_unrecorded_stream_restarts_its_source_and_stops_without_a_reader(
+        root, fakes, monkeypatch):
+    from apps.clips.store import ClipStore
+
+    video = ClipStore(root).video_path("demo")
+    s = streams.create(str(video), ["every"], "drone D-01", "demo", loop=True, record=False)
+    assert s["loop"] and not s["record"]
+    monkeypatch.setattr(streams, "READER_TIMEOUT_S", 0.0)
+    calls = []
+
+    def gone(folder, started, timeout_s=0.0):
+        calls.append(1)
+        return len(calls) > 3 * N_FRAMES  # the reader "leaves" after about three passes
+
+    monkeypatch.setattr(streams, "reader_gone", gone)
+    status = streams.execute(s["stream_id"])
+    assert status["state"] == "done" and status["clip_id"] is None
+    assert status["frames_read"] > 2 * N_FRAMES  # it went round more than once
+    assert not (streams.streams_dir() / s["stream_id"] / "video.mp4").exists()
+    assert not (root / s["stream_id"]).exists()  # no clip saved
+
+
+def test_reader_gone_counts_from_the_last_touch(root, tmp_path):
+    folder = tmp_path / "s"
+    folder.mkdir()
+    assert not streams.reader_gone(folder, time.time(), timeout_s=5)
+    assert streams.reader_gone(folder, time.time() - 10, timeout_s=5)
+    (folder / "reader").touch()
+    assert not streams.reader_gone(folder, time.time() - 10, timeout_s=5)

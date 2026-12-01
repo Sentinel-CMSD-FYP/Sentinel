@@ -28,8 +28,10 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "rest_framework",
     "corsheaders",
+    "channels",
     "apps.clips",
     "apps.pipeline",
+    "apps.ops",
 ]
 
 MIDDLEWARE = [
@@ -39,22 +41,47 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
-ASGI_APPLICATION = "config.asgi.application"
 APPEND_SLASH = False
 
 DATABASES = {
     "default": dj_database_url.config(default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
 }
+if DATABASES["default"]["ENGINE"].endswith("sqlite3"):
+    # The live engine writes once a second from its own thread while the API reads: wait for
+    # the lock instead of failing, and let readers work during a write (WAL).
+    DATABASES["default"].setdefault("OPTIONS", {}).update(
+        timeout=20, transaction_mode="IMMEDIATE",
+        init_command="PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "loggers": {"apps": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")}},
+}
 
 USE_TZ = True
 TIME_ZONE = "UTC"
 
-# The frontend dev server (Vite) runs on another origin and calls this API.
-CORS_ALLOWED_ORIGINS = os.environ.get(
-    "CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
-).split(",")
+# The frontends (the Tier 1 viewer on Vite's 5173, the site map apps/web on 5174, and the
+# deployed site on Vercel) run on other origins and call this API. Add the deployed origin with
+# CORS_ALLOWED_ORIGINS; CORS_ALLOWED_ORIGIN_REGEXES takes patterns (comma separated), for example
+# ^https://sentinel[a-z0-9_]*\.vercel\.app$ for Vercel preview builds.
+CORS_ALLOWED_ORIGINS = [o for o in os.environ.get(
+    "CORS_ALLOWED_ORIGINS",
+    "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174",
+).split(",") if o]
+CORS_ALLOWED_ORIGIN_REGEXES = [r for r in os.environ.get(
+    "CORS_ALLOWED_ORIGIN_REGEXES", "").split(",") if r]
+CORS_ALLOW_HEADERS = ["accept", "authorization", "content-type", "ngrok-skip-browser-warning"]
 CORS_EXPOSE_HEADERS = ["Accept-Ranges", "Content-Range", "Content-Length"]
+CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+
+# WebSockets (apps.ops.consumers) go through Channels; the engine hands messages to the
+# sockets itself (apps.ops.hub), so no channel layer is needed.
+ASGI_APPLICATION = "config.asgi.application"
 
 # No users or sessions yet, so the auth app is not installed: turn off DRF's auth.
 REST_FRAMEWORK = {

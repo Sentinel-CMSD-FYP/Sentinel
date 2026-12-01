@@ -54,6 +54,7 @@ MAX_LAG_S = 1.0  # a model further behind the newest frame than this skips frame
 PREVIEW_WIDTH = 960
 PREVIEW_QUALITY = 80
 RECORD_PRESET = "veryfast"  # x264 speed, so recording keeps up next to the models
+READER_TIMEOUT_S = 30.0  # a looping stream stops when its reader has not touched ``reader``
 
 _start_lock = threading.Lock()
 
@@ -85,11 +86,14 @@ def list_streams() -> list[dict]:
 
 
 def create(source: str, modules: list[str], name: str, source_clip: str | None = None,
-           fps: float | None = None, camera: dict | None = None) -> dict:
+           fps: float | None = None, camera: dict | None = None, loop: bool = False,
+           record: bool = True) -> dict:
     """Write a queued stream's status (the caller starts its worker); returns the status.
 
     ``fps`` is the frame rate of a frame folder (which carries none; 30 without it), ``camera``
     the source clip's clip.json ``camera`` block (flow in m/s; kept in the saved clip).
+    ``loop`` starts the source again at its end, until the stream is stopped (a drone of the
+    site map, ``apps.ops``); ``record`` False keeps no recording and saves no clip at the end.
     """
     names = module_names(modules)
     with _start_lock:
@@ -102,7 +106,7 @@ def create(source: str, modules: list[str], name: str, source_clip: str | None =
         folder.mkdir(parents=True)
         status = {"stream_id": stream_id, "name": name, "source": source,
                   "source_clip": source_clip, "source_fps": fps, "camera": camera,
-                  "modules": names,
+                  "modules": names, "loop": bool(loop), "record": bool(record),
                   "state": "queued",
                   "stage": "waiting for the worker", "created": jobs.now(),
                   "updated": jobs.now(), "started": None, "finished": None, "fps": None,
@@ -137,6 +141,24 @@ def request_stop(stream_id: str) -> None:
     (streams_dir() / stream_id / "stop").touch()
 
 
+def touch_reader(stream_id: str) -> None:
+    """The reader of a looping stream says it is still there (see ``reader_gone``)."""
+    try:
+        (streams_dir() / stream_id / "reader").touch()
+    except OSError:
+        pass
+
+
+def reader_gone(folder: Path, started: float, timeout_s: float = READER_TIMEOUT_S) -> bool:
+    """A looping stream has no end of its own, so it ends when its reader stops coming back
+    (a server that crashed or was killed cannot ask it to stop)."""
+    try:
+        last = (folder / "reader").stat().st_mtime
+    except OSError:
+        last = started  # not touched yet: count from the start
+    return time.time() - last > timeout_s
+
+
 def read_samples(stream_id: str, after: int = 0, limit: int = 1 << 20) -> tuple[list, int]:
     """The samples written after byte ``after`` (about ``limit`` bytes at most) and the offset
     to ask next. A line still being written is left for the next call."""
@@ -161,6 +183,37 @@ def read_preview(stream_id: str) -> tuple[dict, bytes] | None:
         return None
     head, _, jpeg = raw.partition(b"\n")
     return json.loads(head), jpeg
+
+
+class NullRecorder:
+    """Stands in for ``Recorder`` when a stream keeps no recording."""
+
+    def __init__(self) -> None:
+        self.n = 0
+
+    def write(self, frame) -> None:
+        self.n += 1
+
+    def close(self) -> int:
+        return self.n
+
+    def abort(self) -> None:
+        pass
+
+
+def looped(source: str, fps: float | None, first):
+    """The frames of ``first`` (an open source), then the source opened again and again."""
+    from sentinel_ml.pipeline.live import open_source
+
+    frames = first
+    while True:
+        n = 0
+        for frame in frames:
+            n += 1
+            yield frame
+        if n == 0:
+            return  # an empty source would spin forever
+        frames = open_source(source, fps)[0]
 
 
 class Writer:
@@ -236,10 +289,13 @@ def execute(stream_id: str) -> dict:
                                                         job.status.get("source_fps"))
         except ValueError as e:
             raise RunError(str(e)) from e
-        if w % 2 or h % 2:
+        record = job.status.get("record", True)
+        if job.status.get("loop"):
+            frames = looped(job.status["source"], job.status.get("source_fps"), frames)
+        if record and (w % 2 or h % 2):
             raise RunError(f"frames are {w}x{h}; H.264 (yuv420p) needs an even width and height")
-        ffmpeg = find_ffmpeg()
-        if ffmpeg is None:
+        ffmpeg = find_ffmpeg() if record else None
+        if record and ffmpeg is None:
             raise RunError('no ffmpeg found; pip install -e "ml[export]" (imageio-ffmpeg)')
         job.update(stage="loading the models", fps=float(fps), frame_size=[w, h])
         errors: dict[str, str] = {}
@@ -249,13 +305,21 @@ def execute(stream_id: str) -> dict:
         if not modules:
             raise RunError(f"no module could be built: {errors}")
 
-        writer = Writer(job, Recorder(ffmpeg, folder / "video.mp4", fps, (w, h), RECORD_PRESET),
-                        modules)
+        recorder = (Recorder(ffmpeg, folder / "video.mp4", fps, (w, h), RECORD_PRESET) if record
+                    else NullRecorder())
+        writer = Writer(job, recorder, modules)
         job.update(stage="live", errors=errors)
+        started = time.time()
+
+        def should_stop() -> bool:
+            if (folder / "stop").exists():
+                return True
+            return bool(job.status.get("loop")) and reader_gone(folder, started)
+
         try:
             result = run_live(frames, modules, stream_id, fps=fps, realtime=realtime,
                               max_lag_s=MAX_LAG_S, on_frame=writer.frame, on_sample=writer.sample,
-                              stop=(folder / "stop").exists)
+                              stop=should_stop)
         except BaseException:
             writer.recorder.abort()
             raise
@@ -263,10 +327,10 @@ def execute(stream_id: str) -> dict:
             writer.samples.close()
         errors.update(result.errors)
         n = writer.recorder.close()
-        writer.report(stage="saving the clip", ran=result.ran, skipped=result.skipped,
-                      late_s=round(result.late_s, 3), errors=errors)
-        clip_id = save_clip(stream_id, job.status["name"], fps, (w, h), n, modules, result,
-                            errors, camera)
+        writer.report(stage="saving the clip" if record else "stopped", ran=result.ran,
+                      skipped=result.skipped, late_s=round(result.late_s, 3), errors=errors)
+        clip_id = (save_clip(stream_id, job.status["name"], fps, (w, h), n, modules, result,
+                             errors, camera) if record else None)
         writer.report(state="done", stage="done", clip_id=clip_id, errors=errors,
                       finished=jobs.now())
         logger.info("stream %s done: %d frames, clip %s, failed %s", stream_id, n, clip_id,

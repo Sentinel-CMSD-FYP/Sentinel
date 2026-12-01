@@ -5,3 +5,6 @@ dj-database-url>=2.2
 psycopg[binary]>=3.2
 uvicorn>=0.30
 jsonschema>=4.20  # docs/layers/validate.py: every layer is checked against its schema before it is stored
+channels>=4.2  # the site map WebSocket /ws/v1/sites/<id>/live/ (apps.ops)
+websockets>=13  # WebSocket support of uvicorn
+daphne>=4.1  # needed by channels.testing in tests/test_ops.py
