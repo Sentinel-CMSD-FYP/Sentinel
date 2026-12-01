@@ -133,6 +133,6 @@ describe('the canonical dataset - wireframes.md Section 5', () => {
   it('gives the SG-0771 outcome an IMPROVED verdict with a falling trajectory', () => {
     expect(seed.outcome.verdict).toBe('IMPROVED')
     expect(seed.outcome.trajectory[0].risk).toBe(seed.outcome.riskAtConfirm)
-    expect(seed.outcome.trajectory.at(-1)?.risk).toBeCloseTo(seed.outcome.peakRiskInWindow, 1)
+    expect(seed.outcome.trajectory.at(-1)?.risk).toBeCloseTo(seed.outcome.peakRiskInWindow!, 1)
   })
 })

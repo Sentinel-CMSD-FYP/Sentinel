@@ -172,7 +172,7 @@ Every number the system depends on, in one place, so nothing is defined twice. T
 | Zones | 2 to 4, demo uses 3 | Validated scope. |
 | Drones | unbounded in the specification, demo uses 4 | Never tied to the zone count. |
 | Ranked suggestions per alert | up to 3 | Includes options rejected by safeguards. |
-| Outcome follow-up window | 10 minutes | Verdict threshold plus or minus 0.10 peak risk. |
+| Outcome follow-up window | 10 minutes | Verdict threshold plus or minus 0.10 on the peak risk of the final 2 minutes. |
 | Cell history, full rate | most recent 1 hour at 1 Hz | Supports smooth replay of a recent incident. |
 | Cell history, downsampled | 1 hour to 30 days, 1 sample per 10 s | Audit trail at a twentieth of the volume. |
 | Audit records | 30 days, never downsampled | Alerts, suggestions, confirmations, outcomes, config changes. |
@@ -654,7 +654,7 @@ Owner: application layer, no model behind it. Visible to: Coordinator, Administr
 **FR8.5** Replay shall state its sample resolution and shall not smooth downsampled data to appear full rate.
 *Acceptance:* replaying a period older than one hour shows a 0.1 Hz resolution indicator and steps in 10 s increments.
 
-**FR8.6** For each confirmed suggestion, the risk trajectory of the affected cells shall be recorded across a 10 minute follow-up window and a verdict derived: improved if peak risk fell by at least 0.10, worsened if it rose by at least 0.10, otherwise unchanged.
+**FR8.6** For each confirmed suggestion, the risk trajectory of the affected cells shall be recorded across a 10 minute follow-up window and a verdict derived from the peak risk read in the final 2 minutes of the window against the risk at confirm: improved if it is at least 0.10 lower, worsened if it is at least 0.10 higher, otherwise unchanged. With no reading in those minutes the verdict stays pending (decided 2026.12.01; a peak over the whole window could never fall below its own start).
 *Acceptance:* a confirmed suggestion shows a pending verdict during the window and a settled verdict with its trajectory afterwards.
 
 **FR8.7** An alert viewed in history shall show the attribution recorded at the time it fired, never a recomputed one.

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AttributionChart, RiskTimeline, StateChip } from '@/components'
-import { OUTCOME_VERDICT_DELTA, OUTCOME_WINDOW_MS } from '@/domain/parameters'
+import { OUTCOME_JUDGED_MS, OUTCOME_VERDICT_DELTA, OUTCOME_WINDOW_MS } from '@/domain/parameters'
 import { OUTCOME_VERDICT, SUGGESTION_STATUS, TEXT_SOURCE } from '@/domain/constants'
 import type { Alert, HistoryEvent, Outcome, SuggestionOption } from '@/domain/types'
 import { getSentinelClient, useConfigStore } from '@/store'
@@ -42,7 +42,8 @@ function Countdown({ windowEndsAt }: { windowEndsAt: string }) {
 }
 
 function OutcomePanel({ outcome }: { outcome: Outcome }) {
-  const change = outcome.peakRiskInWindow - outcome.riskAtConfirm
+  const peak = outcome.peakRiskInWindow
+  const change = peak === null ? null : peak - outcome.riskAtConfirm
 
   return (
     <section>
@@ -51,13 +52,12 @@ function OutcomePanel({ outcome }: { outcome: Outcome }) {
         <Field label="Risk at confirm">
           <span className="font-mono tabular-nums">{outcome.riskAtConfirm.toFixed(2)}</span>
         </Field>
-        <Field label="Peak risk in window">
-          <span className="font-mono tabular-nums">{outcome.peakRiskInWindow.toFixed(2)}</span>
+        <Field label={`Peak risk in the final ${OUTCOME_JUDGED_MS / 60000} minutes`}>
+          <span className="font-mono tabular-nums">{peak === null ? 'No reading yet' : peak.toFixed(2)}</span>
         </Field>
         <Field label="Change">
           <span className="font-mono tabular-nums">
-            {change >= 0 ? '+' : ''}
-            {change.toFixed(2)}
+            {change === null ? 'Not known yet' : `${change >= 0 ? '+' : ''}${change.toFixed(2)}`}
           </span>
         </Field>
         <Field label="Affected cells">
@@ -75,8 +75,9 @@ function OutcomePanel({ outcome }: { outcome: Outcome }) {
       {/* FR8.6: the rule stated in plain words on the surface that applies
           it, so a reader never has to take the verdict on trust. */}
       <p className="mt-2 rounded border border-border bg-surface-sunken p-2 text-xs">
-        Improved when peak risk in the window falls more than {OUTCOME_VERDICT_DELTA.toFixed(2)} below the risk at
-        confirm time; worsened when it rises by at least as much; otherwise unchanged. The window is{' '}
+        Improved when the peak risk of the final {OUTCOME_JUDGED_MS / 60000} minutes is at least{' '}
+        {OUTCOME_VERDICT_DELTA.toFixed(2)} below the risk at confirm time; worsened when it is at least as much above;
+        otherwise unchanged. With no reading in those minutes there is no verdict. The window is{' '}
         {OUTCOME_WINDOW_MS / 60000} minutes, long enough for a redirection to show in the trajectory and short enough
         that the change is still plausibly attributable to it.
       </p>

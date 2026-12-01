@@ -290,7 +290,7 @@ One historical event, rendering by type.
 
 - **Alert:** the `S04` layout, read-only, with the recorded attribution (FR8.7).
 - **Suggestion:** the full option set as issued, including options rejected by safeguards with their reasons, which human confirmed or dismissed it and when, and the phrasing source.
-- **Outcome:** for a confirmed suggestion, the risk trajectory of the affected cells across the 10 minute window as a chart, the risk at confirm time, the peak in the window, and the verdict of improved, unchanged or worsened, with the rule stated in plain words (FR8.6). While the window is open the verdict reads pending with a countdown.
+- **Outcome:** for a confirmed suggestion, the risk trajectory of the affected cells across the 10 minute window as a chart, the risk at confirm time, the peak of the final 2 minutes, and the verdict of improved, unchanged or worsened, with the rule stated in plain words (FR8.6). While the window is open the verdict reads pending with a countdown.
 - **Configuration change:** the field, its previous value, its new value, the actor and the timestamp (FR9.9).
 
 This screen is where outcome tracking closes the loop, and it is the strongest evidence in the product that Sentinel is auditable.

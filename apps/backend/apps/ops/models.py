@@ -240,7 +240,8 @@ class Outcome(models.Model):
     window_ends_at = models.DateTimeField()
     affected_cells = models.JSONField(default=list)
     risk_at_confirm = models.FloatField()
-    peak_risk_in_window = models.FloatField()
+    # the highest risk read in the judged final part of the window, null until one is read
+    peak_risk_in_window = models.FloatField(null=True)
     trajectory = models.JSONField(default=list)
     verdict = models.CharField(max_length=10, default="PENDING")
 

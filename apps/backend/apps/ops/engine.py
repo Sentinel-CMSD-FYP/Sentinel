@@ -552,20 +552,23 @@ class Engine:
         return M.Outcome.objects.create(
             suggestion=suggestion, confirmed_at=when,
             window_ends_at=when + timedelta(milliseconds=C.OUTCOME_WINDOW_MS),
-            affected_cells=cells, risk_at_confirm=risk, peak_risk_in_window=risk,
+            affected_cells=cells, risk_at_confirm=risk, peak_risk_in_window=None,
             trajectory=trajectory)
 
     def _outcomes(self, now: float) -> None:
+        """FR8.6: the verdict compares the highest risk read in the final two minutes of the
+        window with the risk at confirm. Without a reading there it stays pending."""
         when = datetime.fromtimestamp(now / 1000, timezone.utc)
         for o in M.Outcome.objects.filter(verdict="PENDING"):
             # a reading taken after the window (the server was off) says nothing about it
             risk = self.peak_risk(o.affected_cells) if when <= o.window_ends_at else None
             if risk is not None:
-                o.peak_risk_in_window = max(o.peak_risk_in_window, risk)
+                if o.window_ends_at - when <= timedelta(milliseconds=C.OUTCOME_JUDGED_MS):
+                    o.peak_risk_in_window = max(o.peak_risk_in_window or 0.0, risk)
                 last = M.from_iso(o.trajectory[-1]["ts"]) if o.trajectory else o.confirmed_at
                 if (when - last).total_seconds() * 1000 >= C.OUTCOME_TRAJECTORY_STEP_MS:
                     o.trajectory = o.trajectory + [{"ts": M.iso(when), "risk": risk}]
-            if when >= o.window_ends_at:
+            if when >= o.window_ends_at and o.peak_risk_in_window is not None:
                 delta = o.peak_risk_in_window - o.risk_at_confirm
                 o.verdict = ("IMPROVED" if delta <= -C.OUTCOME_VERDICT_DELTA else "WORSENED"
                              if delta >= C.OUTCOME_VERDICT_DELTA else "UNCHANGED")

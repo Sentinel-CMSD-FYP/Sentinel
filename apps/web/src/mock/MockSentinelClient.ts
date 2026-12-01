@@ -1,6 +1,7 @@
 import type { ConnectionState, SentinelClient } from '@/client/SentinelClient'
 import { CONNECTION_STATE, DRONE_STATE, OUTCOME_VERDICT, ROLE, SUGGESTION_STATUS } from '@/domain/constants'
-import { MAX_ZONES, MIN_ZONES, OUTCOME_VERDICT_DELTA, OUTCOME_WINDOW_MS } from '@/domain/parameters'
+import { MAX_ZONES, MIN_ZONES, OUTCOME_VERDICT_DELTA,
+  OUTCOME_JUDGED_MS, OUTCOME_WINDOW_MS } from '@/domain/parameters'
 import type {
   Alert,
   AlertQuery,
@@ -260,7 +261,7 @@ export class MockSentinelClient implements SentinelClient {
       windowEndsAt: new Date(confirmedAtMs + OUTCOME_WINDOW_MS).toISOString(),
       affectedCells: suggestion.routeCells,
       riskAtConfirm,
-      peakRiskInWindow: riskAtConfirm,
+      peakRiskInWindow: null,
       trajectory: [{ ts: confirmedAtIso, risk: riskAtConfirm }],
       verdict: OUTCOME_VERDICT.PENDING,
       affectedZoneId: null,
@@ -282,12 +283,14 @@ export class MockSentinelClient implements SentinelClient {
     const nowMs = Date.parse(ts)
     for (const tracker of this.pendingOutcomes.values()) {
       const currentRisk = this.peakRiskAmong(tracker.affectedCells)
-      tracker.peakRiskInWindow = Math.max(tracker.peakRiskInWindow, currentRisk)
+      if (Date.parse(tracker.windowEndsAt) - nowMs <= OUTCOME_JUDGED_MS) {
+        tracker.peakRiskInWindow = Math.max(tracker.peakRiskInWindow ?? 0, currentRisk)
+      }
       if (nowMs - tracker.lastAppendedAtMs >= 60_000) {
         tracker.trajectory.push({ ts, risk: currentRisk })
         tracker.lastAppendedAtMs = nowMs
       }
-      if (nowMs >= Date.parse(tracker.windowEndsAt)) {
+      if (nowMs >= Date.parse(tracker.windowEndsAt) && tracker.peakRiskInWindow !== null) {
         const delta = tracker.peakRiskInWindow - tracker.riskAtConfirm
         tracker.verdict =
           delta <= -OUTCOME_VERDICT_DELTA

@@ -400,7 +400,7 @@ def test_outcome_ignores_what_happens_after_its_window(api, engine):
     engine._outcomes(2_000_000_000_000.0)
     outcome.refresh_from_db()
     assert (outcome.peak_risk_in_window, outcome.trajectory) == recorded
-    assert outcome.verdict == "UNCHANGED"
+    assert outcome.verdict == "PENDING"  # nothing was read in the judged minutes
 
 
 def _socket(token):
@@ -447,3 +447,24 @@ def test_websocket_heartbeat_and_deactivation(engine, site, monkeypatch):
         assert out == {"type": "websocket.close", "code": 4401}
 
     async_to_sync(scenario)()
+
+
+@pytest.mark.parametrize(("final_risk", "verdict"), [(0.2, "IMPROVED"), (0.95, "WORSENED"),
+                                                     (0.75, "UNCHANGED")])
+def test_the_verdict_reads_the_final_two_minutes(api, engine, final_risk, verdict):
+    run(engine, 35, risk=0.8, people_per_cell=60.0)
+    alert_id = api("get", "alerts?zoneId=zone-b").json()["items"][0]["alertId"]
+    opts = api("get", f"alerts/{alert_id}/suggestions", user="a.rahman").json()
+    sid = next(o for o in opts if o["status"] == "PROPOSED")["suggestionId"]
+    api("post", f"suggestions/{sid}/confirm", user="a.rahman")
+    outcome = M.Outcome.objects.get(suggestion_id=sid)
+    assert outcome.peak_risk_in_window is None
+    end_ms = outcome.window_ends_at.timestamp() * 1000
+    for at_ms, risk in ((end_ms - 300_000, 0.99), (end_ms - 60_000, final_risk),
+                        (end_ms, final_risk)):
+        for cell in engine.cells.values():
+            cell.risk, cell.state = risk, C.OBSERVED
+        engine._outcomes(at_ms)
+    outcome.refresh_from_db()
+    assert (outcome.peak_risk_in_window, outcome.verdict) == (final_risk, verdict)
+

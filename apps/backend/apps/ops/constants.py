@@ -29,6 +29,7 @@ MAX_ZONES = 4
 MAX_SUGGESTIONS_PER_ALERT = 3
 OUTCOME_WINDOW_MS = 10 * 60 * 1000
 OUTCOME_VERDICT_DELTA = 0.10
+OUTCOME_JUDGED_MS = 2 * 60 * 1000  # the verdict reads the final two minutes of the window
 OUTCOME_TRAJECTORY_STEP_MS = 60_000
 
 HISTORY_MS = 60 * 60 * 1000  # live memory: one hour at 1 Hz (cells, zones, drones, replay)

@@ -229,7 +229,8 @@ export interface Outcome {
   windowEndsAt: string
   affectedCells: string[]
   riskAtConfirm: number
-  peakRiskInWindow: number
+  /** The highest risk read in the final two minutes of the window, null until one is read. */
+  peakRiskInWindow: number | null
   trajectory: OutcomeTrajectoryPoint[]
   verdict: OutcomeVerdict
 }

@@ -84,6 +84,8 @@ export const MAX_SUGGESTIONS_PER_ALERT = 3
 /** Outcome follow-up window: verdict threshold is plus or minus 0.10 peak risk. */
 export const OUTCOME_WINDOW_MS = 10 * 60 * 1000
 export const OUTCOME_VERDICT_DELTA = 0.1
+/** The verdict reads the final two minutes of the window. */
+export const OUTCOME_JUDGED_MS = 2 * 60 * 1000
 
 /** Cell history retention. */
 export const HISTORY_FULL_RATE_DURATION_MS = 60 * 60 * 1000 // 1 hour at 1 Hz
