@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -20,6 +21,10 @@ logger = logging.getLogger(__name__)
 DRONE_MODULES = ["density", "flow", "risk"]
 NAME_PREFIX = "drone "
 RESTART_AFTER_S = 15.0
+# A worker rewrites its status every second from its own thread, even while the models load, so
+# this much silence means the process died or hung. Waiting for the pipeline's general limit
+# (a minute) would leave the drone's ground unwatched that long.
+SILENT_AFTER_S = 10.0
 RESTART_MAX_S = 300.0  # a stream that keeps failing at once is retried less and less often
 
 
@@ -56,6 +61,14 @@ class FakeSource:
 
     def stop(self) -> None:
         self.stopped = True
+
+
+def _silent_s(status: dict) -> float:
+    """Seconds since the worker last wrote its status (0 when it carries no time)."""
+    updated = status.get("updated")
+    if not updated:
+        return 0.0
+    return (datetime.now(UTC) - datetime.fromisoformat(updated)).total_seconds()
 
 
 class StreamSource:
@@ -98,7 +111,11 @@ class StreamSource:
         from apps.pipeline import streams
 
         status = streams.read_stream(self.stream_id) if self.stream_id else None
-        ended = status is None or status["state"] not in ("queued", "running")
+        silent = (status is not None and status["state"] == "running"
+                  and _silent_s(status) > SILENT_AFTER_S)
+        if silent:
+            streams.request_stop(self.stream_id)  # a hung worker must let go of the GPU
+        ended = silent or status is None or status["state"] not in ("queued", "running")
         wait = min(RESTART_MAX_S, RESTART_AFTER_S * 2 ** self.failures)
         if ended and time.time() - self.last_start >= wait:
             if status and status.get("error"):

@@ -2,6 +2,7 @@
 API with its role checks, and the WebSocket."""
 
 import json
+from datetime import UTC
 
 import pytest
 
@@ -482,3 +483,24 @@ def test_a_dismissal_keeps_its_reason(api, engine):
     assert entry["newValue"]["reason"] == "Ground team already there"
     events = api("get", "history/events?type=SUGGESTION", user="a.rahman").json()["items"]
     assert any("Reason: Ground team already there" in e["summary"] for e in events)
+
+
+@pytest.mark.parametrize(("silent_s", "restarts"), [(2, False), (20, True)])
+def test_a_silent_stream_worker_is_replaced_quickly(monkeypatch, silent_s, restarts):
+    from datetime import datetime, timedelta
+
+    from apps.ops import sources
+    from apps.pipeline import streams
+
+    updated = datetime.now(UTC) - timedelta(seconds=silent_s)
+    status = {"state": "running", "updated": updated.isoformat(), "frames_read": 10}
+    stopped, started = [], []
+    monkeypatch.setattr(streams, "read_stream", lambda _: status)
+    monkeypatch.setattr(streams, "request_stop", stopped.append)
+    monkeypatch.setattr(streams, "touch_reader", lambda _: None)
+    monkeypatch.setattr(streams, "read_samples", lambda _, offset: ([], offset))
+    source = sources.StreamSource("D-01", "seq023", {})
+    source.stream_id = "live_old"
+    monkeypatch.setattr(source, "_start", lambda: started.append(True))
+    source.poll()
+    assert (bool(started), stopped) == (restarts, ["live_old"] if restarts else [])
