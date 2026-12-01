@@ -631,8 +631,8 @@ def decide(request, suggestion_id, decision):
             M.Outcome.objects.create(
                 suggestion=s, confirmed_at=now,
                 window_ends_at=now + timedelta(milliseconds=C.OUTCOME_WINDOW_MS),
-                affected_cells=s.route_cells, risk_at_confirm=0.0, peak_risk_in_window=0.0,
-                trajectory=[])
+                affected_cells=s.route_cells, risk_at_confirm=s.alert.score,
+                peak_risk_in_window=s.alert.score, trajectory=[])
     action = "CONFIRM_SUGGESTION" if decision == "confirm" else "DISMISS_SUGGESTION"
     record_audit(user, action, "SuggestionOption", suggestion_id, {"status": "PROPOSED"},
                  {"status": s.status})

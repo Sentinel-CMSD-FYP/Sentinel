@@ -334,9 +334,6 @@ def test_websocket_sends_a_snapshot_and_live_ticks(engine, site):
     run(engine, 2, risk=0.1)
 
     async def scenario():
-        bad = WebsocketCommunicator(application, "/ws/v1/sites/site-01/live/?token=nope")
-        connected, _ = await bad.connect()
-        assert not connected
         tok = make_token("a.rahman", "access")
         ws = WebsocketCommunicator(application, f"/ws/v1/sites/site-01/live/?token={tok}")
         connected, _ = await ws.connect()
@@ -378,3 +375,75 @@ def test_cell_age_is_measured_from_capture(engine):
         feed(engine, d, 1_000_000.0, risk=0.1)
     out = engine.tick(1_000_000_000 + 700)
     assert {c["ageMs"] for c in out["cells"]} == {700}
+
+
+# ------------------------------------------------------------------ reliability
+
+
+def test_an_unobserved_cell_is_not_recorded_as_zero_risk(engine, site):
+    assert engine.peak_risk(["C-000-000"]) is None
+
+
+def test_outcome_ignores_what_happens_after_its_window(api, engine):
+    run(engine, 35, risk=0.8, people_per_cell=60.0)
+    alert_id = api("get", "alerts?zoneId=zone-b").json()["items"][0]["alertId"]
+    opts = api("get", f"alerts/{alert_id}/suggestions", user="a.rahman").json()
+    sid = next(o for o in opts if o["status"] == "PROPOSED")["suggestionId"]
+    api("post", f"suggestions/{sid}/confirm", user="a.rahman")
+    outcome = M.Outcome.objects.get(suggestion_id=sid)
+    recorded = (outcome.peak_risk_in_window, list(outcome.trajectory))
+    # the server comes back long after the window ended, with a much higher risk on screen
+    outcome.window_ends_at = outcome.confirmed_at
+    outcome.save()
+    for cell in engine.cells.values():
+        cell.risk = 1.0
+    engine._outcomes(2_000_000_000_000.0)
+    outcome.refresh_from_db()
+    assert (outcome.peak_risk_in_window, outcome.trajectory) == recorded
+    assert outcome.verdict == "UNCHANGED"
+
+
+def _socket(token):
+    from channels.testing.websocket import WebsocketCommunicator
+
+    from config.asgi import application
+
+    return WebsocketCommunicator(application, f"/ws/v1/sites/site-01/live/?token={token}")
+
+
+def test_websocket_tells_a_browser_why_it_is_refused(site):
+    from asgiref.sync import async_to_sync
+
+    async def scenario():
+        ws = _socket("expired")
+        connected, _ = await ws.connect()
+        # a close before the accept reaches a browser as 1006, with no code to act on
+        assert connected
+        closed = await ws.receive_output(timeout=5)
+        assert closed == {"type": "websocket.close", "code": 4401}
+
+    async_to_sync(scenario)()
+
+
+def test_websocket_heartbeat_and_deactivation(engine, site, monkeypatch):
+    from asgiref.sync import async_to_sync, sync_to_async
+
+    from apps.ops import consumers
+    from apps.ops.auth import make_token
+
+    monkeypatch.setattr(consumers, "HEARTBEAT_S", 0.05)
+    monkeypatch.setattr(consumers, "RECHECK_S", 0.1)
+
+    async def scenario():
+        ws = _socket(make_token("n.hassan", "access"))
+        await ws.connect()
+        # the IT role gets no cell ticks, so the server proves it is alive
+        assert (await ws.receive_json_from(timeout=2))["type"] == "pong"
+        await sync_to_async(M.Account.objects.filter(user_id="n.hassan").update)(active=False)
+        for _ in range(50):
+            out = await ws.receive_output(timeout=2)
+            if out["type"] == "websocket.close":
+                break
+        assert out == {"type": "websocket.close", "code": 4401}
+
+    async_to_sync(scenario)()

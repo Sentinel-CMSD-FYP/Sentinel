@@ -536,29 +536,35 @@ class Engine:
 
     # ---------------------------------------------------------------- outcomes
 
-    def peak_risk(self, cell_ids: list[str]) -> float:
+    def peak_risk(self, cell_ids: list[str]) -> float | None:
+        """The highest risk among the observed cells, None when none of them is observed."""
         risks = [self.cells[c].risk for c in cell_ids
                  if c in self.cells and self.cells[c].state == C.OBSERVED]
-        return round(max(risks), 3) if risks else 0.0
+        return round(max(risks), 3) if risks else None
 
     def start_outcome(self, suggestion: M.Suggestion, when: datetime) -> M.Outcome:
         with self.lock:
             cells = suggestion.route_cells or [suggestion.alert.cell_id]
             risk = self.peak_risk(cells)
+        # nothing observed right now: start from the risk the alert recorded, never from zero
+        trajectory = [] if risk is None else [{"ts": M.iso(when), "risk": risk}]
+        risk = suggestion.alert.score if risk is None else risk
         return M.Outcome.objects.create(
             suggestion=suggestion, confirmed_at=when,
             window_ends_at=when + timedelta(milliseconds=C.OUTCOME_WINDOW_MS),
             affected_cells=cells, risk_at_confirm=risk, peak_risk_in_window=risk,
-            trajectory=[{"ts": M.iso(when), "risk": risk}])
+            trajectory=trajectory)
 
     def _outcomes(self, now: float) -> None:
         when = datetime.fromtimestamp(now / 1000, timezone.utc)
         for o in M.Outcome.objects.filter(verdict="PENDING"):
-            risk = self.peak_risk(o.affected_cells)
-            o.peak_risk_in_window = max(o.peak_risk_in_window, risk)
-            last = M.from_iso(o.trajectory[-1]["ts"]) if o.trajectory else o.confirmed_at
-            if (when - last).total_seconds() * 1000 >= C.OUTCOME_TRAJECTORY_STEP_MS:
-                o.trajectory = o.trajectory + [{"ts": M.iso(when), "risk": risk}]
+            # a reading taken after the window (the server was off) says nothing about it
+            risk = self.peak_risk(o.affected_cells) if when <= o.window_ends_at else None
+            if risk is not None:
+                o.peak_risk_in_window = max(o.peak_risk_in_window, risk)
+                last = M.from_iso(o.trajectory[-1]["ts"]) if o.trajectory else o.confirmed_at
+                if (when - last).total_seconds() * 1000 >= C.OUTCOME_TRAJECTORY_STEP_MS:
+                    o.trajectory = o.trajectory + [{"ts": M.iso(when), "risk": risk}]
             if when >= o.window_ends_at:
                 delta = o.peak_risk_in_window - o.risk_at_confirm
                 o.verdict = ("IMPROVED" if delta <= -C.OUTCOME_VERDICT_DELTA else "WORSENED"
