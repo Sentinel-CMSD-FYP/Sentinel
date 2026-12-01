@@ -106,3 +106,10 @@ device, seconds). Density for dense zones comes from A and counts for sparse and
   threshold; the Phase 0 sheet is unsigned, so every verdict above stays provisional.
 * Team: D proxy error table (Mahid), E-4 judgement and B+E on the 4070 (Ahmed), Mahid to accept the
   `polygons` type and the frontend changes flagged in `progress.md`.
+
+## Added 2026.12.01: Model C per class (val, 30 images, confidence 0.25, mask IoU 0.5)
+
+F1 (precision, recall): obstruction 0.758 (0.844, 0.689), wall 0.474 (0.574, 0.404), barrier 0
+and gate_exit 0 (nothing predicted), all 0.663 (0.766, 0.584). Optimistic: val chose the epoch and
+23 of its images were never reviewed. Details: `docs/decisions/0025-model-c-class-f1.md`.
+
