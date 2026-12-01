@@ -91,7 +91,7 @@ def create(source: str, modules: list[str], name: str, source_clip: str | None =
     ``fps`` is the frame rate of a frame folder (which carries none; 30 without it), ``camera``
     the source clip's clip.json ``camera`` block (flow in m/s; kept in the saved clip).
     """
-    names = module_names(modules)
+    names = module_names(modules, live=True)
     with _start_lock:
         running = [s for s in list_streams() if s["state"] in jobs.ACTIVE]
         if len(running) >= settings.MAX_STREAMS:

@@ -126,5 +126,5 @@ def test_build_modules_adds_points_once_and_first(monkeypatch):
     assert modules[1].points is made[0] and modules[1].tracker_cfg.max_age == 75
     modules = build_modules(["tracks", "points"], fps=25.0)
     assert [m.name for m in modules] == ["points", "tracks"] and len(made) == 2
-    with pytest.raises(KeyError, match="available: density, flow, infrastructure, points, tracks"):
+    with pytest.raises(KeyError, match="available: density, flow, infrastructure, points, risk, tracks"):
         build_modules(["nope"])

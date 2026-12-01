@@ -115,8 +115,8 @@ def test_recorder_and_real_adapters_follow_the_interface():
 
 
 def test_registry_lists_the_modules_and_rejects_unknown_names():
-    assert available() == ["density", "flow", "infrastructure", "points", "tracks"]
-    with pytest.raises(KeyError, match="available: density, flow, infrastructure, points, tracks"):
+    assert available() == ["density", "flow", "infrastructure", "points", "risk", "tracks"]
+    with pytest.raises(KeyError, match="available: density, flow, infrastructure, points, risk, tracks"):
         build_module("nope")
 
 

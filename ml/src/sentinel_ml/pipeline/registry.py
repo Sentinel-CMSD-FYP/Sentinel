@@ -103,6 +103,18 @@ def _points(device: str | None, **overrides) -> Module:
     return _about(m, "uav-dot", m.cfg.every, detector.device, cfg["checkpoint"])
 
 
+def _risk(device: str | None, density: Module, flow: Module, points: Module,
+          fps: float | None, camera: dict | None = None, **overrides) -> Module:
+    from sentinel_ml.features import FeatureConfig
+    from sentinel_ml.risk.module import RiskModule
+    from sentinel_ml.risk.rule import RuleConfig
+
+    rule = replace(RuleConfig.from_yaml(CONFIGS / "risk_score.yaml"), **overrides)
+    m = RiskModule(density, flow, points, FeatureConfig.from_yaml(CONFIGS / "risk.yaml"), rule,
+                   fps, camera)  # pure numpy; no device
+    return _about(m, "rule risk score (decision 0023)", m.cfg.every, "cpu")
+
+
 def _tracks(device: str | None, points: Module, fps: float | None, **overrides) -> Module:
     import yaml
 
@@ -121,14 +133,19 @@ BUILDERS: dict[str, Callable[..., Module]] = {
     "flow": _flow,
     "infrastructure": _infrastructure,
     "points": _points,
+    "risk": _risk,
     "tracks": _tracks,
 }
-NEEDS: dict[str, tuple[str, ...]] = {"tracks": ("points",)}  # passed to the builder by name
-USES_FPS = {"flow", "tracks"}  # builders that take the clip's fps
-USES_CAMERA = {"flow"}  # builders that take the clip.json "camera" block (altitude, FOV)
+# passed to the builder by name
+NEEDS: dict[str, tuple[str, ...]] = {"tracks": ("points",),
+                                     "risk": ("density", "flow", "points")}
+USES_FPS = {"flow", "risk", "tracks"}  # builders that take the clip's fps
+USES_CAMERA = {"flow", "risk"}  # builders that take the clip.json "camera" block (altitude, FOV)
 # Layers switched on when a clip opens. Points stay off (tracks already mark the people) and so
 # does flow (on DroneCrowd people barely move, so its arrows are mostly noise there).
-SHOWN = {"density", "infrastructure", "tracks"}
+SHOWN = {"density", "infrastructure", "tracks"}  # risk stays off: it is not validated
+# Modules the live scheduler cannot run yet (risk needs three model chains).
+OFFLINE_ONLY = {"risk"}
 
 
 def available() -> list[str]:

@@ -77,7 +77,7 @@ def test_ingest_all_models_and_the_api(tmp_path, settings, client):
     layers = {n: client.get(f"/api/v1/clips/seq011/layers/{n}").json() for n in available()}
     assert {n: d["type"] for n, d in layers.items()} == {
         "density": "grid", "flow": "grid", "infrastructure": "polygons", "points": "points",
-        "tracks": "tracks"}
+        "risk": "grid", "tracks": "tracks"}
 
     # Not only valid JSON: the counts on frame 0 must be near the ground truth.
     count = sum(map(sum, layers["density"]["frames"]["0"]["density"]))
