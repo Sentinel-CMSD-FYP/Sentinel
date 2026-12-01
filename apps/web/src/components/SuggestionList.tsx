@@ -2,7 +2,7 @@ import { Check, X } from 'lucide-react'
 import { SUGGESTION_STATUS } from '@/domain/constants'
 import type { SuggestionOption } from '@/domain/types'
 import StateChip from './StateChip'
-import { SUGGESTION_ACTION_LABEL, SAFEGUARD_CHECK_LABEL, TEXT_SOURCE_LABEL } from './suggestionLabels'
+import { SUGGESTION_ACTION_LABEL, SAFEGUARD_CHECK_LABEL, safeguardLabel, TEXT_SOURCE_LABEL } from './suggestionLabels'
 
 export interface SuggestionListProps {
   suggestions: SuggestionOption[]
@@ -66,7 +66,7 @@ function SuggestionCard({
               <X className="mt-0.5 size-3.5 shrink-0 text-[var(--color-risk-critical)]" aria-hidden="true" />
             )}
             <span>
-              {SAFEGUARD_CHECK_LABEL[safeguard.check]}
+              {safeguardLabel(safeguard.check, safeguard.passed)}
               {!safeguard.passed && safeguard.reason ? ` - ${safeguard.reason}` : ''}
             </span>
           </li>

@@ -541,7 +541,7 @@ export class MockSentinelClient implements SentinelClient {
     return updated
   }
 
-  async dismissSuggestion(suggestionId: string): Promise<SuggestionOption> {
+  async dismissSuggestion(suggestionId: string, reason?: string): Promise<SuggestionOption> {
     const suggestion = this.findSuggestion(suggestionId)
     if (!suggestion) this.apiError('NOT_FOUND', `No suggestion with id ${suggestionId}.`, 'suggestionId')
     if (suggestion.status !== SUGGESTION_STATUS.PROPOSED) {
@@ -554,7 +554,8 @@ export class MockSentinelClient implements SentinelClient {
       dismissedAt: this.engine.getCurrentTs(),
     }
     this.engine.setSuggestion(updated)
-    this.audit('DISMISS_SUGGESTION', 'SuggestionOption', suggestionId, { status: 'PROPOSED' }, { status: 'DISMISSED' })
+    const recorded = { status: 'DISMISSED', ...(reason ? { reason } : {}) }
+    this.audit('DISMISS_SUGGESTION', 'SuggestionOption', suggestionId, { status: 'PROPOSED' }, recorded)
     this.publish('SUGGESTIONS', { type: 'suggestion.updated', payload: this.engine.getSuggestions(suggestion.alertId) })
     return updated
   }

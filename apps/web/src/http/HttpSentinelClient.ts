@@ -316,8 +316,10 @@ export class HttpSentinelClient implements SentinelClient {
     return this.request('POST', `/suggestions/${encodeURIComponent(suggestionId)}/confirm`)
   }
 
-  dismissSuggestion(suggestionId: string): Promise<SuggestionOption> {
-    return this.request('POST', `/suggestions/${encodeURIComponent(suggestionId)}/dismiss`)
+  dismissSuggestion(suggestionId: string, reason?: string): Promise<SuggestionOption> {
+    return this.request('POST', `/suggestions/${encodeURIComponent(suggestionId)}/dismiss`, {
+      body: reason ? { reason } : {},
+    })
   }
 
   getOutcome(suggestionId: string): Promise<Outcome> {

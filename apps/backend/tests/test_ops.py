@@ -468,3 +468,17 @@ def test_the_verdict_reads_the_final_two_minutes(api, engine, final_risk, verdic
     outcome.refresh_from_db()
     assert (outcome.peak_risk_in_window, outcome.verdict) == (final_risk, verdict)
 
+
+
+def test_a_dismissal_keeps_its_reason(api, engine):
+    run(engine, 35, risk=0.8, people_per_cell=60.0)
+    alert_id = api("get", "alerts?zoneId=zone-b").json()["items"][0]["alertId"]
+    opts = api("get", f"alerts/{alert_id}/suggestions", user="a.rahman").json()
+    sid = next(o for o in opts if o["status"] == "PROPOSED")["suggestionId"]
+    r = api("post", f"suggestions/{sid}/dismiss", user="a.rahman",
+            data={"reason": "Ground team already there"})
+    assert r.json()["status"] == "DISMISSED"
+    entry = api("get", "audit-log").json()["items"][0]
+    assert entry["newValue"]["reason"] == "Ground team already there"
+    events = api("get", "history/events?type=SUGGESTION", user="a.rahman").json()["items"]
+    assert any("Reason: Ground team already there" in e["summary"] for e in events)

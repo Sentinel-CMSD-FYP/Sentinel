@@ -15,6 +15,20 @@ export const SAFEGUARD_CHECK_LABEL: Record<SafeguardCheck, string> = {
   [SAFEGUARD_CHECK.EXIT_OVER_CAPACITY]: 'Target exit is over capacity',
 }
 
+/** The same checks, worded for the case where the option passed them. A tick beside "would
+ * push a neighbour over" reads as the opposite of what happened. */
+const SAFEGUARD_PASSED_LABEL: Record<SafeguardCheck, string> = {
+  [SAFEGUARD_CHECK.OVER_THRESHOLD_CELL]: 'No cell on the route is over its threshold',
+  [SAFEGUARD_CHECK.WOULD_PUSH_NEIGHBOUR_OVER]: 'Pushes no neighbouring cell over its threshold',
+  [SAFEGUARD_CHECK.STALE_CELL_ON_ROUTE]: 'No cell on the route is stale',
+  [SAFEGUARD_CHECK.UNKNOWN_CELL_ON_ROUTE]: 'Every cell on the route has a current observation',
+  [SAFEGUARD_CHECK.EXIT_OVER_CAPACITY]: 'Target exit is within capacity',
+}
+
+export function safeguardLabel(check: SafeguardCheck, passed: boolean): string {
+  return passed ? SAFEGUARD_PASSED_LABEL[check] : SAFEGUARD_CHECK_LABEL[check]
+}
+
 export const TEXT_SOURCE_LABEL: Record<TextSource, string> = {
   [TEXT_SOURCE.MODEL]: 'Model-generated phrasing',
   [TEXT_SOURCE.TEMPLATE]: 'Template phrasing',

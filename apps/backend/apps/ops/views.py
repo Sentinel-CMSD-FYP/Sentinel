@@ -616,6 +616,9 @@ def decide(request, suggestion_id, decision):
     if s.status != "PROPOSED":
         raise ApiError(409, "INVALID_STATE",
                        f"Only a proposed suggestion can be {decision}ed.", "status")
+    reason = ""
+    if decision == "dismiss":  # optional, kept in the audit log and the history (FR7.8)
+        reason = str(body(request).get("reason") or "").strip()[:500]
     now = datetime.now(timezone.utc)
     user = request.account.user_id
     if decision == "confirm":
@@ -635,9 +638,11 @@ def decide(request, suggestion_id, decision):
                 peak_risk_in_window=None, trajectory=[])
     action = "CONFIRM_SUGGESTION" if decision == "confirm" else "DISMISS_SUGGESTION"
     record_audit(user, action, "SuggestionOption", suggestion_id, {"status": "PROPOSED"},
-                 {"status": s.status})
-    record_event("SUGGESTION", s.alert.site_id, s.alert.zone_id,
-                 f"{suggestion_id} {s.status.lower()} by {user}: {s.text}", suggestion_id, now)
+                 {"status": s.status, **({"reason": reason} if reason else {})})
+    summary = f"{suggestion_id} {s.status.lower()} by {user}: {s.text}"
+    if reason:
+        summary += f" Reason: {reason}"
+    record_event("SUGGESTION", s.alert.site_id, s.alert.zone_id, summary, suggestion_id, now)
     hub.publish("SUGGESTIONS", {"type": "suggestion.updated",
                                 "payload": [x.wire() for x in s.alert.suggestions.all()]})
     return ok(s.wire())

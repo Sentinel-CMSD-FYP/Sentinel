@@ -28,10 +28,11 @@ export default function DismissSuggestion({ suggestion, onClose, onDismissed }: 
     setSaving(true)
     setError(null)
     try {
-      await getSentinelClient().dismissSuggestion(suggestion.suggestionId)
+      await getSentinelClient().dismissSuggestion(suggestion.suggestionId, reason.trim() || undefined)
       onDismissed?.(
         `${SUGGESTION_ACTION_LABEL[suggestion.action] ?? suggestion.action} dismissed${reason.trim() ? `: ${reason.trim()}` : ''}.`,
       )
+      setReason('')
       onClose()
     } catch {
       setError('The dismissal could not be recorded. The option is unchanged.')

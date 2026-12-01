@@ -69,7 +69,7 @@ export interface SentinelClient {
   acknowledgeAlert(alertId: string): Promise<Alert>
   getSuggestions(alertId: string): Promise<SuggestionOption[]>
   confirmSuggestion(suggestionId: string): Promise<SuggestionOption>
-  dismissSuggestion(suggestionId: string): Promise<SuggestionOption>
+  dismissSuggestion(suggestionId: string, reason?: string): Promise<SuggestionOption>
   getOutcome(suggestionId: string): Promise<Outcome>
   querySuggestions(query: SuggestionQuery): Promise<Page<SuggestionListItem>>
   queryHistory(query: HistoryQuery): Promise<Page<HistoryEvent>>

@@ -5,7 +5,7 @@ import { SafeguardDiagram } from '@/components/diagrams'
 import { OUTCOME_WINDOW_MS } from '@/domain/parameters'
 import type { SuggestionOption } from '@/domain/types'
 import { getSentinelClient } from '@/store'
-import { SAFEGUARD_CHECK_LABEL, SUGGESTION_ACTION_LABEL, TEXT_SOURCE_LABEL } from '@/components/suggestionLabels'
+import { safeguardLabel, SUGGESTION_ACTION_LABEL, TEXT_SOURCE_LABEL } from '@/components/suggestionLabels'
 
 export interface ConfirmSuggestionProps {
   suggestion: SuggestionOption | null
@@ -91,7 +91,7 @@ export default function ConfirmSuggestion({ suggestion, onClose, onConfirmed }: 
               <X className="mt-0.5 size-3.5 shrink-0 text-risk-critical" aria-hidden="true" />
             )}
             <span>
-              {SAFEGUARD_CHECK_LABEL[safeguard.check]}
+              {safeguardLabel(safeguard.check, safeguard.passed)}
               {safeguard.reason ? <span className="text-ink-muted"> - {safeguard.reason}</span> : null}
             </span>
           </li>
