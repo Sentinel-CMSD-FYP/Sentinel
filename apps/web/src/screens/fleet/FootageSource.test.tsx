@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import FootageSource from './FootageSource'
-import { cameraLabel, sourceStatusLabel } from './footageLabels'
+import { cameraLabel, describeClip, sourceStatusLabel } from './footageLabels'
 import { resetSentinelClientForTests, setSentinelClient, useConfigStore } from '@/store'
 import type { SentinelClient } from '@/client/SentinelClient'
 import type { Drone, DroneSourceRequest, FootageClip, Site } from '@/domain/types'
@@ -55,6 +55,13 @@ describe('labels', () => {
       text: 'Failed: no frames',
       failed: true,
     })
+  })
+
+  it('adds the clip id only where two clips share a name', () => {
+    const twin: FootageClip = { ...PLAZA, clipId: 'plaza_copy' }
+    expect(describeClip(PLAZA, [PLAZA, BARE])).toBe('Plaza at noon (1920 x 1080, 10 s)')
+    expect(describeClip(PLAZA, [PLAZA, twin])).toBe('Plaza at noon, plaza (1920 x 1080, 10 s)')
+    expect(describeClip(twin, [PLAZA, twin])).toBe('Plaza at noon, plaza_copy (1920 x 1080, 10 s)')
   })
 
   it('flags an assumed camera instead of presenting it as measured', () => {

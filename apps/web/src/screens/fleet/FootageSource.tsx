@@ -154,7 +154,7 @@ export default function FootageSource({ droneId }: { droneId: string }) {
             <option value="">{library.length === 0 ? 'The library is empty' : 'Choose footage'}</option>
             {library.map((clip) => (
               <option key={clip.clipId} value={clip.clipId}>
-                {describeClip(clip)}
+                {describeClip(clip, library)}
               </option>
             ))}
           </select>

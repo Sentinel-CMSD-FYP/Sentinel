@@ -17,7 +17,12 @@ export function cameraLabel(clip: FootageClip | undefined): string {
   return `Camera ${how}: ${clip.camera.altitude_m} m, ${clip.camera.hfov_deg} degrees`
 }
 
-export function describeClip(clip: FootageClip): string {
+/**
+ * One line for a clip. When another clip of the library has the same name (several recordings of
+ * a live source do), the clip id is added so two entries are never indistinguishable.
+ */
+export function describeClip(clip: FootageClip, library: readonly FootageClip[] = []): string {
   const length = clip.durationS === null ? '' : `, ${clip.durationS} s`
-  return `${clip.name} (${clip.frameSize[0]} x ${clip.frameSize[1]}${length})`
+  const twin = library.some((other) => other.clipId !== clip.clipId && other.name === clip.name)
+  return `${clip.name}${twin ? `, ${clip.clipId}` : ''} (${clip.frameSize[0]} x ${clip.frameSize[1]}${length})`
 }
