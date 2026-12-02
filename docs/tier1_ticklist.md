@@ -160,3 +160,8 @@ rejected for plain dense error 11.1% against 7.7%. Details: `docs/decisions/0026
   there is no gate on measured camera motion yet. real03 pans steadily, so it is not static.
 * Offline speed: B about 90 ms per frame at any source size; A 56 ms (1080p) to 236 ms (4K) per
   sample; flow 108 to 364 ms per sample. Risk flagged no zone on any clip.
+
+Real footage, Model A (decision 0035 section 8, 2026.12.02): per zone max of `finetune_e4` and the
+public QNRF weights at half size. Dev crops MAE 214.1 to 76.3; DroneCrowd val MAE 15.4 unchanged;
+held out real03 and real04, scored once: MAE 24.1, mean relative error 11.1%. B on real footage:
+still misses 96% (open).

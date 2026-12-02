@@ -1,0 +1,86 @@
+[
+ {
+  "config": "A_e4_plus_qnrf_max_x0.5",
+  "date": "2026-12-02T12:59:07+00:00",
+  "summary": {
+   "real03": {
+    "A": {
+     "n": 8,
+     "mae": 23.2,
+     "bias": -6.7,
+     "mean_relative_error": 0.166,
+     "total_truth": 1804,
+     "total_model": 1750.3
+    },
+    "B_released": {
+     "n": 8,
+     "mae": 224.0,
+     "bias": -224.0,
+     "mean_relative_error": 0.916,
+     "total_truth": 1804,
+     "total_model": 12.0
+    },
+    "B_e5": {
+     "n": 8,
+     "mae": 224.0,
+     "bias": -224.0,
+     "mean_relative_error": 0.949,
+     "total_truth": 1804,
+     "total_model": 12.0
+    }
+   },
+   "real04": {
+    "A": {
+     "n": 8,
+     "mae": 24.9,
+     "bias": 4.8,
+     "mean_relative_error": 0.063,
+     "total_truth": 3199,
+     "total_model": 3237.1
+    },
+    "B_released": {
+     "n": 8,
+     "mae": 399.6,
+     "bias": -399.6,
+     "mean_relative_error": 0.999,
+     "total_truth": 3199,
+     "total_model": 2.0
+    },
+    "B_e5": {
+     "n": 8,
+     "mae": 399.1,
+     "bias": -399.1,
+     "mean_relative_error": 0.998,
+     "total_truth": 3199,
+     "total_model": 6.0
+    }
+   },
+   "all": {
+    "A": {
+     "n": 16,
+     "mae": 24.1,
+     "bias": -1.0,
+     "mean_relative_error": 0.111,
+     "total_truth": 5003,
+     "total_model": 4987.4
+    },
+    "B_released": {
+     "n": 16,
+     "mae": 311.8,
+     "bias": -311.8,
+     "mean_relative_error": 0.961,
+     "total_truth": 5003,
+     "total_model": 14.0
+    },
+    "B_e5": {
+     "n": 16,
+     "mae": 311.6,
+     "bias": -311.6,
+     "mean_relative_error": 0.975,
+     "total_truth": 5003,
+     "total_model": 18.0
+    }
+   }
+  }
+ }
+]

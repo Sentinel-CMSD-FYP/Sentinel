@@ -174,3 +174,40 @@ Reading: A is the usable model here and undercounts by about a third (real01, to
 than half (real02, oblique, people large). B misses nearly everyone at any scale; epoch 5 helps
 only on real01. With labels this rough, a phase 4 change is kept only if the dev MAE falls by at
 least 10 percent (more than the repeat differences above) and the DroneCrowd val guard holds.
+
+## 8. Experiment 4a: Model A, input scale and a second model (frozen 2026.12.02)
+
+Input scale alone does not help: the DroneCrowd model (`finetune_e4`) is best at its native scale
+on the dev crops (MAE 212.4; scale 0.5 gives 376, 0.75 254, 1.25 238, 1.5 343, 2.0 546;
+`eval/real_footage_scale.py`, `data/outputs/real_footage/scale_dev.json`).
+
+The authors' public DM-Count weights (downloaded with the owner's approval into
+`data/weights/dmcount_public/`, gitignored; QNRF md5 160a6bf5) behave the other way round: on the
+dev crops QNRF at half size gives MAE 114.9, but on DroneCrowd it undercounts by 75 percent (val
+MAE 135.9, decision 0007). Each model undercounts where the other is right, so the density layer
+now keeps, per 9 x 16 zone, the larger of the two counts (`DensityLayerConfig.wide_weights`,
+`wide_scale`; `combined_zones` in `sentinel_ml/density/layer.py`).
+
+Scored with `eval/density_wide.py` (same code as the layer), tuned on dev and DroneCrowd val only:
+
+| set | DroneCrowd model alone | max with QNRF x0.5 | max with QNRF x0.75 | max with QNRF x1.0 |
+|---|---|---|---|---|
+| DroneCrowd val, 300 frames, MAE (relative) | 15.4 (13.8%) | 15.4 (14.5%) | 15.7 (15.1%) | 16.5 (16.2%) |
+| real01 dev crops, MAE | 270.1 | 92.3 | 329.1 | 568.4 |
+| real02 dev crops, MAE | 158.1 | 60.2 | 42.5 | 41.3 |
+| dev crops together, MAE (bias) | 214.1 (-178.0) | 76.3 (-24.6) | 185.8 (+154.2) | 304.9 (+293.8) |
+
+Frozen: QNRF at x0.5 (config name `A_e4_plus_qnrf_max_x0.5`). Held out clips scored once with it
+(`eval/real_footage_counts.py --split held_out`, logged in
+`eval/labels/real_footage/held_out_scored.json`):
+
+| clip | A MAE | A bias | A mean relative error | B released, mean relative error |
+|---|---|---|---|---|
+| real03 | 23.2 | -6.7 | 16.6% | 91.6% |
+| real04 | 24.9 | +4.8 | 6.3% | 99.9% |
+| both | 24.1 | -1.0 | 11.1% | 96.1% |
+
+The labels are Claude's rough counts (repeat differences up to 8 percent), so differences below
+about 10 percent are not meaningful. Cost: A now runs two networks per sample (one at half size);
+real01, 75 samples, 5.2 s. Without the QNRF file the layer falls back to the DroneCrowd model and
+logs a warning. B is unchanged and still misses nearly everyone on real footage; that is next.

@@ -83,3 +83,37 @@ def test_config_file_loads():
     assert (cfg.rows, cfg.cols, cfg.every, cfg.max_age_frames) == (9, 16, 25, 25)
     with pytest.raises(ValueError):
         DensityLayerConfig(rows=0)
+
+
+def test_resize_for_keeps_sides_a_multiple_of_the_map_cell():
+    import numpy as np
+
+    from sentinel_ml.density.layer import resize_for
+
+    f = np.zeros((1080, 1920, 3), np.uint8)
+    assert resize_for(f, 1.0) is f
+    assert resize_for(f, 0.5).shape[:2] == (544, 960)  # 540 / 8 = 67.5 rounds to 68 cells
+
+
+def test_combined_zones_keeps_the_larger_count_per_zone():
+    import numpy as np
+
+    from sentinel_ml.density.dmcount import DensityMap
+    from sentinel_ml.density.layer import combined_zones
+
+    class Fake:
+        def __init__(self, value_left, value_right):
+            self.v = (value_left, value_right)
+
+        def predict(self, frame):
+            h, w = frame.shape[0] // 8, frame.shape[1] // 8
+            d = np.zeros((h, w), np.float32)
+            d[:, : w // 2] = self.v[0] / (h * (w // 2))
+            d[:, w // 2:] = self.v[1] / (h * (w - w // 2))
+            return DensityMap(d, frame.shape[:2])
+
+    frame = np.zeros((160, 320, 3), np.uint8)
+    people, valid = combined_zones(frame, Fake(10, 2), 1, 2, Fake(4, 6), 0.5)
+    assert np.allclose(people, [[10, 6]]) and valid.all()
+    alone, _ = combined_zones(frame, Fake(10, 2), 1, 2)
+    assert np.allclose(alone, [[10, 2]])

@@ -51,9 +51,24 @@ def _density(device: str | None, **overrides) -> Module:
     cfg = replace(cfg, device=device or cfg.device, **overrides)
     cfg = replace(cfg, weights=_from_repo(cfg.weights))
     model = DMCount(cfg)
-    m = DensityModule(model, DensityLayerConfig.from_yaml(CONFIGS / "density_layer.yaml"))
+    layer_cfg = DensityLayerConfig.from_yaml(CONFIGS / "density_layer.yaml")
+    wide = None
+    if layer_cfg.wide_weights:
+        wide_path = _from_repo(layer_cfg.wide_weights)
+        if Path(wide_path).is_file():
+            wide = DMCount(replace(cfg, weights=wide_path))
+        else:  # the product still runs, with the DroneCrowd model alone; say so in the log
+            logger.warning("density: %s missing, running without the QNRF model", wide_path)
+    m = DensityModule(model, layer_cfg, wide)
     precision = "fp16" if model.half else "fp32"
-    return _about(m, f"dmcount {precision}", m.cfg.every, model.device, cfg.weights)
+    name = f"dmcount {precision}" + (f" + qnrf x{layer_cfg.wide_scale}" if wide else "")
+    m = _about(m, name, m.cfg.every, model.device, cfg.weights)
+    if wide is not None:
+        with open(wide.config.weights, "rb") as f:
+            md5 = hashlib.file_digest(f, "md5").hexdigest()
+        m.produced_by.update(wide_weights=Path(wide.config.weights).name, wide_weights_md5=md5[:12],
+                             wide_scale=layer_cfg.wide_scale)
+    return m
 
 
 def _infrastructure(device: str | None, **overrides) -> Module:
