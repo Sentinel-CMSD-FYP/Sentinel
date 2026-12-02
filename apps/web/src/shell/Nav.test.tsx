@@ -1,34 +1,42 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import Nav from './Nav'
 import { navEntriesForRole } from '@/auth/permissions'
 import { ROLE } from '@/domain/constants'
 
-describe('Nav on a phone', () => {
-  it('opens every screen that does not fit the bar from More', () => {
+describe('Nav as a drawer on a phone', () => {
+  it('lists every screen the role may reach', () => {
     render(
       <MemoryRouter>
-        <Nav role={ROLE.ADMINISTRATOR} />
+        <Nav role={ROLE.ADMINISTRATOR} open />
       </MemoryRouter>,
     )
-    const entries = navEntriesForRole(ROLE.ADMINISTRATOR)
-    const hidden = entries.filter((e) =>
-      screen.getByRole('link', { name: e.label }).className.includes('max-md:hidden'),
-    )
-    expect(hidden).toHaveLength(entries.length - 4)
-    fireEvent.click(screen.getByRole('button', { name: 'More' }))
-    for (const e of hidden) expect(screen.getAllByRole('link', { name: e.label })).toHaveLength(2)
-    fireEvent.click(screen.getAllByRole('link', { name: 'Audit log' })[1])
-    expect(screen.getAllByRole('link', { name: 'Audit log' })).toHaveLength(1)
+    for (const e of navEntriesForRole(ROLE.ADMINISTRATOR)) {
+      expect(screen.getByRole('link', { name: e.label })).toBeInTheDocument()
+    }
+    expect(screen.getByRole('link', { name: 'Alerts' })).toBeInTheDocument()
   })
 
-  it('needs no More slot for a role with few screens', () => {
+  it('closes on a tap outside it and on picking a screen', () => {
+    const onClose = vi.fn()
+    render(
+      <MemoryRouter>
+        <Nav role={ROLE.ADMINISTRATOR} open onClose={onClose} />
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Close the menu' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('link', { name: 'Audit log' }))
+    expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  it('has no tap catcher while closed', () => {
     render(
       <MemoryRouter>
         <Nav role={ROLE.IT} />
       </MemoryRouter>,
     )
-    expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Close the menu' })).not.toBeInTheDocument()
   })
 })

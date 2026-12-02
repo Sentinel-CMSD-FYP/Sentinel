@@ -12,10 +12,8 @@ import { canInstall, installApp } from './installPrompt'
 import { useAlertSignals } from './useAlertSignals'
 
 /**
- * design.md 3.1. `flex-col-reverse` on mobile puts the nav (declared
- * first) visually last, as the bottom bar; `md:flex-row` at the single
- * 768px breakpoint turns it back into the left rail, first in visual
- * order, with no separate mobile/desktop component tree to keep in sync.
+ * design.md 3.1. The nav is the left rail on desktop and a drawer opened from the top bar on a
+ * phone (single 768px breakpoint), from one component.
  *
  * Wraps every authenticated route. Reads the role itself from the one
  * session object rather than taking it as a prop, so no route has to
@@ -30,6 +28,7 @@ export default function AppShell() {
 
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [installOpen, setInstallOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const viewAlert = useCallback((alertId: string) => void navigate(`/live/alerts/${alertId}`), [navigate])
   const { muted, setMuted } = useAlertSignals(alerts, viewAlert)
 
@@ -38,10 +37,12 @@ export default function AppShell() {
   }
 
   return (
-    <div className="flex h-dvh flex-col-reverse bg-surface text-ink md:flex-row">
-      <Nav role={role} />
+    <div className="flex h-dvh flex-row bg-surface text-ink">
+      <Nav role={role} open={menuOpen} onClose={() => setMenuOpen(false)} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <TopBar
+          menuOpen={menuOpen}
+          onToggleMenu={() => setMenuOpen((v) => !v)}
           onOpenNotifications={() => setNotificationsOpen(true)}
           onOpenInstall={() => setInstallOpen(true)}
         />

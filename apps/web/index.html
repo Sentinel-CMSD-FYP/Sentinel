@@ -5,6 +5,15 @@
     <link rel="icon" type="image/svg+xml" href="/sentinel.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0b1220" />
+    <script>
+      try {
+        var u = localStorage.getItem('sentinel-theme-last-user')
+        var t = u ? localStorage.getItem('sentinel-theme:' + u) : null
+        document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light')
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light')
+      }
+    </script>
     <title>Sentinel - Crowd Control and Stampede Early Signs Detection</title>
   </head>
   <body>

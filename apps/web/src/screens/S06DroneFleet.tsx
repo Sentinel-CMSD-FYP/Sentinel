@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { StateChip } from '@/components'
-import { CellZoneDiagram } from '@/components/diagrams'
 import { DRONE_STATE } from '@/domain/constants'
-import type { CellObservation, Drone, DroneUpdate } from '@/domain/types'
-import { getSentinelClient, useCellsById, useConfigStore, useCurrentRole, useDrones } from '@/store'
+import type { CellObservation, DroneUpdate } from '@/domain/types'
+import { useFleetIdentity } from '@/hooks/useFleetIdentity'
+import { useCellsById, useConfigStore, useCurrentRole, useDrones } from '@/store'
 import { CAPABILITY, hasCapability } from '@/auth/permissions'
 import FootprintMap from './fleet/FootprintMap'
 import FootagePreset from './fleet/FootagePreset'
@@ -118,31 +118,12 @@ export default function S06DroneFleet() {
   const drones = useDrones()
   const cellsById = useCellsById()
   const zones = useConfigStore((s) => s.zones)
-  const site = useConfigStore((s) => s.site)
   const [tab, setTab] = useState<Tab>('fleet')
   const [assigning, setAssigning] = useState<string | null>(null)
-  const [fleet, setFleet] = useState<Drone[]>([])
 
-  const siteId = site?.id ?? ''
-
-  useEffect(() => {
-    if (!siteId) return
-    let cancelled = false
-    getSentinelClient()
-      .getDrones(siteId)
-      .then((list) => {
-        if (!cancelled) setFleet(list)
-      })
-      .catch(() => {
-        if (!cancelled) setFleet([])
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [siteId])
+  const identityById = useFleetIdentity()
 
   const overlap = useMemo(() => overlappingCells(drones), [drones])
-  const identityById = useMemo(() => new Map(fleet.map((d) => [d.droneId, d])), [fleet])
 
   if (!role) return null
   const canAssign = hasCapability(role, CAPABILITY.ASSIGN_DRONE)
@@ -151,13 +132,6 @@ export default function S06DroneFleet() {
     <div className="flex h-full min-h-0 flex-col overflow-y-auto">
       <header className="border-b border-border p-5">
         <h1 className="text-xl font-semibold">Drone fleet</h1>
-        <p className="mt-1 text-sm">
-          <span className="font-mono tabular-nums">{drones.length}</span> drones over{' '}
-          <span className="font-mono tabular-nums">{zones.length}</span> zones - the counts differ on purpose.
-        </p>
-        {/* FR9.8, shown rather than spelled out: readings belong to cells,
-            zones group cells, and a drone crosses between them. */}
-        <CellZoneDiagram className="mt-2 max-w-sm" />
         {canAssign && drones.length > 0 ? <FootagePreset droneIds={drones.map((d) => d.droneId)} /> : null}
 
         <div role="tablist" aria-label="Fleet views" className="mt-3 flex gap-1 border-b border-border">
@@ -203,9 +177,6 @@ export default function S06DroneFleet() {
         </ul>
       ) : (
         <div className="p-4">
-          <p className="mb-3 rounded border border-border bg-surface-sunken p-2 text-xs">
-            Views are placed by coordinates on the shared grid. Images are never stitched.
-          </p>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {drones.map((drone) => {
               const stats = footprintStats(drone, cellsById)
@@ -221,7 +192,7 @@ export default function S06DroneFleet() {
                       <StateChip kind="droneLink" value={drone.link} />
                     </span>
                   </figcaption>
-                  <FootprintMap footprintCells={drone.footprintCells} cellsById={cellsById} className="h-48 w-full" />
+                  <FootprintMap footprintCells={drone.footprintCells} cellsById={cellsById} className="h-48 w-full" clipId={identityById.get(drone.droneId)?.sourceClipId ?? null} />
                   <p className="px-2 py-1.5 text-xs text-ink-muted">
                     {stats.footprintCellCount} cells, {stats.observedCellCount} observed
                     {stats.longestDwellMs !== null ? `, dwell ${formatDuration(stats.longestDwellMs)}` : ''}

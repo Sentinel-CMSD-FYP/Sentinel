@@ -1,69 +1,40 @@
-import { useEffect, useState } from 'react'
-import { Bell, Download, Moon, Sun, LogOut, User as UserIcon } from 'lucide-react'
-import { getSentinelClient, useConfigStore, useConnectionState, useSessionStore } from '@/store'
-import { LATENCY_BUDGET_MS } from '@/domain/parameters'
+import { useState } from 'react'
+import { Bell, Download, Menu, Moon, Sun, LogOut, User as UserIcon } from 'lucide-react'
+import { useSessionStore } from '@/store'
 import { useClock } from '@/hooks/useClock'
-import { HEALTH_POLL_MS, useTicker } from '@/hooks/useTicker'
 import { useTheme } from '@/hooks/useTheme'
-import ConnectionChip from '@/components/ConnectionChip'
 
-/**
- * Top bar, present on every screen, design.md 3.1: site selector,
- * connection chip, latency, site clock, user menu. Latency has no honest
- * value to show until a live client is wired up, so it reads "-" rather
- * than a fabricated number (CLAUDE.md "honesty over completeness").
- */
+/** Top bar, present on every screen: the menu button on a phone, the name, the site clock, the theme and the user menu. */
 export interface TopBarProps {
   onOpenNotifications?: () => void
   onOpenInstall?: () => void
+  menuOpen?: boolean
+  onToggleMenu?: () => void
 }
 
-export default function TopBar({ onOpenNotifications, onOpenInstall }: TopBarProps) {
-  const siteName = useConfigStore((s) => s.site?.name)
-  const connectionState = useConnectionState()
+export default function TopBar({ onOpenNotifications, onOpenInstall, menuOpen = false, onToggleMenu }: TopBarProps) {
   const clock = useClock()
   const { theme, toggleTheme } = useTheme()
   const user = useSessionStore((s) => s.user)
   const logout = useSessionStore((s) => s.logout)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [latencyMs, setLatencyMs] = useState<number | null>(null)
-  const healthTick = useTicker(HEALTH_POLL_MS)
-
-  // The measured figure, refreshed at the rate health is actually pushed
-  // rather than on the site clock. CLAUDE.md requires the coordinator to be
-  // able to see whether what they are looking at is current without asking,
-  // so this is never a placeholder.
-  useEffect(() => {
-    let cancelled = false
-    getSentinelClient()
-      .getHealth()
-      .then((health) => {
-        if (!cancelled) setLatencyMs(health.latency.measuredMs)
-      })
-      .catch(() => {
-        if (!cancelled) setLatencyMs(null)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [healthTick])
+  const [userMenuOpen, setUserMenuOpen] = useState(false)
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface-raised px-3 md:px-4">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="truncate text-base font-semibold">{siteName ?? 'No site selected'}</span>
+        <button
+          type="button"
+          onClick={onToggleMenu}
+          aria-label="Menu"
+          aria-expanded={menuOpen}
+          className="rounded border border-border p-1.5 hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent md:hidden"
+        >
+          <Menu className="size-4" aria-hidden="true" />
+        </button>
+        <span className="truncate text-base font-semibold">Sentinel</span>
       </div>
 
       <div className="flex shrink-0 items-center gap-2 md:gap-4">
-        <ConnectionChip state={connectionState} />
-        <span
-          className={`text-xs whitespace-nowrap tabular-nums ${
-            latencyMs !== null && latencyMs > LATENCY_BUDGET_MS ? 'text-risk-elevated' : 'text-ink-muted'
-          }`}
-          title={`End-to-end latency, against a ${LATENCY_BUDGET_MS} ms budget`}
-        >
-          {latencyMs === null ? 'latency unknown' : `${(latencyMs / 1000).toFixed(1)} s`}
-        </span>
         <span className="hidden text-xs text-ink-muted md:inline" suppressHydrationWarning>
           {clock.toLocaleTimeString()}
         </span>
@@ -85,16 +56,16 @@ export default function TopBar({ onOpenNotifications, onOpenInstall }: TopBarPro
         <div className="relative">
           <button
             type="button"
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={() => setUserMenuOpen((open) => !open)}
             aria-haspopup="menu"
-            aria-expanded={menuOpen}
+            aria-expanded={userMenuOpen}
             className="flex items-center gap-2 rounded border border-border px-2 py-1 text-xs"
           >
             <UserIcon className="size-4" aria-hidden="true" />
             <span className="sr-only md:not-sr-only">{user?.username ?? 'Guest'}</span>
           </button>
 
-          {menuOpen && (
+          {userMenuOpen && (
             <div
               role="menu"
               className="absolute right-0 z-10 mt-1 w-44 rounded border border-border bg-surface-raised p-1 shadow-lg"
@@ -103,7 +74,7 @@ export default function TopBar({ onOpenNotifications, onOpenInstall }: TopBarPro
                 type="button"
                 role="menuitem"
                 onClick={() => {
-                  setMenuOpen(false)
+                  setUserMenuOpen(false)
                   onOpenNotifications?.()
                 }}
                 className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-surface"
@@ -115,7 +86,7 @@ export default function TopBar({ onOpenNotifications, onOpenInstall }: TopBarPro
                 type="button"
                 role="menuitem"
                 onClick={() => {
-                  setMenuOpen(false)
+                  setUserMenuOpen(false)
                   onOpenInstall?.()
                 }}
                 className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-surface"
@@ -127,7 +98,7 @@ export default function TopBar({ onOpenNotifications, onOpenInstall }: TopBarPro
                 type="button"
                 role="menuitem"
                 onClick={() => {
-                  setMenuOpen(false)
+                  setUserMenuOpen(false)
                   logout()
                 }}
                 className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-surface"

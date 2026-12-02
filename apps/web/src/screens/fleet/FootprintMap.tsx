@@ -1,4 +1,5 @@
 import { CellLayer, SiteMap, type CellGridEntry } from '@/components'
+import FootageUnderlay from '@/components/FootageUnderlay'
 import { CELL_SIZE_M, SITE_EXTENT_M, parseCellId } from '@/domain/parameters'
 import type { CellObservation } from '@/domain/types'
 import { useConfigStore } from '@/store'
@@ -12,6 +13,8 @@ export interface FootprintMapProps {
   padCells?: number
   className?: string
   onCellClick?: (cellId: string) => void
+  /** The clip this drone replays: drawn under the cells so the overlay sits on the real footage. */
+  clipId?: string | null
 }
 
 /**
@@ -31,6 +34,7 @@ export default function FootprintMap({
   padCells = 2,
   className,
   onCellClick,
+  clipId = null,
 }: FootprintMapProps) {
   const site = useConfigStore((s) => s.site)
 
@@ -56,7 +60,8 @@ export default function FootprintMap({
       focusBounds={footprintBounds(footprintCells, padCells)}
       className={className}
     >
-      <CellLayer cells={cells} cellSizeM={CELL_SIZE_M} onCellClick={onCellClick} />
+      <FootageUnderlay clipId={clipId} bounds={footprintBounds(footprintCells, 0)} />
+      <CellLayer cells={cells} cellSizeM={CELL_SIZE_M} onCellClick={onCellClick} opacity={clipId ? 0.55 : 1} />
     </SiteMap>
   )
 }

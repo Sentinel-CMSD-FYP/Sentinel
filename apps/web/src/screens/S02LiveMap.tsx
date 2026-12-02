@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, ChevronUp, Layers } from 'lucide-react'
-import { CellLayer, ConnectionBanner, InfoPopover, MapLegend, SiteMap, ZoneOverlay, type CellGridEntry } from '@/components'
+import { Link } from 'react-router-dom'
+import { ConnectionBanner, MapLegend, StateChip } from '@/components'
 import { CONNECTION_STATE } from '@/domain/constants'
-import { cellRangeBounds } from '@/components/siteGrid'
-import { CELL_SIZE_M, SITE_EXTENT_M, parseCellId } from '@/domain/parameters'
+import { useFleetIdentity } from '@/hooks/useFleetIdentity'
 import {
   getSentinelClient,
   useAlerts,
@@ -16,9 +15,8 @@ import {
   useZones,
 } from '@/store'
 import AlertRail from './live/AlertRail'
-import FitBounds from './live/FitBounds'
 import LiveEmptyState from './live/LiveEmptyState'
-import DroneMarkers from './live/DroneMarkers'
+import FootprintMap from './fleet/FootprintMap'
 import ZoneStrip from './live/ZoneStrip'
 import { summariseZones } from './live/zoneSummary'
 import CellInspector from '@/dialogs/CellInspector'
@@ -44,38 +42,19 @@ export default function S02LiveMap() {
   const alerts = useAlerts()
   const suggestions = useSuggestions()
   const connectionState = useConnectionState()
-  const site = useConfigStore((s) => s.site)
+  const identityById = useFleetIdentity()
   const configuredZones = useConfigStore((s) => s.zones)
 
   const [inspectedCellId, setInspectedCellId] = useState<string | null>(null)
   // Open by default on mobile: a coordinator on the ground must not have to
   // open something to find out an alert is live. Desktop shows the rail
   // regardless, so this state only affects the mobile bottom sheet.
-  const [sheetOpen, setSheetOpen] = useState(true)
   // FR7.7: confirming is a deliberate human step, so acting on an option
   // opens D02 rather than calling the client from the rail card.
   const [confirming, setConfirming] = useState<string | null>(null)
   const [dismissing, setDismissing] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
-  // The overlay is what Sentinel adds on top of the venue plan. Being able
-  // to switch it off is how a viewer sees the ground the system is
-  // reasoning about, and how a demo shows plan and reading side by side.
-  const [showOverlay, setShowOverlay] = useState(true)
-  const [showDrones, setShowDrones] = useState(true)
-  const [showZones, setShowZones] = useState(true)
-  const [controlsOpen, setControlsOpen] = useState(false)
-
   const offline = connectionState === CONNECTION_STATE.DISCONNECTED
-
-  const cells: CellGridEntry[] = useMemo(() => {
-    const entries: CellGridEntry[] = []
-    for (const [cellId, observation] of Object.entries(cellsById)) {
-      const parsed = parseCellId(cellId)
-      if (!parsed) continue
-      entries.push({ cellId, col: parsed.col, row: parsed.row, observation })
-    }
-    return entries
-  }, [cellsById])
 
   const zoneUpdatesById = useMemo(
     () => Object.fromEntries(zoneUpdates.map((z) => [z.zoneId, z])),
@@ -92,26 +71,6 @@ export default function S02LiveMap() {
     [configuredZones],
   )
 
-  // Frame the map on the ground the running footage covers, so it fills the view.
-  const focus = useMemo(() => {
-    let colMin = Infinity, rowMin = Infinity, colMax = -Infinity, rowMax = -Infinity
-    for (const zone of configuredZones) {
-      for (const id of zone.cellIds) {
-        const p = parseCellId(id)
-        if (!p) continue
-        colMin = Math.min(colMin, p.col)
-        rowMin = Math.min(rowMin, p.row)
-        colMax = Math.max(colMax, p.col)
-        rowMax = Math.max(rowMax, p.row)
-      }
-    }
-    if (colMin === Infinity) return null
-    const pad = 2
-    return {
-      bounds: cellRangeBounds(Math.max(0, colMin - pad), Math.max(0, rowMin - pad), colMax + pad, rowMax + pad, CELL_SIZE_M),
-    }
-  }, [configuredZones])
-
   if (!role) return null
 
   const canOpenZoneDetail = hasCapability(role, CAPABILITY.VIEW_HISTORY_AND_REPLAY)
@@ -119,6 +78,7 @@ export default function S02LiveMap() {
   const canAssign = hasCapability(role, CAPABILITY.ASSIGN_DRONE)
   // Nothing exists on the map until a video runs: a drone with a footprint is one that has footage.
   const running = drones.some((d) => d.footprintCells.length > 0)
+  const runningDrones = [...drones].filter((d) => d.footprintCells.length > 0).sort((a, b) => a.droneId.localeCompare(b.droneId))
   const idleDroneId = [...drones].sort((a, b) => a.droneId.localeCompare(b.droneId)).find((d) => d.footprintCells.length === 0)?.droneId ?? null
 
   const rail = (
@@ -140,87 +100,40 @@ export default function S02LiveMap() {
     <div className="flex h-full min-h-0 flex-col">
       <ConnectionBanner state={connectionState} />
 
-      {/* Mobile: the zone strip sits at the top, where a coordinator
-          glances first. Desktop moves it below the map (see the second
-          instance), so the map keeps the largest area. */}
-      <div className="shrink-0 border-b border-border md:hidden">
-        <ZoneStrip zones={zoneSummaries} linkToDetail={canOpenZoneDetail} />
-      </div>
-
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           {/* A floor on the map height for mobile: with the zone strip above
               and the alert sheet open below, an unbounded flex child would
               shrink to a sliver on a short phone. Below the floor the page
               scrolls instead. */}
-          <div className="relative min-h-[30vh] flex-1 md:min-h-0">
-            <SiteMap
-              groundExtentM={site?.groundExtentM ?? SITE_EXTENT_M}
-            >
-              <FitBounds bounds={focus?.bounds ?? null} />
-              {showOverlay ? (
-                <CellLayer cells={cells} cellSizeM={CELL_SIZE_M} onCellClick={setInspectedCellId} />
-              ) : null}
-              {showDrones ? <DroneMarkers drones={drones} /> : null}
-              {showZones ? (
-                <ZoneOverlay zones={configuredZones} updatesById={zoneUpdatesById} cellSizeM={CELL_SIZE_M} />
-              ) : null}
-            </SiteMap>
-
-            {!running ? <LiveEmptyState canAssign={canAssign} droneId={idleDroneId} /> : null}
-
-            <div className="absolute top-2 right-2 z-[400]">
-              <button
-                type="button"
-                onClick={() => setControlsOpen((v) => !v)}
-                aria-expanded={controlsOpen}
-                aria-label="Map layers"
-                className="flex items-center gap-2 rounded border border-border bg-surface-raised/95 px-2 py-1.5 text-xs hover:bg-surface-sunken focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                <Layers className="size-4" aria-hidden="true" />
-                Layers
-              </button>
-              {controlsOpen ? (
-                <div className="mt-1 w-60 max-w-[calc(100vw-1rem)] rounded border border-border bg-surface-raised/95 p-2 text-xs">
-                  <div className="mb-1 flex items-center justify-between">
-                    <span className="font-semibold text-ink-muted uppercase">Layers</span>
-                    <InfoPopover label="What the layer toggles do">
-                      Turning the overlay off shows the bare ground grid. It does not pause the feed: values keep
-                      updating underneath and reappear unchanged when it is switched back on. Zone boundaries are the
-                      named parts the environment is divided into.
-                    </InfoPopover>
-                  </div>
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={showOverlay}
-                      onChange={(event) => setShowOverlay(event.target.checked)}
-                      className="size-3.5"
-                    />
-                    Density and flow overlay
-                  </label>
-                  <label className="mt-1.5 flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={showDrones}
-                      onChange={(event) => setShowDrones(event.target.checked)}
-                      className="size-3.5"
-                    />
-                    Drone footprints
-                  </label>
-                  <label className="mt-1.5 flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={showZones}
-                      onChange={(event) => setShowZones(event.target.checked)}
-                      className="size-3.5"
-                    />
-                    Zone boundaries
-                  </label>
-                </div>
-              ) : null}
-            </div>
-            {showOverlay ? <MapLegend /> : null}
+          <div className="relative min-h-0 flex-1 overflow-y-auto p-3">
+            {!running ? <LiveEmptyState canAssign={canAssign} droneId={idleDroneId} /> : (
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {runningDrones.map((drone) => {
+                  const identity = identityById.get(drone.droneId)
+                  const zoneName = identity?.assignedZoneId ? (zoneNamesById[identity.assignedZoneId] ?? identity.assignedZoneId) : null
+                  return (
+                    <figure key={drone.droneId} className="rounded border border-border">
+                      <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-2 py-1.5">
+                        <span className="text-sm font-medium">
+                          {zoneName ? `${zoneName}, ` : ''}
+                          <Link to={`/fleet/${drone.droneId}`} className="underline">{drone.droneId}</Link>
+                        </span>
+                        <StateChip kind="droneState" value={drone.state} />
+                      </figcaption>
+                      <FootprintMap
+                        footprintCells={drone.footprintCells}
+                        cellsById={cellsById}
+                        className="h-56 w-full md:h-64"
+                        clipId={identity?.sourceClipId ?? null}
+                        onCellClick={setInspectedCellId}
+                      />
+                    </figure>
+                  )
+                })}
+              </div>
+            )}
+            {running ? <MapLegend /> : null}
           </div>
 
           <div className="hidden shrink-0 border-t border-border md:block">
@@ -236,23 +149,6 @@ export default function S02LiveMap() {
           </h2>
           {rail}
         </aside>
-      </div>
-
-      {/* Mobile: the same rail as a bottom sheet with a count badge. */}
-      <div className="shrink-0 border-t border-border md:hidden">
-        <button
-          type="button"
-          onClick={() => setSheetOpen((v) => !v)}
-          aria-expanded={sheetOpen}
-          className="flex w-full items-center justify-between px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <span className="font-medium">Alerts</span>
-          <span className="flex items-center gap-2">
-            <span className="rounded-full border border-border px-2 py-0.5 text-xs tabular-nums">{openAlertCount}</span>
-            {sheetOpen ? <ChevronDown className="size-4" aria-hidden="true" /> : <ChevronUp className="size-4" aria-hidden="true" />}
-          </span>
-        </button>
-        {sheetOpen ? <div className="max-h-[45vh] overflow-y-auto border-t border-border">{rail}</div> : null}
       </div>
 
       {toast ? (

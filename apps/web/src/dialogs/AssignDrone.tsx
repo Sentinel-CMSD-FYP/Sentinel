@@ -10,14 +10,14 @@ export interface AssignDroneProps {
 }
 
 /**
- * design.md D07: send a drone to a zone (FR9.8).
+ * design.md D07: assign a drone to a zone (FR9.8).
  *
  * The target is chosen from the zones actually configured for this
  * environment, because zones are its named subdivisions and there is
- * nothing else meaningful to send a drone to. A free-text target would let
+ * nothing else meaningful to assign a drone to. A free-text target would let
  * an operator name somewhere that does not exist.
  *
- * Sending a drone to a zone does not bind it to that zone. It keeps
+ * Assigning a drone to a zone does not bind it to that zone. It keeps
  * writing to whatever cells it actually sees, and its zone membership
  * stays computed from its footprint, which is what lets the fleet move
  * without any measurement moving with it. The dialog says so, because the
@@ -66,8 +66,8 @@ export default function AssignDrone({ droneId, onClose, onAssigned }: AssignDron
     <Dialog
       open
       title={`Assign ${droneId}`}
-      description="Send this drone to one of the zones this environment is divided into."
-      confirmLabel={saving ? 'Sending...' : 'Send drone'}
+      description="Assign this drone to one of the zones this environment is divided into."
+      confirmLabel={saving ? 'Assigning...' : 'Assign'}
       confirmDisabled={!valid || saving}
       onConfirm={() => void submit()}
       onCancel={onClose}
@@ -104,7 +104,7 @@ export default function AssignDrone({ droneId, onClose, onAssigned }: AssignDron
 
       <div className="rounded border border-border bg-surface-sunken p-2 text-xs">
         <p>
-          Sending a drone to a zone does not bind it to that zone. It writes to whichever cells it actually sees, and
+          Assigning a drone to a zone does not bind it to that zone. It writes to whichever cells it actually sees, and
           its zone membership is computed from its footprint moment to moment.
         </p>
         <p className="mt-2">

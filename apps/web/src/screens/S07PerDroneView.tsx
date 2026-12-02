@@ -180,7 +180,7 @@ export default function S07PerDroneView() {
         <section>
           <h2 className="mb-2 text-lg font-semibold">Footprint</h2>
           <div className="h-72 overflow-hidden rounded border border-border">
-            <FootprintMap footprintCells={drone.footprintCells} cellsById={cellsById} className="size-full" />
+            <FootprintMap footprintCells={drone.footprintCells} cellsById={cellsById} className="size-full" clipId={identity?.sourceClipId ?? null} />
           </div>
           <p className="mt-2 text-xs text-ink-muted">
             The live path carries per cell summaries only. The footage above is the stored clip the drone replays,

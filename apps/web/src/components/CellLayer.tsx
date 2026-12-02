@@ -11,6 +11,8 @@ export interface CellLayerProps {
   cells: CellGridEntry[]
   cellSizeM: number
   onCellClick?: (cellId: string) => void
+  /** Canvas opacity, below 1 when footage is drawn underneath. */
+  opacity?: number
 }
 
 /**
@@ -19,7 +21,7 @@ export interface CellLayerProps {
  * child of `SiteMap` (C01) so `useMap` resolves to the same Leaflet
  * instance the plan image is drawn on.
  */
-export default function CellLayer({ cells, cellSizeM, onCellClick }: CellLayerProps) {
+export default function CellLayer({ cells, cellSizeM, onCellClick, opacity = 1 }: CellLayerProps) {
   const map = useMap()
   const layerRef = useRef<CellCanvasLayer | null>(null)
 
@@ -40,6 +42,10 @@ export default function CellLayer({ cells, cellSizeM, onCellClick }: CellLayerPr
   useEffect(() => {
     layerRef.current?.setCellSizeM(cellSizeM)
   }, [cellSizeM])
+
+  useEffect(() => {
+    layerRef.current?.setOpacity(opacity)
+  }, [opacity])
 
   useEffect(() => {
     layerRef.current?.setOnCellClick(onCellClick)

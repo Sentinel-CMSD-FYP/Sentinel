@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { ROLE, type Role } from '@/domain/constants'
 import S02LiveMap from '@/screens/S02LiveMap'
+import S20Alerts from '@/screens/S20Alerts'
 import S03ZoneDetail from '@/screens/S03ZoneDetail'
 import S04AlertDetail from '@/screens/S04AlertDetail'
 import S05RiskTimeline from '@/screens/S05RiskTimeline'
@@ -35,6 +36,7 @@ export interface RouteDef {
  */
 export const ROUTE_DEFS: RouteDef[] = [
   { screenId: 'S02', path: '/live', roles: [COORDINATOR, ADMINISTRATOR, DRONE_OPERATOR], element: <S02LiveMap /> },
+  { screenId: 'S20', path: '/alerts', roles: [COORDINATOR, ADMINISTRATOR, DRONE_OPERATOR], element: <S20Alerts /> },
   { screenId: 'S03', path: '/live/zones/:zoneId', roles: [COORDINATOR, ADMINISTRATOR], element: <S03ZoneDetail /> },
   { screenId: 'S04', path: '/live/alerts/:alertId', roles: [COORDINATOR, ADMINISTRATOR], element: <S04AlertDetail /> },
   { screenId: 'S05', path: '/timeline', roles: [COORDINATOR, ADMINISTRATOR], element: <S05RiskTimeline /> },

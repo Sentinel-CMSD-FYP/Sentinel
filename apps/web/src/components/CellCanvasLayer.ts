@@ -14,6 +14,7 @@ export class CellCanvasLayer extends L.Layer {
   private canvas: HTMLCanvasElement | null = null
   private frames: CellFrame[] = []
   private cellSizeM: number
+  private opacity = 1
   private onCellClick?: (cellId: string) => void
 
   constructor(cellSizeM: number, onCellClick?: (cellId: string) => void) {
@@ -26,6 +27,7 @@ export class CellCanvasLayer extends L.Layer {
     this.canvas = L.DomUtil.create('canvas', 'sentinel-cell-layer') as HTMLCanvasElement
     this.canvas.style.position = 'absolute'
     this.canvas.style.pointerEvents = 'auto'
+    this.canvas.style.opacity = String(this.opacity)
     map.getPane('overlayPane')?.appendChild(this.canvas)
     this.canvas.addEventListener('click', this.handleClick)
     map.on('move zoom resize viewreset', this.reset, this)
@@ -39,6 +41,12 @@ export class CellCanvasLayer extends L.Layer {
     this.canvas?.remove()
     this.canvas = null
     return this
+  }
+
+  /** Below 1 lets whatever is underneath, such as the drone footage, show through the cells. */
+  setOpacity(opacity: number): void {
+    this.opacity = opacity
+    if (this.canvas) this.canvas.style.opacity = String(opacity)
   }
 
   setCellSizeM(cellSizeM: number): void {

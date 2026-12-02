@@ -74,6 +74,7 @@ export interface NavEntry {
 
 const NAV_ENTRIES: NavEntry[] = [
   { id: 'live', label: 'Live map', route: '/live', capability: CAPABILITY.VIEW_LIVE_MAP },
+  { id: 'alerts', label: 'Alerts', route: '/alerts', capability: CAPABILITY.VIEW_LIVE_MAP },
   { id: 'timeline', label: 'Timeline', route: '/timeline', capability: CAPABILITY.VIEW_HISTORY_AND_REPLAY },
   { id: 'fleet', label: 'Fleet', route: '/fleet', capability: CAPABILITY.VIEW_PER_DRONE_AND_TELEMETRY },
   { id: 'history', label: 'History', route: '/history', capability: CAPABILITY.VIEW_HISTORY_AND_REPLAY },

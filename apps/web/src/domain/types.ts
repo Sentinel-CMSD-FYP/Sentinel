@@ -440,7 +440,7 @@ export interface ProposalDecision {
  * subdivisions of the monitored environment and are the only subdivisions
  * an operator works in.
  *
- * Sending a drone to a zone does not bind it to that zone (FR9.8). It
+ * Assigning a drone to a zone does not bind it to that zone (FR9.8). It
  * keeps writing to whatever cells it actually sees, and its zone
  * membership stays computed from its footprint, which is what lets the
  * fleet move without any measurement moving with it.
