@@ -8,7 +8,7 @@
  *
  * Instead the composition root registers whatever controller the mock
  * layer provides, and `D14` reads it from here. That keeps the rule
- * `CLAUDE.md` sets - a screen never imports `src/mock` - while letting the
+ * `CLAUDE.md` sets, a screen never imports `src/mock`, while letting the
  * harness reach the simulator. When the mock layer is deleted, nothing
  * registers a controller, `getDemoHarness()` returns null, and `D14`
  * renders its controls disabled with the reason stated.

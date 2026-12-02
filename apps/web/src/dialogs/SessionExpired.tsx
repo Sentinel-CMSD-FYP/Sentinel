@@ -6,7 +6,7 @@ export interface SessionExpiredProps {
 }
 
 /**
- * design.md D12 - the session ended.
+ * design.md D12: the session ended.
  *
  * Not dismissable, and it has no cancel path, because everything behind it
  * is stale by definition. This is the honesty invariant applied to

@@ -14,7 +14,7 @@ export interface CreateEditUserProps {
 }
 
 /**
- * design.md D08 - create or edit an account (FR10.2, FR10.5).
+ * design.md D08: create or edit an account (FR10.2, FR10.5).
  *
  * Role is chosen from the four the system supports and nothing else, so an
  * administrator cannot invent a fifth role that no screen would know how

@@ -29,7 +29,7 @@ const METRES_PER_DEGREE_LAT = 110_574
 
 /** Metres per degree of longitude shrinks with latitude, so it is computed
  * at the site rather than assumed. At Mina the difference from the equator
- * is about seven percent, which over 300 metres is 20 metres of error - far
+ * is about seven percent, which over 300 metres is 20 metres of error, far
  * more than a 5 metre cell can absorb. */
 function metresPerDegreeLon(lat: number): number {
   return 111_320 * Math.cos((lat * Math.PI) / 180)

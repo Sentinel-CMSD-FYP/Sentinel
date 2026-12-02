@@ -1,4 +1,4 @@
-# Sentinel - Software Requirements Specification
+# Sentinel: Software Requirements Specification
 
 Version 1.0. Status: approved for Step-3 of `roadmap.md`.
 
@@ -476,7 +476,7 @@ This interface is complete rather than illustrative: every screen and dialog in 
 
 FR1 to FR10 are reproduced verbatim from the proposal Section 6 and are not restated, reworded or extended. Their children make explicit what each parent already implies, and each child carries an acceptance criterion so that Step-4's mapping check and Step-7's testing are mechanical.
 
-### FR1 - Estimate crowd density per frame, producing a density map (Tier 1)
+### FR1: Estimate crowd density per frame, producing a density map (Tier 1)
 
 Owner: Tier 1. Visible to: Coordinator, Administrator, Drone Operator.
 
@@ -497,7 +497,7 @@ Owner: Tier 1. Visible to: Coordinator, Administrator, Drone Operator.
 
 Tier 1 produces the sum FR1.1 defines; this requirement is where a reader actually sees it. Restricting the count to observed cells keeps it inside the honesty invariant of Section 2.3, because a count that silently spanned unobserved cells would be the interpolation FR6.4 forbids, expressed as a number instead of a colour.
 
-### FR2 - Compute movement direction and speed vectors per region (Tier 1)
+### FR2: Compute movement direction and speed vectors per region (Tier 1)
 
 Owner: Tier 1. Visible to: Coordinator, Administrator, Drone Operator.
 
@@ -513,7 +513,7 @@ Owner: Tier 1. Visible to: Coordinator, Administrator, Drone Operator.
 **FR2.4** The ground-frame flow field shall be available to Tier 2 for neighbourhood operations.
 *Acceptance:* convergence for a cell is computed from the ground-frame vectors of its eight neighbours.
 
-### FR3 - Display density and movement as a wind-map overlay within a defined latency (Tier 1)
+### FR3: Display density and movement as a wind-map overlay within a defined latency (Tier 1)
 
 Owner: Tier 1 and the dashboard. Visible to: Coordinator, Administrator, Drone Operator.
 
@@ -532,7 +532,7 @@ Owner: Tier 1 and the dashboard. Visible to: Coordinator, Administrator, Drone O
 **FR3.5** Where flow is `null`, no arrow shall be drawn. A zero-length or default-direction arrow is not permitted.
 *Acceptance:* cells covered by a transiting drone show shading and no arrow.
 
-### FR4 - Compute per-zone risk score on a sliding window (Tier 2)
+### FR4: Compute per-zone risk score on a sliding window (Tier 2)
 
 Owner: Tier 2. Visible to: Coordinator, Administrator.
 
@@ -560,7 +560,7 @@ The live map additionally carries a per-zone risk pie (design `C13`): one slice 
 
 This follows directly from Section 2.3. A zone reading as calm while three quarters of it is unseen would be the same failure as an interpolated cell, one level up.
 
-### FR5 - Flag elevated-risk zones at threshold; log the triggering features (Tier 2)
+### FR5: Flag elevated-risk zones at threshold; log the triggering features (Tier 2)
 
 Owner: Tier 2. Visible to: Coordinator, Administrator.
 
@@ -586,7 +586,7 @@ SMS, email and radio are excluded. Every gateway for them requires payment detai
 **FR5.6** Each alert shall carry a status of open, acknowledged or cleared, and shall record who acknowledged it and when.
 *Acceptance:* acknowledging an alert stores the actor and timestamp and writes an audit entry.
 
-### FR6 - Fuse all zones onto a shared coordinate map; mark uncovered areas as gaps (Tier 3a)
+### FR6: Fuse all zones onto a shared coordinate map; mark uncovered areas as gaps (Tier 3a)
 
 Owner: Tier 3a. Visible to: Coordinator, Administrator, Drone Operator.
 
@@ -605,7 +605,7 @@ Owner: Tier 3a. Visible to: Coordinator, Administrator, Drone Operator.
 **FR6.5** A site shall hold between two and four zones, and the interface shall not offer creation beyond that limit.
 *Acceptance:* with four zones configured, the add-zone control is disabled and states the validated limit; the API returns `ZONE_LIMIT_REACHED`.
 
-### FR7 - Generate ranked, explained suggestions via the decision-support agent on elevated risk (Tier 3b)
+### FR7: Generate ranked, explained suggestions via the decision-support agent on elevated risk (Tier 3b)
 
 Owner: Tier 3b. Visible to: Coordinator, Administrator.
 
@@ -635,7 +635,7 @@ The system inventing an option because it feels obliged to offer one is the fail
 **FR7.8** Confirmation and dismissal shall be written to the audit log.
 *Acceptance:* both actions produce an audit entry naming the actor, action, suggestion, alert and timestamp.
 
-### FR8 - Persistent, searchable event, alert and suggestion history
+### FR8: Persistent, searchable event, alert and suggestion history
 
 Owner: application layer, no model behind it. Visible to: Coordinator, Administrator.
 
@@ -660,7 +660,7 @@ Owner: application layer, no model behind it. Visible to: Coordinator, Administr
 **FR8.7** An alert viewed in history shall show the attribution recorded at the time it fired, never a recomputed one.
 *Acceptance:* the attribution rendered in history is byte-identical to the attribution stored with the alert.
 
-### FR9 - Admin configuration of zones, drone and camera assignment, and thresholds, with no code changes
+### FR9: Admin configuration of zones, drone and camera assignment, and thresholds, with no code changes
 
 Owner: application layer, no model behind it. Visible to: Administrator, plus drone assignment for the Drone Operator.
 
@@ -693,7 +693,7 @@ Manual annotation is the guaranteed path; the setup pass only pre-fills it. The 
 **FR9.9** Every configuration change shall be versioned and audit-logged with actor and timestamp.
 *Acceptance:* the audit log shows the previous and new value for each changed field.
 
-### FR10 - User authentication and role-based access control
+### FR10: User authentication and role-based access control
 
 Owner: application layer, no model behind it. Visible to: all roles, differently.
 
@@ -715,7 +715,7 @@ Owner: application layer, no model behind it. Visible to: all roles, differently
 **FR10.6** Authentication events and every privileged action shall be audit-logged, viewable by administrator and IT.
 *Acceptance:* login, logout, failed login, role change, threshold change, drone assignment, alert acknowledgement, and suggestion confirmation and dismissal all appear in the log.
 
-### FR11 - Reporting and analytics over recorded events
+### FR11: Reporting and analytics over recorded events
 
 Owner: application layer, no model behind it. Visible to: coordinator and administrator.
 
@@ -812,7 +812,7 @@ Sixty-four leaf requirements in total.
 
 ***
 
-## Appendix A - Normative glossary and constants
+## Appendix A: Normative glossary and constants
 
 The glossary is Section 2.2 and is normative. The identifiers below are the exact values the constants module must export. No domain enum literal may be hardcoded in a component.
 
@@ -840,7 +840,7 @@ CONNECTION_STATE    CONNECTING | LIVE | DEGRADED | DISCONNECTED
 
 ***
 
-## Appendix B - Proof-of-concept demo harness
+## Appendix B: Proof-of-concept demo harness
 
 This appendix is scaffolding for the proposal defence, not a product requirement. Nothing in it survives the arrival of a real backend, and no requirement in Section 4 depends on it.
 
@@ -858,7 +858,7 @@ Controls: play and pause, speed at 1x, 4x and 16x, jump to next alert, and scena
 
 ***
 
-## Appendix C - Decisions register
+## Appendix C: Decisions register
 
 Decisions taken during Step-2 that the proposal does not make. Recorded with their reasoning so that a question at the defence has an answer in the document rather than in someone's memory. The first five close the open questions logged in `docs/understanding.md` Section 14.
 

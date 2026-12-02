@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 
 /**
- * Shared Recharts styling - Step-9 visual pass. Every chart in the app
+ * Shared Recharts styling, Step-9 visual pass. Every chart in the app
  * reads from here so axis text, stroke weight and the tooltip look the
  * same and stay legible at the enlarged scale. Values are token
  * references, never literal colours (CLAUDE.md).

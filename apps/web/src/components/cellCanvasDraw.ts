@@ -8,7 +8,7 @@ export interface PixelRect {
   h: number
 }
 
-/** Canvas 2D contexts do not understand `var(--token)` - resolve it against
+/** Canvas 2D contexts do not understand `var(--token)`, resolve it against
  * the live computed style so a theme switch is picked up on the next draw. */
 export function resolveColorToken(token: string, element: Element): string {
   const match = /^var\((--[\w-]+)\)$/.exec(token.trim())
@@ -125,9 +125,9 @@ function drawArrow(ctx: CanvasRenderingContext2D, rect: PixelRect, arrow: NonNul
  * to see the ground the system is reasoning about.
  *
  * So a gap's fill is drawn faint while its dense crosshatch stays at full
- * strength. The cell is still unmistakably marked as unobserved - the
+ * strength. The cell is still unmistakably marked as unobserved, the
  * pattern carries that, and the pattern is what survives greyscale
- * anyway - but the ground reads through it. Every other state keeps its
+ * anyway, but the ground reads through it. Every other state keeps its
  * solid fill, because those cells carry a real measurement and the
  * measurement is the thing worth seeing.
  */

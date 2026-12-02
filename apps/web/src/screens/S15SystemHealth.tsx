@@ -34,7 +34,7 @@ function StatusDot({ status }: { status: string }) {
 }
 
 /**
- * design.md S15 - the operational picture, and the IT role's landing
+ * design.md S15: the operational picture, and the IT role's landing
  * screen.
  *
  * The Services tab surfaces the FR7.6 fallback rather than hiding it: when

@@ -13,7 +13,7 @@ export interface ScenarioDescriptor {
 }
 
 /**
- * srs.md Appendix B - the proof-of-concept demo harness. Scaffolding for
+ * srs.md Appendix B, the proof-of-concept demo harness. Scaffolding for
  * the defence only: nothing here is a product requirement, and no FR in
  * srs.md Section 4 depends on it.
  */
@@ -50,7 +50,7 @@ export type TickListener = (result: TickResult) => void
  * `speed` only changes how often real time maps to a simulated second;
  * the simulated sequence itself (scores, states, alerts) is a pure
  * function of the number of ticks elapsed, so it is identical regardless
- * of which speed the tick was played back at - CLAUDE.md "Live means
+ * of which speed the tick was played back at, CLAUDE.md "Live means
  * live" plus the determinism this module must not break.
  */
 export class PlaybackController {

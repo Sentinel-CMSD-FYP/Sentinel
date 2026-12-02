@@ -54,7 +54,7 @@ function NumberField({
 }
 
 /**
- * design.md D06 - per-zone risk and density thresholds (FR9.7).
+ * design.md D06: per-zone risk and density thresholds (FR9.7).
  *
  * Editable through the interface with no code change and no restart, which
  * is the requirement's whole point. Every save is versioned and written to

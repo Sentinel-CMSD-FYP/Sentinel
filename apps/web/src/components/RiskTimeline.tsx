@@ -20,8 +20,8 @@ const REFERENCE_LINE_TOKEN: Record<number, string> = {
 /**
  * design.md C03. Band boundaries draw as reference lines at 0.40, 0.70 and
  * 0.85 (srs.md 2.7). `connectNulls={false}` is set explicitly, even though
- * it is Recharts' default, so a gap in the series - no observation, not
- * enough dwell, or the risk engine unavailable - always renders as a break
+ * it is Recharts' default, so a gap in the series, no observation, not
+ * enough dwell, or the risk engine unavailable, always renders as a break
  * in the line rather than a straight segment drawn across missing data.
  */
 export default function RiskTimeline({ points, height = 220 }: RiskTimelineProps) {

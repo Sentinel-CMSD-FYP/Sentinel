@@ -17,8 +17,8 @@ export interface InfoPopoverProps {
  * explanation one interaction away: a small Info trigger, and a panel that
  * dismisses on Escape, on a click outside, and when focus leaves it.
  *
- * The load-bearing honesty statements - everything asserted in
- * `screens/honesty.test.tsx` - stay visible and never move in here.
+ * The load-bearing honesty statements, everything asserted in
+ * `screens/honesty.test.tsx`, stay visible and never move in here.
  */
 export default function InfoPopover({ label, children, className }: InfoPopoverProps) {
   const [open, setOpen] = useState(false)

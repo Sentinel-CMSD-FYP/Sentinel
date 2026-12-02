@@ -33,7 +33,7 @@ function Chip({ label, token }: { label: string; token: string }) {
 }
 
 /**
- * design.md C10 - the single renderer of every domain status string
+ * design.md C10: the single renderer of every domain status string
  * (observation state, risk band, drone state, drone link, alert status,
  * suggestion status, outcome verdict, connection state). `kind` selects
  * which enum the `value` belongs to; TypeScript narrows `value` to match,

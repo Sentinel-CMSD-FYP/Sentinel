@@ -26,7 +26,7 @@ export interface LiveState {
 }
 
 /**
- * The push-driven cell, zone, drone, alert and suggestion state - CLAUDE.md
+ * The push-driven cell, zone, drone, alert and suggestion state, CLAUDE.md
  * "Live means live". `create` is intentionally not exported: the only way
  * to change this state is `connectLiveStore`'s subscription below. Every
  * other consumer reads through the selector hooks at the bottom of this
@@ -173,11 +173,11 @@ export function setConnectionState(connectionState: ConnectionState): void {
 }
 
 /* ------------------------------------------------------------------ */
-/* Selector hooks - the only supported way to read this store.          */
+/* Selector hooks, the only supported way to read this store.          */
 /* ------------------------------------------------------------------ */
 
 /** A cell not yet known to the store has never been observed, which is
- * exactly what GAP means - so it is the honest default, never `undefined`. */
+ * exactly what GAP means, so it is the honest default, never `undefined`. */
 export function useCell(cellId: string): CellObservation {
   return useLiveStoreInternal((s) => s.cells[cellId] ?? GAP_CELL)
 }
@@ -187,8 +187,8 @@ export function useCell(cellId: string): CellObservation {
  *
  * An identity selector on purpose. `useSyncExternalStore` calls the
  * snapshot function on every render and only bails out when the result is
- * referentially equal to the last, so a selector that allocates - notably
- * `Object.entries`, which builds a fresh tuple per entry - reports a change
+ * referentially equal to the last, so a selector that allocates, notably
+ * `Object.entries`, which builds a fresh tuple per entry, reports a change
  * that never happened and loops until React throws. `s.cells` is replaced
  * only when the feed actually changes it, so returning it directly is both
  * correct and free.

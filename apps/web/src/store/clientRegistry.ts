@@ -2,7 +2,7 @@ import type { SentinelClient } from '@/client/SentinelClient'
 
 /**
  * One provider at the application root selects which SentinelClient
- * implementation is in use - srs.md 3.5. No component knows which it
+ * implementation is in use, srs.md 3.5. No component knows which it
  * received; only the store layer is allowed to hold a reference at all
  * (enforced by the ESLint rule restricting `@/client` imports to
  * `src/store`), and it reaches the client through this registry rather

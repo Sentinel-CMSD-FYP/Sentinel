@@ -13,9 +13,9 @@ import S19Analytics from './S19Analytics'
  *
  * CLAUDE.md puts it first: Sentinel's credibility rests on never showing a
  * number it cannot justify. Every check here is a specific way the
- * interface could lie - a zone with no score reading as calm, a report
+ * interface could lie, a zone with no score reading as calm, a report
  * turning absent data into zero, a rejected route offering a confirm
- * button - and each has a screen behind it that must refuse to.
+ * button, and each has a screen behind it that must refuse to.
  */
 describe('the interface never shows a number it cannot justify', () => {
   beforeEach(async () => {

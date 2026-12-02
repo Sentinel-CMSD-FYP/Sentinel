@@ -63,7 +63,7 @@ function Panel({ title, computedFrom, children }: { title: string; computedFrom:
 }
 
 /**
- * design.md S19, requirement FR11 - what happened over a selected range.
+ * design.md S19, requirement FR11: what happened over a selected range.
  *
  * The honesty invariant of Section 2.3 applies to reporting exactly as it
  * applies to the map. An acknowledgement rate of 0 percent means every

@@ -19,7 +19,7 @@ export interface ZoneRiskSlice {
 
 export interface ZoneRiskPieData {
   slices: ZoneRiskSlice[]
-  /** True when not one zone has a risk reading - the component drops every number. */
+  /** True when not one zone has a risk reading, the component drops every number. */
   allUnobserved: boolean
   /** Name of the zone carrying the site peak score, or null. */
   peakZoneName: string | null

@@ -31,7 +31,7 @@ const TYPE_LABEL: Record<HistoryEventType, string> = {
 type Load = { state: 'loading' } | { state: 'error' } | { state: 'ready'; events: HistoryEvent[]; total: number }
 
 /**
- * design.md S08 - the searchable event stream.
+ * design.md S08: the searchable event stream.
  *
  * FR8 has no model behind it, so this is one of the surfaces that can be
  * made to feel genuinely complete, and it is built to that depth: filters

@@ -6,7 +6,7 @@ import { buildCellFrames, type CellGridEntry } from './cellFrame'
 export type { CellGridEntry } from './cellFrame'
 
 export interface CellLayerProps {
-  /** One entry per cell currently known to the caller - never padded or
+  /** One entry per cell currently known to the caller, never padded or
    * forward-filled for cells the caller has not received an update for. */
   cells: CellGridEntry[]
   cellSizeM: number
@@ -14,7 +14,7 @@ export interface CellLayerProps {
 }
 
 /**
- * design.md C02 - the only place cell appearance is decided (via
+ * design.md C02: the only place cell appearance is decided (via
  * `getCellTreatment`, through `buildCellFrame`). Must be rendered as a
  * child of `SiteMap` (C01) so `useMap` resolves to the same Leaflet
  * instance the plan image is drawn on.

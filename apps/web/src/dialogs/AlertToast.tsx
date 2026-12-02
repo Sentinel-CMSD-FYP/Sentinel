@@ -94,7 +94,7 @@ function Toast({
 }
 
 /**
- * design.md D05 - transient alert notices, top right, one per alert.
+ * design.md D05: transient alert notices, top right, one per alert.
  *
  * Each carries the band, the cell, the score and the single highest
  * contributing feature, so the notice answers "why" on its own rather than

@@ -1,8 +1,8 @@
 import { RISK_BAND_RANGES } from '@/domain/parameters'
 
 /** One point in a risk history. `risk` is `null` whenever the cell or zone
- * had no risk value at that timestamp - not observed, not enough dwell, or
- * the risk engine unavailable - and must never be filled in. */
+ * had no risk value at that timestamp, not observed, not enough dwell, or
+ * the risk engine unavailable, and must never be filled in. */
 export interface RiskTimelinePoint {
   ts: string
   risk: number | null
@@ -29,7 +29,7 @@ export function toChartData(points: RiskTimelinePoint[]): RiskChartPoint[] {
   }))
 }
 
-/** Band reference lines, srs.md 2.7 - the exact three boundaries, read
+/** Band reference lines, srs.md 2.7, the exact three boundaries, read
  * from the same parameters module the risk bands themselves are defined
  * against, rather than restating the numbers here. */
 export const RISK_TIMELINE_REFERENCE_LINES = [

@@ -9,7 +9,7 @@ export interface SuggestionListProps {
   onConfirm: (suggestionId: string) => void
   onDismiss: (suggestionId: string) => void
   /** True while the connection is lost or the viewer lacks the capability
-   * to act - confirm and dismiss are disabled with no ambiguity about why
+   * to act, confirm and dismiss are disabled with no ambiguity about why
    * nothing happens when pressed (design.md Section 10). */
   disabled?: boolean
 }
@@ -104,7 +104,7 @@ function SuggestionCard({
  * rejected the list says so in words rather than leaving an empty rail
  * that reads as "nothing to report" (CLAUDE.md: every suggestion is
  * ranked, explained, safeguarded, and confirmed by a human). Confirming
- * here only calls back to the caller - it actuates nothing itself, and
+ * here only calls back to the caller, it actuates nothing itself, and
  * the explicit human confirmation step (D02) is the caller's dialog.
  */
 export default function SuggestionList({ suggestions, onConfirm, onDismiss, disabled = false }: SuggestionListProps) {

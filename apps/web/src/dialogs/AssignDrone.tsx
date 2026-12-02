@@ -10,7 +10,7 @@ export interface AssignDroneProps {
 }
 
 /**
- * design.md D07 - send a drone to a zone (FR9.8).
+ * design.md D07: send a drone to a zone (FR9.8).
  *
  * The target is chosen from the zones actually configured for this
  * environment, because zones are its named subdivisions and there is

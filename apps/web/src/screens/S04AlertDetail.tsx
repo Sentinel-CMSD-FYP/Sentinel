@@ -36,7 +36,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 /**
- * design.md S04 - one alert, and the answer to "why did this fire".
+ * design.md S04: one alert, and the answer to "why did this fire".
  *
  * The attribution here is the full set with raw values, and it is the one
  * recorded at the moment the alert fired. It is never recomputed on read

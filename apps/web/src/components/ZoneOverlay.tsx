@@ -26,7 +26,7 @@ const ZONE_COLOURS = [
  * Each boundary is traced from the zone's actual cells rather than from a
  * bounding box. Zones here are L-shaped, and their bounding boxes overlap
  * across ground belonging to neither, so boxes would show two zones
- * covering the same place - the exact confusion a zone boundary exists to
+ * covering the same place, the exact confusion a zone boundary exists to
  * settle.
  *
  * Outline only, never filled, for two reasons. The density ramp and the

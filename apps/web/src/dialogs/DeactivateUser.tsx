@@ -10,7 +10,7 @@ export interface DeactivateUserProps {
 }
 
 /**
- * design.md D09 - deactivate an account (FR10.5).
+ * design.md D09: deactivate an account (FR10.5).
  *
  * Deactivation, never deletion. The dialog says so, because the two are
  * easy to conflate and only one of them is safe: a deleted account takes

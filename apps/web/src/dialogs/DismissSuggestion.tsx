@@ -11,7 +11,7 @@ export interface DismissSuggestionProps {
 }
 
 /**
- * design.md D03 - dismiss an option, with an optional reason (FR7.8).
+ * design.md D03: dismiss an option, with an optional reason (FR7.8).
  *
  * The reason is optional on purpose: a coordinator under time pressure who
  * is forced to type before dismissing will either type nothing useful or

@@ -1,4 +1,4 @@
-# Sentinel - Screen and Flow Design
+# Sentinel: Screen and Flow Design
 
 Version 1.0. Implements `srs.md`. Governs Step-5 (wireframes) and Step-6 (build).
 
@@ -128,7 +128,7 @@ Landing route after login, by role: Coordinator and Administrator to `S02`, Dron
 
 ## 5. Screens in detail
 
-### S01 - Login
+### S01: Login
 
 A two-pane layout on desktop: a mosaic of openly-licensed photographs of very high crowd density (Hajj tawaf and the Masjid al-Haram, the Kumbh Mela, an aerial concert crowd, a festival) fills the left pane under a dark-blue wash, with a one-line description of the system, the `PipelineDiagram` and an on-screen image credit beneath it; the right pane carries the login card. On mobile the mosaic is dropped and a single banner image sits above the card. The images are bundled in `public/login/` and attributed in full in `CREDITS.md` at the repository root. Card contents: username, password, submit.
 
@@ -139,7 +139,7 @@ A two-pane layout on desktop: a mosaic of openly-licensed photographs of very hi
 
 **States:** idle, submitting, invalid credentials, account deactivated, server unreachable.
 
-### S02 - Live site map
+### S02: Live site map
 
 The product. Everything else supports it.
 
@@ -214,7 +214,7 @@ Mobile 390 x 844
 
 **States:** connecting (skeletons, no value rendered as zero), connected and live, degraded (see `C08`), disconnected, no site configured (routes an Administrator to `S11`).
 
-### S03 - Zone detail
+### S03: Zone detail
 
 One zone, opened from the zone strip.
 
@@ -225,7 +225,7 @@ One zone, opened from the zone strip.
 - The zone's open and recent alerts.
 - Its configured thresholds, read-only for a coordinator, with an edit link for an administrator that opens `D06`.
 
-### S04 - Alert detail
+### S04: Alert detail
 
 Opened from a rail card or from history.
 
@@ -237,7 +237,7 @@ Opened from a rail card or from history.
 - The alert's suggestions `C05`.
 - When viewed from history, a note stating that the attribution shown is the one recorded when the alert fired and is never recomputed (FR8.7).
 
-### S05 - Risk timeline
+### S05: Risk timeline
 
 All zones charted together over a selectable period, Recharts.
 
@@ -247,7 +247,7 @@ All zones charted together over a selectable period, Recharts.
 - Period selector: last 15 minutes, last hour, last 24 hours, custom. Selecting a period beyond one hour shows the resolution notice from FR8.5.
 - Selecting a point offers "replay from here", opening `S10`.
 
-### S06 - Drone fleet
+### S06: Drone fleet
 
 Two tabs.
 
@@ -259,7 +259,7 @@ The fleet screen states the count of drones and the count of zones side by side,
 
 Where two footprints overlap, the overlapping cells are marked, and tapping one shows both contributing drones, which is FR6.1 made visible.
 
-### S07 - Per-drone view
+### S07: Per-drone view
 
 One drone. Not a video player, and it says so.
 
@@ -272,7 +272,7 @@ One drone. Not a video player, and it says so.
 - Footprint cell table with density, flow and observation state.
 - A line stating that the live path carries per-cell summaries only and no imagery (FR1.4).
 
-### S08 - History
+### S08: History
 
 Searchable, filterable event stream. FR8 has no model behind it, so it is built to full depth.
 
@@ -284,7 +284,7 @@ Searchable, filterable event stream. FR8 has no model behind it, so it is built 
 
 **States:** loading, results, no results for these filters (with a clear-filters action), range exceeds retention.
 
-### S09 - Event detail
+### S09: Event detail
 
 One historical event, rendering by type.
 
@@ -295,7 +295,7 @@ One historical event, rendering by type.
 
 This screen is where outcome tracking closes the loop, and it is the strongest evidence in the product that Sentinel is auditable.
 
-### S10 - Replay
+### S10: Replay
 
 The map, driven from history rather than from the live stream.
 
@@ -305,7 +305,7 @@ The map, driven from history rather than from the live stream.
 - **A resolution chip states the sample rate of what is being replayed**, 1 Hz inside the last hour and 0.1 Hz beyond it, and the playhead steps in whole samples. Downsampled data is never smoothed to appear full rate (FR8.5).
 - A persistent "replay" marker distinguishes this screen from `S02` at a glance, so nobody mistakes recorded data for live.
 
-### S11 - Venue setup wizard
+### S11: Venue setup wizard
 
 Administrator, first run for a site. Eight steps then review. Each step is a component reused by `S12`, so nothing is written twice.
 
@@ -327,7 +327,7 @@ Step 6 disables the add-zone control at four zones and states the validated limi
 
 Navigation: steps are non-linear once visited, progress is saved per step, and leaving with unsaved changes raises `D10`.
 
-### S12 - Site configuration
+### S12: Site configuration
 
 Seven of the wizard's eight step components, reused as tabs for editing after setup: Plan, Grid, Attributes, Exits, Zones, Thresholds, Drones, plus a Demo tab visible only during the proof of concept. The Proposals step has no tab of its own, because the setup pass runs once per venue; its accept and reject controls appear inside the Attributes tab wherever unreviewed proposals remain (FR9.3).
 
@@ -335,7 +335,7 @@ Editing the grid warns that changing cell size regenerates the cell set and deta
 
 Every save writes the previous and new value to the audit log and shows a toast naming what changed (FR9.9).
 
-### S13 - Accounts
+### S13: Accounts
 
 Administrator only.
 
@@ -344,7 +344,7 @@ Administrator only.
 - Deactivate through `D09`. A deactivated user cannot authenticate, and their historical audit entries remain intact, which the dialog states (FR10.5).
 - A roles reference panel rendering the shared `C11` component, the same one `S17` renders in full, so the roles table has one source and cannot drift from the permission matrix the navigation is derived from (FR10.2).
 
-### S14 - Audit log
+### S14: Audit log
 
 Administrator and IT.
 
@@ -353,7 +353,7 @@ Administrator and IT.
 - Covers authentication events, failed logins, role changes, threshold changes, drone assignments, alert acknowledgements, and suggestion confirmations and dismissals (FR7.8, FR9.9, FR10.6).
 - Entries are never editable and never downsampled, which the screen states.
 
-### S15 - System health
+### S15: System health
 
 Administrator, drone operator and IT. Three tabs.
 
@@ -363,11 +363,11 @@ Administrator, drone operator and IT. Three tabs.
 
 This is the IT role's landing screen, and it carries one line stating why that role has no operational navigation: IT exists for deployment, maintenance and the confidentiality, integrity and availability of the system, and the live crowd picture is not needed for any of that. An examiner asking why IT cannot see the map gets the answer from the product rather than from a document (FR10.4).
 
-### S16 - Not permitted
+### S16: Not permitted
 
 Reached when a role opens a route it cannot access, which should be unreachable through navigation and exists because a URL can be typed. States the current role, that the resource requires a different one, and offers a link to that role's landing screen (FR10.3).
 
-### S17 - Roles reference
+### S17: Roles reference
 
 Administrator and IT. Read-only, and the only operational-adjacent screen IT can open.
 
@@ -377,7 +377,7 @@ Administrator and IT. Read-only, and the only operational-adjacent screen IT can
 
 `S13` renders the same `C11` component as a panel, so the table has one source (decision D20).
 
-### S18 - Suggestions
+### S18: Suggestions
 
 Coordinator and administrator. The whole life of every suggestion in one place, which no other screen shows (decision D22).
 
@@ -393,7 +393,7 @@ Coordinator and administrator. The whole life of every suggestion in one place, 
 
 Ranked options for a live alert continue to appear in the `S02` alert rail through `C05`, because a coordinator acting under time pressure must not have to navigate away from the map. `S18` is the review surface and `S02` is the action surface, and both render `C05`, so the two cannot describe the same option differently.
 
-### S19 - Analytics
+### S19: Analytics
 
 Coordinator and administrator. Session statistics over a selected range (FR11).
 
@@ -433,7 +433,7 @@ This screen reports what happened. It does not forecast, recommend staffing or p
 
 Every dialog is a real `<form onSubmit>` where it submits anything, Enter submits, Esc cancels, focus is trapped inside while open and returns to the trigger on close.
 
-### D01 - Cell inspector
+### D01: Cell inspector
 
 A side drawer, not a modal, so the map stays visible and the selected cell stays highlighted.
 
@@ -448,7 +448,7 @@ Contents by observation state, and this is the clearest single expression of the
 
 Where two drones observe the cell, both are named (FR6.1).
 
-### D02 - Confirm suggestion
+### D02: Confirm suggestion
 
 The mandatory human step. A modal, because it is a decision that must not be made by a mis-tap.
 
@@ -457,27 +457,27 @@ The mandatory human step. A modal, because it is a decision that must not be mad
 - Confirm is `type="submit"`; Cancel is `type="button"`.
 - On confirm, the outcome tracking window opens and the suggestion card switches to showing its countdown.
 
-### D03 - Dismiss suggestion
+### D03: Dismiss suggestion
 
 Records the dismissal with an optional reason. Written to the audit log (FR7.8).
 
-### D04 - Notification permission
+### D04: Notification permission
 
 Explains what browser notifications are used for before requesting the permission, because a permission prompt with no context is usually refused. Offers the audible tone toggle in the same dialog. States that SMS and email are not offered (FR5.5).
 
-### D05 - Alert toast
+### D05: Alert toast
 
 Transient, top right, one per alert. Carries band, zone, cell, score and the single highest contributing feature. Actions: view, which selects the rail card, and acknowledge. Critical alerts do not auto-dismiss. Accompanied by the audible tone for elevated and critical, respecting the mute setting.
 
-### D06 - Edit thresholds
+### D06: Edit thresholds
 
 Per-zone risk and density thresholds. Shows the current value, the new value, and the count of cells currently between the two, so an administrator sees what lowering a threshold will do before saving (FR9.7).
 
-### D07 - Assign drone
+### D07: Assign drone
 
 Pick a target area on a mini map, review the cells it will cover, confirm. States that on arrival the cells show not enough dwell for 30 seconds before scoring begins, and that the cells being vacated will become gaps (FR9.8, FR4.2, FR6.3).
 
-### D08 - Create or edit user
+### D08: Create or edit user
 
 Modal, opened from `S13`. Username, role from the four in the constants module, and a password field on create only.
 
@@ -487,7 +487,7 @@ Modal, opened from `S13`. Username, role from the four in the constants module, 
 
 **States:** create, edit, saving, username already taken, save failed.
 
-### D09 - Deactivate user
+### D09: Deactivate user
 
 Modal confirmation, opened from `S13`.
 
@@ -497,7 +497,7 @@ Modal confirmation, opened from `S13`.
 
 **States:** idle, submitting, failed, deactivating your own account (refused, with the reason).
 
-### D10 - Unsaved changes
+### D10: Unsaved changes
 
 Modal, raised when leaving `S11` or `S12` with a dirty step or tab.
 
@@ -505,7 +505,7 @@ Modal, raised when leaving `S11` or `S12` with a dirty step or tab.
 - Three actions: save and leave, discard and leave, stay. Stay is the default and Esc chooses it.
 - Purely a usability guard. It maps to no requirement, and it exists because the setup wizard holds enough work that losing it silently would be the sort of defect an examiner finds by accident.
 
-### D11 - Regenerate grid
+### D11: Regenerate grid
 
 Modal confirmation, opened from the `S12` Grid tab when cell size or origin changes.
 
@@ -515,7 +515,7 @@ Modal confirmation, opened from the `S12` Grid tab when cell size or origin chan
 
 **States:** idle, confirming, regenerating with progress, failed.
 
-### D12 - Session expired
+### D12: Session expired
 
 Modal, raised when a token refresh fails. Not dismissable, because everything behind it is stale by definition.
 
@@ -523,7 +523,7 @@ Modal, raised when a token refresh fails. Not dismissable, because everything be
 - Offers sign in again, which returns to `S01` and, after a successful sign in, to the route the user was on if their role still permits it.
 - The live subscription is closed before the dialog opens, so no push update can repaint the map underneath it (FR10.1, NFR7).
 
-### D13 - Install app
+### D13: Install app
 
 A dismissable prompt, shown once when the browser reports the app is installable, and available from the user menu afterwards.
 
@@ -531,7 +531,7 @@ A dismissable prompt, shown once when the browser reports the app is installable
 - States equally plainly that installation does not make live data available offline. The shell is cached; cell, zone and drone data are never served from cache, and a client with no connection shows the map as unknown rather than as a held last frame (NFR2, NFR6).
 - Declining is remembered and the prompt does not return on its own.
 
-### D14 - Demo harness
+### D14: Demo harness
 
 Proof-of-concept scaffolding, Administrator only, marked as such in the dialog itself. Scenario selection across `CALM`, `CONVERGENCE`, `TRANSIT_GAP`, `SAFEGUARD_REJECT` and `MODEL_OFF`, play and pause, speed at 1x, 4x and 16x, and jump to next alert (SRS Appendix B).
 
@@ -567,7 +567,7 @@ Proof-of-concept scaffolding, Administrator only, marked as such in the dialog i
 | `C11` | `RolesReference` | `S17`, `S13`, `D08` | The four roles and their capabilities, rendered from the same permission matrix the navigation is derived from. The single source for what a role may do. |
 | `C13` | `ZoneRiskPie` | `S02` zone strip | A pie of the configured zones, each slice angled by the zone's aggregate risk score and coloured by its band. An unobserved zone is a grey no-reading slice, never omitted; when no zone is observed the pie carries no numbers. Every legend row pairs the score with the zone's observed percentage. |
 | `C14` | `InfoPopover` | many | An Info trigger and a dismissable panel (Esc, outside click, focus-out) whose content mounts only while open. Where a mandated explanation is secondary it moves in here; the load-bearing honesty statements asserted in the front-end honesty test stay visible. |
-| `C15` | `Diagrams` | see Section 5.x | Six themed inline-SVG figures - pipeline, precursors, cell-and-zone, drone state, safeguards, freshness - placed where they replace prose rather than decorate. |
+| `C15` | `Diagrams` | see Section 5.x | Six themed inline-SVG figures (pipeline, precursors, cell-and-zone, drone state, safeguards, freshness) placed where they replace prose rather than decorate. |
 
 `C02` and `C10` exist specifically so that no component can invent a cell appearance or a domain string on its own, and `C11` exists so that no screen can describe a permission the navigation does not actually enforce.
 
@@ -575,19 +575,19 @@ Proof-of-concept scaffolding, Administrator only, marked as such in the dialog i
 
 ## 9. Flows
 
-### F01 - Sign in and land
+### F01: Sign in and land
 
 `S01`, submit, role resolved, land on the role's screen per Section 3.2. A wrong-role URL lands on `S16`. (FR10.1, FR10.3)
 
-### F02 - Monitor the site
+### F02: Monitor the site
 
 Coordinator opens `S02`. Zone strip shows three zones with risk and coverage. Cells tick at 1 Hz. One zone shows large grey areas because only four drones cover 2400 cells, and the legend explains it. Coordinator taps a grey cell; `D01` opens and says "no observation, never observed" with no numbers. (FR3.1, FR4.5, FR4.6, FR6.2, FR6.3)
 
-### F03 - Investigate an alert
+### F03: Investigate an alert
 
 Risk in zone B crosses 0.70. `D05` toasts, the tone sounds, a card appears at the top of the alert rail carrying the top three contributing features, and a pulsing marker appears on cell `C-031-022`. The coordinator reads "flow convergence +0.19, density rate of change +0.14, stop-start pulses +0.09" without leaving the map, and taps the card to open `S04` for the full attribution. They acknowledge. (FR5.1, FR5.2, FR5.3, FR5.5, FR5.6)
 
-### F04 - Act on a suggestion
+### F04: Act on a suggestion
 
 From the rail card or `S04`, the coordinator expands Suggestions. Three ranked options render. Option 1 diverts north-east to Exit E2 with all five safeguards passed and a rationale naming the exit's occupancy against capacity. Option 3 is shown rejected, with `STALE_CELL_ON_ROUTE` failing and the cell named. The coordinator taps Confirm on option 1; `D02` restates the option, lists the safeguards, and states that Sentinel controls nothing. They confirm. The suggestion becomes confirmed, the audit entry is written, and the outcome window opens with a countdown. (FR7.1 to FR7.8)
 
@@ -595,35 +595,35 @@ From the rail card or `S04`, the coordinator expands Suggestions. Three ranked o
 
 **Variant, model unavailable.** Options render with template phrasing and a source badge reading template, and `S15` Services shows the model unavailable. Nothing else changes. (FR7.6, NFR6)
 
-### F05 - Review the outcome
+### F05: Review the outcome
 
 Ten minutes later the coordinator opens `S09` for that suggestion. The trajectory chart shows the affected cells' risk falling from 0.78 to a peak of 0.61 across the window, and the verdict reads improved with the rule stated. (FR8.6)
 
-### F06 - Relocate a drone
+### F06: Relocate a drone
 
 Operator opens `S06`, selects drone-03, Assign, and picks a target area in `D07`, which lists the cells to be covered and warns that the vacated cells become gaps and the new cells show not enough dwell for 30 s. On confirm, `S02` shows the drone's state switch to transit, its arrows disappear while density continues, the vacated cells pass through stale into gap over 10 s, and on arrival the new footprint fills with not-enough-dwell hatching that resolves into risk bands after 30 s. This single flow demonstrates four architectural rules at once and is the most valuable 40 seconds of the defence demo. (FR2.3, FR4.2, FR6.3, FR9.8)
 
-### F07 - Configure a venue
+### F07: Configure a venue
 
 Administrator with no site configured lands on `S11`. Uploads the plan, sets the scale, defines a 5 m grid over 300 m by 200 m producing 2400 cells, reviews proposals, corrects them by hand, names two exits with capacities, selects three zones, sets thresholds, registers four drones, reviews and saves. Attempting a fifth zone finds the control disabled with the validated limit stated. (FR9.1 to FR9.8, FR6.5)
 
-### F08 - Adjust a threshold
+### F08: Adjust a threshold
 
 Administrator opens `S12` Thresholds or `S03`, opens `D06`, lowers zone B from 0.70 to 0.65, sees the count of cells currently between the two values, saves. The change takes effect on the next tick and appears in `S14` with its previous and new value. (FR9.7, FR9.9)
 
-### F09 - Search history and replay
+### F09: Search history and replay
 
 Coordinator opens `S08`, filters to zone B and yesterday's evening, and the resolution notice states 0.1 Hz because the range is beyond the full-rate hour. They open an alert in `S09`, see the attribution recorded at the time, then replay the surrounding period in `S10`, where the resolution chip reads 0.1 Hz and the playhead steps in 10 second increments. (FR8.2, FR8.3, FR8.4, FR8.5, FR8.7)
 
-### F10 - Manage an account
+### F10: Manage an account
 
 Administrator opens `S13`, creates a drone operator through `D08`, then deactivates a former coordinator through `D09`, which states that the account can no longer authenticate and that its audit history remains. Both actions appear in `S14`. (FR10.5, FR10.6)
 
-### F11 - Lose the connection
+### F11: Lose the connection
 
 The WebSocket drops. `C08` turns the banner to disconnected. Cells continue ageing on the client, so within 10 s the entire map is gaps rather than a frozen last frame, and no risk band remains on screen. On reconnect a snapshot repaints the map and the banner returns to live. Nothing is ever shown as current that is not. (NFR6, SRS 3.4)
 
-### F12 - Run a demo scenario
+### F12: Run a demo scenario
 
 Administrator opens `D14`, selects `TRANSIT_GAP` at 4x, and F06 plays out on its own. Selecting `SAFEGUARD_REJECT` produces the F04 rejection variant on demand rather than by waiting. (SRS Appendix B)
 

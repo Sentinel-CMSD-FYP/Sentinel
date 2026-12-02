@@ -22,7 +22,7 @@ const PERIODS: Period[] = [
 type Load = { state: 'loading' } | { state: 'error' } | { state: 'ready'; samples: ZoneSample[] }
 
 /**
- * design.md S05 - every zone charted together.
+ * design.md S05: every zone charted together.
  *
  * Coverage is charted underneath, per zone, because a zone risk line is
  * meaningless without knowing how much of the zone was observed at the

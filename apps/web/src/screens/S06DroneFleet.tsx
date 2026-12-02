@@ -100,7 +100,7 @@ function DroneCard({
 }
 
 /**
- * design.md S06 - the fleet, and the proposal's named combined-feeds view.
+ * design.md S06: the fleet, and the proposal's named combined-feeds view.
  *
  * Combined feeds is not a video wall. The live path carries small per-cell
  * summaries and never imagery, so each panel draws the wind-map overlay
@@ -108,7 +108,7 @@ function DroneCard({
  * fastest way to lose the defence is a screen that implies a capability the
  * project ruled out (SRS 2.6).
  *
- * Identity fields that do not change tick to tick - label, assigned area -
+ * Identity fields that do not change tick to tick, label, assigned area -
  * come from `getDrones`; state, pose and footprint come from the 1 Hz feed
  * through the store. Neither is derived from the other.
  */

@@ -9,7 +9,7 @@ export interface InstallAppProps {
 }
 
 /**
- * design.md D13 - the install prompt.
+ * design.md D13: the install prompt.
  *
  * States what installing gives an on-ground coordinator, and states just
  * as plainly what it does not give: offline live data. The app shell is

@@ -138,7 +138,7 @@ function SuggestionPanel({ suggestions }: { suggestions: SuggestionOption[] }) {
 }
 
 /**
- * design.md S09 - one historical event, rendering by type.
+ * design.md S09: one historical event, rendering by type.
  *
  * This is where outcome tracking closes the loop, and it is the strongest
  * evidence in the product that Sentinel is auditable: an alert shows the

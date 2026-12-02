@@ -26,8 +26,8 @@ export interface CellArrow {
  * the imperative canvas pass is pure lookup with no per-frame branching on
  * `observationState`. `getCellTreatment` (src/theme/cellTreatment.ts) is
  * the single source for fill, pattern and outline: this module only adds
- * the two facts a canvas frame needs beyond that - the caption text and
- * the flow arrow - without touching the honesty invariant it enforces.
+ * the two facts a canvas frame needs beyond that, the caption text and
+ * the flow arrow, without touching the honesty invariant it enforces.
  */
 export interface CellFrame {
   cellId: string
@@ -39,7 +39,7 @@ export interface CellFrame {
   observationState: ObservationState
   treatment: CellTreatment
   /**
-   * Dwell progress ("18 s of 30 s") for `NOT_ENOUGH_DWELL` - never a score.
+   * Dwell progress ("18 s of 30 s") for `NOT_ENOUGH_DWELL`, never a score.
    * A mandatory age badge ("12 s old") for `STALE`. Null for `OBSERVED`
    * (the risk score itself is the caption, read from `observation.risk`)
    * and for `GAP` (which carries nothing at all).

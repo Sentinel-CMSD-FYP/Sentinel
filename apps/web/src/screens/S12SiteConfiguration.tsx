@@ -30,7 +30,7 @@ const TABS: { id: Tab; label: string }[] = [
 ]
 
 /**
- * design.md S12 - site configuration, Administrator only.
+ * design.md S12: site configuration, Administrator only.
  *
  * Seven of the wizard's step components reused as tabs, so a venue is
  * edited after setup through exactly the controls it was created with.

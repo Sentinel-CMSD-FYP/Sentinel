@@ -1,5 +1,5 @@
 /**
- * One seeded PRNG for the whole mock layer - CLAUDE.md "every stochastic
+ * One seeded PRNG for the whole mock layer, CLAUDE.md "every stochastic
  * decision threads through it so the demo is identical on every reload".
  * `Math.random` must never appear anywhere under `src/mock`.
  *

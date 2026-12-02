@@ -1,4 +1,4 @@
-# Sentinel - Wireframes
+# Sentinel: Wireframes
 
 Version 1.0. Implements `design.md`, which implements `srs.md`. This is Step-5 of `roadmap.md`.
 
@@ -124,7 +124,7 @@ data layer from this table.
 | - | - | - | - | - | - | - | - | - |
 | A West Deck Approach | 0.31 | `NORMAL` | 656 | 32 | 24 | 88 | ~1,480 | `C-012-034` at 0.31 |
 | B Jamrat al-Aqaba | 0.78 | `ELEVATED` | 192 | 72 | 56 | 480 | ~410 | `C-031-022` at 0.78 |
-| C Jamrat al-Wusta | - | `NOT_ENOUGH_DWELL` | 0 | 372 | 0 | 228 | no estimate | none |
+| C Jamrat al-Wusta | none | `NOT_ENOUGH_DWELL` | 0 | 372 | 0 | 228 | no estimate | none |
 
 Zone C carries a dash and not a zero. Every cell in it is still filling its 30 s dwell window,
 so the zone has no score at all. Rendering it as 0.00 would claim the Wusta basin is safe.
@@ -212,7 +212,7 @@ dashed card is one still to be drawn. The register below is not trimmed to what 
 a plan that quietly shrinks to match progress stops being useful for judging whether Step-5 is
 finished.
 
-### Batch 1 - foundations
+### Batch 1: foundations
 
 These set every convention the remaining frames inherit, so they were reviewed most strictly.
 
@@ -227,7 +227,7 @@ These set every convention the remaining frames inherit, so they were reviewed m
 | `D01-cell-inspector-desktop.html` | D01 | desktop |
 | `D01-cell-inspector-mobile.html` | D01 | mobile |
 
-### Batch 2 - alerts and suggestions
+### Batch 2: alerts and suggestions
 
 | Frame file | design.md | Viewports |
 | - | - | - |
@@ -240,7 +240,7 @@ These set every convention the remaining frames inherit, so they were reviewed m
 | `D03-dismiss-suggestion.html` | D03 | both |
 | `D05-alert-toast.html` | D05 | both |
 
-### Batch 3 - timeline, history and replay
+### Batch 3: timeline, history and replay
 
 | Frame file | design.md | Viewports |
 | - | - | - |
@@ -254,7 +254,7 @@ These set every convention the remaining frames inherit, so they were reviewed m
 | `S10-replay-desktop.html` | S10 | desktop |
 | `S10-replay-mobile.html` | S10 | mobile |
 
-### Batch 4 - fleet and per-drone
+### Batch 4: fleet and per-drone
 
 | Frame file | design.md | Viewports |
 | - | - | - |
@@ -264,7 +264,7 @@ These set every convention the remaining frames inherit, so they were reviewed m
 | `S07-per-drone-mobile.html` | S07, observe and transit | mobile |
 | `D07-assign-drone.html` | D07, F06 | both |
 
-### Batch 5 - venue setup and configuration
+### Batch 5: venue setup and configuration
 
 | Frame file | design.md | Viewports |
 | - | - | - |
@@ -283,7 +283,7 @@ These set every convention the remaining frames inherit, so they were reviewed m
 | `D10-unsaved-changes.html` | D10 | both |
 | `D11-regenerate-grid.html` | D11 | both |
 
-### Batch 6 - authentication, administration and system
+### Batch 6: authentication, administration and system
 
 | Frame file | design.md | Viewports |
 | - | - | - |

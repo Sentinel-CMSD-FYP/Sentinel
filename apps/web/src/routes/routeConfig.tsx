@@ -28,7 +28,7 @@ export interface RouteDef {
 }
 
 /**
- * The screen inventory - design.md Section 4, S02 to S19 (S01 Login and
+ * The screen inventory, design.md Section 4, S02 to S19 (S01 Login and
  * S16 Not permitted are routed outside the authenticated shell in
  * `src/App.tsx`). Each entry's `roles` is exactly the "Roles" column of
  * that table, which is the single source `RequireRole` enforces against.

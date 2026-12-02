@@ -2,7 +2,7 @@ import type { DroneLink, DroneState, ObservationState } from '@/domain/constants
 import type { DronePose, DroneRegistration, Flow, Risk } from '@/domain/types'
 
 /**
- * Internal simulation state. Not part of the wire contract - `tickEngine`
+ * Internal simulation state. Not part of the wire contract, `tickEngine`
  * converts these into the normative `CellUpdate` / `DroneUpdate` shapes
  * from `@/domain/types` on every emission. Kept separate so the simulator
  * can carry bookkeeping (like the sim-clock timestamp of the last real

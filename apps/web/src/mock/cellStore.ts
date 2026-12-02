@@ -10,7 +10,7 @@ interface CellSeries {
 }
 
 /**
- * Per-cell ring buffer - CLAUDE.md: "30s/30-sample window plus one hour
+ * Per-cell ring buffer, CLAUDE.md: "30s/30-sample window plus one hour
  * full-rate; beyond an hour, one sample per 10s." Every sample pushed here
  * was actually produced by `tickEngine` for that exact cell; nothing here
  * ever fabricates, interpolates or forward-fills a missing tick (FR6.4).
@@ -48,7 +48,7 @@ export class CellStore {
     })
   }
 
-  /** The last up to `count` full-rate samples, oldest first - the sliding window. */
+  /** The last up to `count` full-rate samples, oldest first, the sliding window. */
   getWindow(cellId: string, count: number): CellSample[] {
     const s = this.series.get(cellId)
     if (!s) return []

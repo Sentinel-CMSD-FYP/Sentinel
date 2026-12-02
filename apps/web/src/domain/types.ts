@@ -14,7 +14,7 @@ import type {
 } from './constants'
 
 /* ------------------------------------------------------------------ */
-/* The honesty invariant - srs.md Section 2.3                          */
+/* The honesty invariant, srs.md Section 2.3                          */
 /* ------------------------------------------------------------------ */
 
 export interface Flow {
@@ -80,7 +80,7 @@ export type CellObservationCoversAllStates = AssertExact<
 >
 
 /* ------------------------------------------------------------------ */
-/* Wire payload schemas - srs.md Section 3.3, verbatim field names      */
+/* Wire payload schemas, srs.md Section 3.3, verbatim field names      */
 /* ------------------------------------------------------------------ */
 
 /** An element of `cell.batch`. `risk` is null whenever `observationState`
@@ -109,7 +109,7 @@ export interface ZoneCoverage {
   total: number
 }
 
-/** Zone risk is never sent without `coverage` - srs.md 3.3. `risk` is null
+/** Zone risk is never sent without `coverage`, srs.md 3.3. `risk` is null
  * when every cell in the zone is `NOT_ENOUGH_DWELL` or unobserved, per the
  * canonical dataset's Zone C, which carries a dash rather than a zero. */
 export interface ZoneUpdate {
@@ -303,7 +303,7 @@ export interface AnalyticsSummary {
 }
 
 /* ------------------------------------------------------------------ */
-/* Error model - srs.md Section 3.4                                    */
+/* Error model, srs.md Section 3.4                                    */
 /* ------------------------------------------------------------------ */
 
 export interface ApiError {
@@ -316,7 +316,7 @@ export interface ApiError {
 }
 
 /* ------------------------------------------------------------------ */
-/* Entities - srs.md Section 5 Data Model                              */
+/* Entities, srs.md Section 5 Data Model                              */
 /* ------------------------------------------------------------------ */
 
 export interface LatLon {
@@ -603,7 +603,7 @@ export interface AuditQuery {
 }
 
 /* ------------------------------------------------------------------ */
-/* Push - srs.md Section 3.2                                            */
+/* Push, srs.md Section 3.2                                            */
 /* ------------------------------------------------------------------ */
 
 export type LiveChannel =

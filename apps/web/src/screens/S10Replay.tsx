@@ -18,7 +18,7 @@ type Load =
   | { state: 'ready'; frames: ReplayFrame[]; stepMs: number }
 
 /**
- * design.md S10 - the map driven from history rather than the live stream.
+ * design.md S10: the map driven from history rather than the live stream.
  *
  * The playhead steps in whole samples and the resolution chip states what
  * those samples are: 1 Hz inside the most recent hour, one every ten

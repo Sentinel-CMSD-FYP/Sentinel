@@ -10,8 +10,8 @@ import type { Role } from '@/domain/constants'
 let active: MockSentinelClient | null = null
 
 /**
- * Boots the same composition the application root builds - mock client,
- * hydrated configuration, live subscription, authenticated session - so a
+ * Boots the same composition the application root builds, mock client,
+ * hydrated configuration, live subscription, authenticated session, so a
  * screen under test sees exactly the world it sees at runtime.
  *
  * This exists because the unit tests could all pass while the app was

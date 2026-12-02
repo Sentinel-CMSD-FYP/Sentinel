@@ -83,7 +83,7 @@ describe('S01 Login', () => {
     fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
 
     // FR10.1: invalid credentials return one error that does not say which
-    // field was wrong - never "unknown username" or "wrong password" alone.
+    // field was wrong, never "unknown username" or "wrong password" alone.
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Incorrect username or password.')
   })

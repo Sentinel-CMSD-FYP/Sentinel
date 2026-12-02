@@ -9,7 +9,7 @@ export interface NotificationPermissionProps {
 }
 
 /**
- * design.md D04 - explain before asking (FR5.5).
+ * design.md D04: explain before asking (FR5.5).
  *
  * A browser permission prompt with no context is usually refused, and a
  * refused notification permission cannot be asked for again. So the
@@ -17,7 +17,7 @@ export interface NotificationPermissionProps {
  * press.
  *
  * The audible tone toggle lives here too, because both answer the same
- * question - how does this reach me when I am not looking at the screen -
+ * question, how does this reach me when I am not looking at the screen -
  * and splitting them across two surfaces would mean a coordinator finds
  * one and not the other.
  */

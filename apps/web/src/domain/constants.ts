@@ -1,5 +1,5 @@
 /**
- * Normative glossary and constants - srs.md Appendix A.
+ * Normative glossary and constants, srs.md Appendix A.
  *
  * These are the exact identifiers the SRS fixes. No domain enum literal may
  * be hardcoded in a component: import the value from here instead.

@@ -29,7 +29,7 @@ const FILTERS: { id: StateFilter; label: string }[] = [
 ]
 
 /** Sorts by risk, highest first, with unscored cells last rather than
- * treated as zero - a cell with no score is not a calm cell. */
+ * treated as zero, a cell with no score is not a calm cell. */
 function byRiskDescending(a: { observation: CellObservation }, b: { observation: CellObservation }): number {
   const ra = a.observation.risk?.score
   const rb = b.observation.risk?.score
@@ -68,7 +68,7 @@ function CellRow({ cellId, observation }: { cellId: string; observation: CellObs
 }
 
 /**
- * design.md S03 - one zone in depth.
+ * design.md S03: one zone in depth.
  *
  * Risk and coverage are shown together everywhere on this screen, at an
  * instant in the header and over time in the two stacked charts, because a

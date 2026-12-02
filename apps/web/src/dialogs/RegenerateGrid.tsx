@@ -11,7 +11,7 @@ export interface RegenerateGridProps {
 }
 
 /**
- * design.md D11 - changing cell size regenerates the cell set (FR9.2).
+ * design.md D11: changing cell size regenerates the cell set (FR9.2).
  *
  * This is the most destructive action in configuration and the dialog says
  * exactly why: every cell identifier changes, so the zones defined against

@@ -32,9 +32,9 @@ const CAPABILITY_LABEL: Record<Capability, string> = {
 const CAPABILITIES = Object.keys(PERMISSION_MATRIX) as Capability[]
 
 /**
- * design.md C11. Reads `PERMISSION_MATRIX` directly - the same table
+ * design.md C11. Reads `PERMISSION_MATRIX` directly, the same table
  * `navEntriesForRole` and `hasCapability` (`src/auth/permissions.ts`)
- * derive the actual navigation and route guards from - so this reference
+ * derive the actual navigation and route guards from, so this reference
  * can never describe a permission the app does not really enforce.
  */
 export default function RolesReference() {

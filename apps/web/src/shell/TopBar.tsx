@@ -8,7 +8,7 @@ import { useTheme } from '@/hooks/useTheme'
 import ConnectionChip from '@/components/ConnectionChip'
 
 /**
- * Top bar, present on every screen - design.md 3.1: site selector,
+ * Top bar, present on every screen, design.md 3.1: site selector,
  * connection chip, latency, site clock, user menu. Latency has no honest
  * value to show until a live client is wired up, so it reads "-" rather
  * than a fabricated number (CLAUDE.md "honesty over completeness").

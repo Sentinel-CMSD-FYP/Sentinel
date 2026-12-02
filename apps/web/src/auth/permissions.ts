@@ -1,7 +1,7 @@
 import { ROLE, type Role } from '@/domain/constants'
 
 /**
- * The one permission matrix - srs.md Section 2.4.
+ * The one permission matrix, srs.md Section 2.4.
  *
  * Every role-dependent decision in the front-end derives from this table
  * and nothing else: no ad hoc `role === 'ADMINISTRATOR'` checks scattered
@@ -60,7 +60,7 @@ export function capabilitiesForRole(role: Role): Capability[] {
 }
 
 /**
- * Navigation - design.md Section 3.2, plus `/suggestions` and `/analytics`
+ * Navigation, design.md Section 3.2, plus `/suggestions` and `/analytics`
  * for Coordinator and Administrator only (decisions D22, D23). Each entry
  * names the capability that must be true for the role to see it, so the
  * navigation can never drift from the permission matrix above.
@@ -92,7 +92,7 @@ export function navEntriesForRole(role: Role): NavEntry[] {
 }
 
 /**
- * Landing route after login, by role - design.md Section 3.2. Coordinator
+ * Landing route after login, by role, design.md Section 3.2. Coordinator
  * and Administrator land on the live map, the Drone Operator lands on the
  * fleet (the Operator's live map access is real but the fleet is the
  * role's actual job), and IT lands on system health because the role has

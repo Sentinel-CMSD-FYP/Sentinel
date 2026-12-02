@@ -36,7 +36,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 /* --------------------------------------------------------------- */
-/* Step 1 - Site plan (FR9.1)                                        */
+/* Step 1, Site plan (FR9.1)                                        */
 /* --------------------------------------------------------------- */
 
 export function PlanStep() {
@@ -78,7 +78,7 @@ export function PlanStep() {
 }
 
 /* --------------------------------------------------------------- */
-/* Step 2 - Grid (FR9.2)                                             */
+/* Step 2, Grid (FR9.2)                                             */
 /* --------------------------------------------------------------- */
 
 export function GridStep({ onRequestRegenerate }: StepProps & { onRequestRegenerate?: (cellSizeM: number) => void }) {
@@ -155,7 +155,7 @@ export function GridStep({ onRequestRegenerate }: StepProps & { onRequestRegener
 }
 
 /* --------------------------------------------------------------- */
-/* Step 3 - Proposals (FR9.3)                                        */
+/* Step 3, Proposals (FR9.3)                                        */
 /* --------------------------------------------------------------- */
 
 export function ProposalsStep({ onSaved }: StepProps) {
@@ -250,7 +250,7 @@ export function ProposalsStep({ onSaved }: StepProps) {
 }
 
 /* --------------------------------------------------------------- */
-/* Step 4 - Attributes (FR9.4)                                       */
+/* Step 4, Attributes (FR9.4)                                       */
 /* --------------------------------------------------------------- */
 
 const ATTRIBUTES = [
@@ -347,7 +347,7 @@ export function AttributesStep({ onSaved }: StepProps) {
 }
 
 /* --------------------------------------------------------------- */
-/* Step 5 - Exits (FR9.5)                                            */
+/* Step 5, Exits (FR9.5)                                            */
 /* --------------------------------------------------------------- */
 
 export function ExitsStep({ onSaved }: StepProps) {
@@ -438,7 +438,7 @@ function rectangleOfCells(first: string, last: string): string[] {
 }
 
 /* --------------------------------------------------------------- */
-/* Step 6 - Zones (FR9.6, FR6.5)                                     */
+/* Step 6, Zones (FR9.6, FR6.5)                                     */
 /* --------------------------------------------------------------- */
 
 export function ZonesStep({ onSaved }: StepProps) {
@@ -566,7 +566,7 @@ export function ZonesStep({ onSaved }: StepProps) {
 }
 
 /* --------------------------------------------------------------- */
-/* Step 7 - Thresholds (FR9.7)                                       */
+/* Step 7, Thresholds (FR9.7)                                       */
 /* --------------------------------------------------------------- */
 
 export function ThresholdsStep({ onEdit }: StepProps & { onEdit?: (zoneId: string) => void }) {
@@ -616,7 +616,7 @@ export function ThresholdsStep({ onEdit }: StepProps & { onEdit?: (zoneId: strin
 }
 
 /* --------------------------------------------------------------- */
-/* Step 8 - Drones (FR9.8)                                           */
+/* Step 8, Drones (FR9.8)                                           */
 /* --------------------------------------------------------------- */
 
 export function DronesStep({ onAssign }: StepProps & { onAssign?: (droneId: string) => void }) {

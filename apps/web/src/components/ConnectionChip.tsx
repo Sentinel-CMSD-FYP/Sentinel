@@ -17,7 +17,7 @@ const DOT_TOKEN: Record<ConnectionState, string> = {
 /**
  * Present on every screen (design.md 3.1, NFR1): a coordinator must never
  * have to ask whether what they see is current. Not the full connection
- * banner (C08) - that owns the disconnected/degraded explanatory copy
+ * banner (C08), that owns the disconnected/degraded explanatory copy
  * shown over the map itself.
  */
 export default function ConnectionChip({ state }: { state: ConnectionState }) {

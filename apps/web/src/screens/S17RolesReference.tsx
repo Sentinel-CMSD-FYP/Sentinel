@@ -1,7 +1,7 @@
 import { RolesReference } from '@/components'
 
 /**
- * design.md S17 - read-only, and the only operational-adjacent screen IT
+ * design.md S17: read-only, and the only operational-adjacent screen IT
  * can open.
  *
  * The table is rendered by `C11` from the same permission matrix the

@@ -118,7 +118,7 @@ function OptionRow({ item }: { item: SuggestionListItem }) {
 }
 
 /**
- * design.md S18 - the whole life of every suggestion in one place
+ * design.md S18: the whole life of every suggestion in one place
  * (decision D22).
  *
  * Options group by their originating alert, because three ranked options

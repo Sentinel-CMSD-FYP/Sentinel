@@ -106,7 +106,7 @@ function makeAttribution(rng: Rng, dominant: readonly [string, number][]): Alert
 
 /**
  * The deterministic 1 Hz simulator. `step()` advances exactly one tick and
- * returns only what changed - the batching and honesty rules from
+ * returns only what changed, the batching and honesty rules from
  * CLAUDE.md live here:
  *   - risk is set only when `observationState` is `OBSERVED`.
  *   - `flow` is null while the observing drone is in `TRANSIT`.
@@ -227,7 +227,7 @@ export class TickEngine {
     return this.isoAt(this.tickCount)
   }
 
-  /** A full snapshot of every cell at `ts` - used for `snapshot` messages and `getSiteState`. */
+  /** A full snapshot of every cell at `ts`, used for `snapshot` messages and `getSiteState`. */
   getCellUpdates(ts: string): CellUpdate[] {
     return [...this.cells.values()].map((cell) => toCellUpdate(cell, ts))
   }
@@ -299,7 +299,7 @@ export class TickEngine {
     cell.lastRealSampleAtMs = nowMs
 
     if (!anyObserve) {
-      // Transit-only coverage: density only, never risk - domain vocab
+      // Transit-only coverage: density only, never risk, domain vocab
       // "Transit state ... Density only; risk shows not enough dwell".
       cell.dwellMs = wasContinuous ? cell.dwellMs + 1000 : 1000
       cell.flow = null
@@ -353,7 +353,7 @@ export class TickEngine {
     for (const cell of this.cells.values()) {
       if (touched.has(cell.cellId)) continue
       // Already a gap: nothing changed, and a gap is never re-emitted for
-      // want of a change (FR6.3) - it simply has no observation to report.
+      // want of a change (FR6.3), it simply has no observation to report.
       if (cell.observationState === OBSERVATION_STATE.GAP) continue
       if (cell.lastRealSampleAtMs === null) continue
 
@@ -377,7 +377,7 @@ export class TickEngine {
   }
 
   /* ---------------------------------------------------------------- */
-  /* D-03's rove cycle - the TRANSIT_GAP demonstration                  */
+  /* D-03's rove cycle, the TRANSIT_GAP demonstration                  */
   /* ---------------------------------------------------------------- */
 
   private stepD03(): void {
@@ -415,7 +415,7 @@ export class TickEngine {
   }
 
   /* ---------------------------------------------------------------- */
-  /* Scripted alert lifecycle - CONVERGENCE and SAFEGUARD_REJECT         */
+  /* Scripted alert lifecycle, CONVERGENCE and SAFEGUARD_REJECT         */
   /* ---------------------------------------------------------------- */
 
   private stepScriptedEvent(

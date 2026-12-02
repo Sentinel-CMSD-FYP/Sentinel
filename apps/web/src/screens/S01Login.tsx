@@ -7,7 +7,7 @@ import { DEACTIVATED_ACCOUNT, DEMO_ACCOUNTS, DEMO_PASSWORD, PICKER_ACCOUNTS } fr
 
 /**
  * Two real-world crowd-disaster case studies, shown below the fold on the
- * login screen. Each card - image and caption together - links to news
+ * login screen. Each card, image and caption together, links to news
  * coverage of the event. Files are bundled in `public/login/` and the
  * sources are recorded in CREDITS.md. Paths are relative so they resolve
  * against the deployed base path (`import.meta.env.BASE_URL`), which is not
@@ -48,7 +48,7 @@ function signInError(err: unknown): string {
 }
 
 /**
- * S01 - Login, design.md Section 5, FR10.1.
+ * S01: Login, design.md Section 5, FR10.1.
  *
  * A real `<form onSubmit>` with `event.preventDefault()`: Enter submits
  * natively because the primary action is `type="submit"`, Escape clears

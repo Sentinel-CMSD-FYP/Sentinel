@@ -14,7 +14,7 @@ export interface ConfirmSuggestionProps {
 }
 
 /**
- * design.md D02 - the mandatory human step (FR7.7).
+ * design.md D02: the mandatory human step (FR7.7).
  *
  * A modal, because this is a decision that must not be made by a mis-tap.
  * It restates the option in full, including every safeguard and its

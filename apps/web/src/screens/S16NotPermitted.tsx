@@ -4,7 +4,7 @@ import { useCurrentRole } from '@/store'
 import { landingRouteForRole } from '@/auth/permissions'
 
 /**
- * S16 - Not permitted, design.md Section 5. Reached whenever a role hits a
+ * S16: Not permitted, design.md Section 5. Reached whenever a role hits a
  * route the permission matrix does not grant it (FR10.3). Never blank and
  * never a generic browser 404: it names the reason, matching the honesty
  * principle applied to access rather than to data.

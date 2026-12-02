@@ -1,5 +1,5 @@
 /**
- * The canonical dataset - wireframes.md Section 5, transcribed exactly.
+ * The canonical dataset, wireframes.md Section 5, transcribed exactly.
  *
  * `buildSeedBundle()` is a pure function: called with no arguments it uses
  * only fixed, offset seeds of the one canonical PRNG, so two calls (for
@@ -53,7 +53,7 @@ import {
 import { CANONICAL_SEED, clamp, mulberry32, nextFloat, nextInt, pick, round, shuffle, type Rng } from './rng'
 import type { SimCell, SimDrone } from './simTypes'
 
-/** The moment the canonical dataset describes - wireframes.md "Clock 14:03:12". */
+/** The moment the canonical dataset describes, wireframes.md "Clock 14:03:12". */
 /**
  * The moment the canonical dataset in docs/wireframes.md describes. Every
  * seeded timestamp is expressed relative to it.
@@ -71,7 +71,7 @@ const CANONICAL_NOW_MS = Date.parse('2026-09-08T14:03:12.000Z')
  *
  * Anchoring here keeps every relative offset the canonical dataset states -
  * the alert is still raised 21 seconds before now, still acknowledged 13
- * seconds after that - while placing the whole story where the screens are
+ * seconds after that, while placing the whole story where the screens are
  * actually looking.
  */
 export const SEED_NOW_MS = Date.now()
@@ -175,7 +175,7 @@ export function buildThresholds(): ThresholdSet[] {
 }
 
 /* ------------------------------------------------------------------ */
-/* Cell attributes - walkable 2104, exit 14, barrier 118, obstruction 164 */
+/* Cell attributes, walkable 2104, exit 14, barrier 118, obstruction 164 */
 /* ------------------------------------------------------------------ */
 
 export const BARRIER_COUNT = 118
@@ -418,7 +418,7 @@ function colRowOf(cellId: string): { col: number; row: number } {
  * observation-state counts match `ZONE_COVERAGE` exactly and the named
  * cells above land in the state the canonical dataset requires. This is a
  * one-shot seed of the simulation, not a claim about how those cells
- * arrived there - `tickEngine` evolves everything honestly from this point
+ * arrived there, `tickEngine` evolves everything honestly from this point
  * forward.
  */
 export function buildInitialSimCells(): Map<string, SimCell> {
@@ -509,7 +509,7 @@ export function buildInitialSimCells(): Map<string, SimCell> {
   ])
   planZone(ZONE_B_ID, zoneBCellIds(), ZONE_COVERAGE[ZONE_B_ID], forcedObservedB, new Map(), [DRONE_D01])
 
-  // Zone C: Jamrat al-Wusta. No observed cells at all - D-03 is mid-transit,
+  // Zone C: Jamrat al-Wusta. No observed cells at all, D-03 is mid-transit,
   // contributing density-only samples to the cells in its path.
   planZone(ZONE_C_ID, zoneCCellIds(), ZONE_COVERAGE[ZONE_C_ID], new Map(), new Map(), [DRONE_D03])
 
@@ -811,7 +811,7 @@ export function buildOutcomeSG0771(): Outcome {
 }
 
 /* ------------------------------------------------------------------ */
-/* Setup proposals - 9 total, 6 accepted, 2 rejected, 1 unreviewed      */
+/* Setup proposals, 9 total, 6 accepted, 2 rejected, 1 unreviewed      */
 /* ------------------------------------------------------------------ */
 
 export function buildSetupProposals(attributes: Map<string, CellAttributeKind>): SetupProposal[] {
@@ -1083,7 +1083,7 @@ export interface SeedBundle {
 /**
  * Builds the entire canonical dataset in one deterministic pass. Every
  * generator above draws from its own fixed-offset PRNG, so calling this
- * twice - once for the running app, once for a test - produces identical
+ * twice, once for the running app, once for a test, produces identical
  * output both times.
  */
 export function buildSeedBundle(): SeedBundle {

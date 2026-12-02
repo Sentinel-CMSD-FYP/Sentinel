@@ -59,7 +59,7 @@ import { SEED_NOW_ISO, SEED_NOW_MS, SEED_PASSWORD, buildSeedBundle, type SeedBun
 import { backfillCellHistory, backfillZoneHistory } from './backfill'
 import { TickEngine } from './tickEngine'
 
-/** srs.md 3.4 - one error envelope for every failure. */
+/** srs.md 3.4, one error envelope for every failure. */
 export class SentinelApiError extends Error {
   code: string
   field?: string
@@ -251,7 +251,7 @@ export class MockSentinelClient implements SentinelClient {
   }
 
   /* ---------------------------------------------------------------- */
-  /* Outcome tracking - FR8.6                                            */
+  /* Outcome tracking, FR8.6                                            */
   /* ---------------------------------------------------------------- */
 
   private startOutcomeTracking(suggestion: SuggestionOption, confirmedAtIso: string): void {
@@ -674,7 +674,7 @@ export class MockSentinelClient implements SentinelClient {
   }
 
   /* ---------------------------------------------------------------- */
-  /* Configuration - FR9                                                 */
+  /* Configuration, FR9                                                 */
   /* ---------------------------------------------------------------- */
 
   async putSitePlan(_siteId: string, plan: SitePlanInput): Promise<Site> {
@@ -794,7 +794,7 @@ export class MockSentinelClient implements SentinelClient {
   }
 
   /* ---------------------------------------------------------------- */
-  /* Accounts and audit - FR10                                           */
+  /* Accounts and audit, FR10                                           */
   /* ---------------------------------------------------------------- */
 
   async getUsers(): Promise<User[]> {
@@ -938,7 +938,7 @@ export class MockSentinelClient implements SentinelClient {
   }
 
   /* ---------------------------------------------------------------- */
-  /* Convenience for App.tsx wiring only - not part of SentinelClient    */
+  /* Convenience for App.tsx wiring only, not part of SentinelClient    */
   /*                                                                    */
   /* srs.md Appendix B marks the demo harness as scaffolding that no     */
   /* requirement depends on, so a real backend must never be asked to    */

@@ -1,4 +1,4 @@
-# Sentinel - Project Understanding
+# Sentinel: Project Understanding
 
 Source of truth: `docs/Proposal-doc_Version_FINAL.docx` (FYP Proposal, "Sentinel - Stampede Detection System").
 Purpose of this file: a single, in-depth reference that every later step of `roadmap.md` builds on (CLAUDE.md, SRS, design, wireframes, front-end build).
@@ -56,22 +56,22 @@ At minimum the front-end must distinguish a **coordinator**, an **administrator*
 
 The proposal is strict that the tiers run in order and each depends on the previous one. This ordering is also the CCP argument ("interdependence between parts").
 
-**Tier 1 - Perception (per drone, per frame)**
+**Tier 1: Perception (per drone, per frame)**
 - Estimate crowd density per frame, producing a density map.
 - Compute crowd movement (direction and speed) per region using optical flow.
 - Render both together as a wind-map style overlay: shading for magnitude, arrows for direction, within a defined latency budget.
 
-**Tier 2 - Risk (per cell, per sliding window)**
+**Tier 2: Risk (per cell, per sliding window)**
 - Engineer precursor features over a sliding time window: density, spatial density gradient, rate of change, flow convergence, counter-flow, speed and velocity variance, stop-start pulses, exit occupancy.
 - Classify into a normalised risk score from 0 to 1.
 - Flag elevated-risk cells and zones at a threshold, and log the features that triggered the flag (feature attribution, so an alert is always explainable).
 
-**Tier 3a - Fusion (site-wide)**
+**Tier 3a: Fusion (site-wide)**
 - Every worker writes into the same georeferenced cell grid, so fusion is a property of the data rather than an algorithm.
 - Two to four zones are validated.
 - Cells with no fresh observation stay grey gaps. They are never interpolated and never shown as last-known-good.
 
-**Tier 3b - Decision support**
+**Tier 3b: Decision support**
 - A deterministic rule-based ranker produces the actual ranked dispersion options, using neighbouring-cell density and flow, the walkable-neighbour adjacency graph, and exit capacities set at venue setup.
 - Safeguards reject a route if it passes through cells above the density threshold, if it would push a neighbouring cell over its own threshold, or if any cell on it is stale.
 - A small local open-weight language model only phrases the ranked options in readable text. It decides nothing, and a plain-text template fallback exists for every suggestion so the system works with the model switched off.
@@ -84,22 +84,22 @@ The proposal is strict that the tiers run in order and each depends on the previ
 
 These terms come straight from the proposal's architecture section and glossary. The front-end must use them consistently; getting them wrong makes the demo incoherent.
 
-- **Cell** - a small fixed square of ground in a site-wide grid. It is the unit every measurement is stored against. This is the single most important design decision in the system: measurements belong to ground cells, not to drones, which is exactly what allows drones to move.
-- **Zone** - a named group of cells, used for display, alerting and reporting. Zones are a presentation layer over the cell grid. Two to four zones are validated.
-- **Cell store** - the time-series record, one entry per cell per timestamp. It is the single source of truth that both the risk engine and the dashboard read from.
-- **Risk score** - a normalised 0 to 1 value expressing how close an area is to stampede conditions. Computed per cell, aggregated per zone.
-- **Coverage gap** - an area with no recent observation from any drone. Shown explicitly as grey, never guessed.
-- **Freshness** - how long ago a cell was last updated. Decides whether a value is trustworthy or must be shown as stale.
-- **Dwell** - the length of continuous time a drone has observed the same ground.
-- **Dwell gating** - a cell is scored only when its history covers the full sliding window; otherwise the system returns "not enough dwell" rather than a number. An unknown cell and a safe cell are not the same thing.
-- **Observe state** - the drone is holding position. Density, flow, window features and risk are all produced.
-- **Transit state** - the drone is flying to a new area. Only density is written; flow from a fast-moving camera is unreliable, so risk shows "not enough dwell".
-- **Footprint** - the ground area a drone currently sees, found by projecting the image corners onto the ground from the drone pose. Purely geometric.
-- **Wind-map overlay** - the combined density-plus-movement visualisation (shading for density, arrows for flow), named after a weather wind map.
-- **Flow convergence** - streams moving into the same space; strongly negative divergence over a cell's 3x3 neighbourhood. A core precursor.
-- **Counter-flow** - two dominant flow directions more than 90 degrees apart meeting at a boundary.
-- **Stop-start pulses / crowd turbulence** - jerky, wave-like motion from being pushed while blocked. The third precursor.
-- **Exit occupancy** - measured throughput through exit cells against the capacity configured at setup.
+- **Cell**: a small fixed square of ground in a site-wide grid. It is the unit every measurement is stored against. This is the single most important design decision in the system: measurements belong to ground cells, not to drones, which is exactly what allows drones to move.
+- **Zone**: a named group of cells, used for display, alerting and reporting. Zones are a presentation layer over the cell grid. Two to four zones are validated.
+- **Cell store**: the time-series record, one entry per cell per timestamp. It is the single source of truth that both the risk engine and the dashboard read from.
+- **Risk score**: a normalised 0 to 1 value expressing how close an area is to stampede conditions. Computed per cell, aggregated per zone.
+- **Coverage gap**: an area with no recent observation from any drone. Shown explicitly as grey, never guessed.
+- **Freshness**: how long ago a cell was last updated. Decides whether a value is trustworthy or must be shown as stale.
+- **Dwell**: the length of continuous time a drone has observed the same ground.
+- **Dwell gating**: a cell is scored only when its history covers the full sliding window; otherwise the system returns "not enough dwell" rather than a number. An unknown cell and a safe cell are not the same thing.
+- **Observe state**: the drone is holding position. Density, flow, window features and risk are all produced.
+- **Transit state**: the drone is flying to a new area. Only density is written; flow from a fast-moving camera is unreliable, so risk shows "not enough dwell".
+- **Footprint**: the ground area a drone currently sees, found by projecting the image corners onto the ground from the drone pose. Purely geometric.
+- **Wind-map overlay**: the combined density-plus-movement visualisation (shading for density, arrows for flow), named after a weather wind map.
+- **Flow convergence**: streams moving into the same space; strongly negative divergence over a cell's 3x3 neighbourhood. A core precursor.
+- **Counter-flow**: two dominant flow directions more than 90 degrees apart meeting at a boundary.
+- **Stop-start pulses / crowd turbulence**: jerky, wave-like motion from being pushed while blocked. The third precursor.
+- **Exit occupancy**: measured throughput through exit cells against the capacity configured at setup.
 
 ### Architectural rules that are also UI rules
 
@@ -125,9 +125,9 @@ The proposal states four rules the architecture enforces. Three of them are dire
 | FR5 | Flag elevated-risk zones at threshold and log the triggering features | 2 | Alert objects that carry a feature-attribution breakdown, answering why it fired |
 | FR6 | Fuse all zones onto a shared coordinate map, marking uncovered areas as gaps | 3a | One site map with grid, zones, footprints and grey gaps |
 | FR7 | Generate ranked, explained suggestions via the decision-support agent on elevated risk | 3b | Ranked suggestion cards with rationale, safeguards and a confirm action |
-| FR8 | Persistent, searchable event / alert / suggestion history | - | History and replay views with search and filters |
-| FR9 | Admin configuration of zones, drone and camera assignment, and thresholds, with no code changes | - | A configuration area: site setup, cell grid, zones, exits and capacities, thresholds, drone assignment |
-| FR10 | User authentication and role-based access control | - | Login, roles, permission-gated navigation, account management |
+| FR8 | Persistent, searchable event / alert / suggestion history | none | History and replay views with search and filters |
+| FR9 | Admin configuration of zones, drone and camera assignment, and thresholds, with no code changes | none | A configuration area: site setup, cell grid, zones, exits and capacities, thresholds, drone assignment |
+| FR10 | User authentication and role-based access control | none | Login, roles, permission-gated navigation, account management |
 
 Note that FR8, FR9 and FR10 are pure application requirements with no ML behind them. They are therefore the parts of the PoC that can be made to feel most complete, and they carry a lot of the demo.
 

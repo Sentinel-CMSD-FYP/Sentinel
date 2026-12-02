@@ -21,7 +21,7 @@ function Value({ value }: { value: unknown }) {
 }
 
 /**
- * design.md S14 - the privileged action log, shared by Administrator
+ * design.md S14: the privileged action log, shared by Administrator
  * and IT.
  *
  * Every entry carries who acted, when, and the previous and new value, so

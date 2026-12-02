@@ -71,7 +71,7 @@ function CellRow({ cellId, observation }: { cellId: string; observation: CellObs
 }
 
 /**
- * design.md S07 - one drone. Not a video player, and it says so.
+ * design.md S07: one drone. Not a video player, and it says so.
  *
  * What the drone "sees" is the wind-map overlay over the cells it is
  * writing to, because the live path carries per-cell summaries and never

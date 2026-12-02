@@ -10,7 +10,7 @@ export interface UnsavedChangesProps {
 }
 
 /**
- * design.md D10 - leaving a step or tab with unsaved edits.
+ * design.md D10: leaving a step or tab with unsaved edits.
  *
  * The destructive action is discarding, so discarding is the button that
  * carries the warning styling and staying is the safe default the dialog

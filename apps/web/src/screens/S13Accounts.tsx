@@ -9,7 +9,7 @@ import DeactivateUser from '@/dialogs/DeactivateUser'
 type Load = { state: 'loading' } | { state: 'error' } | { state: 'ready'; users: User[] }
 
 /**
- * design.md S13 - account management, Administrator only.
+ * design.md S13: account management, Administrator only.
  *
  * The roles panel is the same `C11` component `S17` renders, from the same
  * permission matrix routing enforces, so an administrator assigning a role

@@ -24,7 +24,7 @@ import DismissSuggestion from '@/dialogs/DismissSuggestion'
 import { CAPABILITY, hasCapability } from '@/auth/permissions'
 
 /**
- * design.md S02 - the live site map, and the screen the proposal defence
+ * design.md S02: the live site map, and the screen the proposal defence
  * opens on.
  *
  * Composition only: every value on screen arrives through a store selector

@@ -51,7 +51,7 @@ import type {
 export type ConnectionState = ConnectionStateType
 
 /**
- * The SentinelClient contract - srs.md Section 3.5, verbatim.
+ * The SentinelClient contract, srs.md Section 3.5, verbatim.
  *
  * Both the mock and the real implementation satisfy this one interface.
  * Views and hooks consume the interface only, never a fixture and never a

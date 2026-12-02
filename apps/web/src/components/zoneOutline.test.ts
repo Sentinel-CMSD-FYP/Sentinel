@@ -45,7 +45,7 @@ describe('zone outlines follow the cells, not a bounding box', () => {
     // Perimeter cannot tell these apart: an L-shaped rectilinear polygon
     // has exactly its bounding box's perimeter, because the notch's two
     // extra sides replace the two it removes. Side count does tell them
-    // apart - a box has four, an L has six.
+    // apart, a box has four, an L has six.
     expect(perimeterM(positions)).toBeCloseTo(100, 0)
     expect(positions.length).toBe(6)
   })

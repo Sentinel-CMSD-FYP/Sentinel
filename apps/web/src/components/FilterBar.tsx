@@ -12,7 +12,7 @@ export interface FilterBarProps {
 }
 
 /**
- * design.md C09 - `S08`, `S14`, `S18`. Each active filter is its own chip,
+ * design.md C09: `S08`, `S14`, `S18`. Each active filter is its own chip,
  * individually removable, so a coordinator narrowing a search can back out
  * one condition at a time instead of clearing the whole query.
  */

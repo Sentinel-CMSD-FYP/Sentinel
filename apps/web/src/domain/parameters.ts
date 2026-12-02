@@ -1,5 +1,5 @@
 /**
- * Fixed system parameters - srs.md Section 2.7.
+ * Fixed system parameters, srs.md Section 2.7.
  *
  * Every number the system depends on, in one place, so nothing is defined
  * twice. The reasoning behind each value is in srs.md Appendix C.

@@ -19,7 +19,7 @@ import {
 
 /**
  * design.md C10: the single renderer of every domain status string.
- * Nothing else in the app may render these strings directly - every
+ * Nothing else in the app may render these strings directly, every
  * screen imports `StateChip` instead, so a label can never drift from
  * this one map. Kept in its own module (rather than inside `StateChip.tsx`)
  * so the component file exports only the component, per fast-refresh

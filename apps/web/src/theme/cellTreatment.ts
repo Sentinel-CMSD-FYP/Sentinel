@@ -3,7 +3,7 @@ import type { CellObservation } from '@/domain/types'
 import { DEFAULT_DENSITY_THRESHOLD_PER_SQM } from '@/domain/parameters'
 
 /**
- * Cell appearance - wireframes.md Section 2 and design.md C02.
+ * Cell appearance, wireframes.md Section 2 and design.md C02.
  *
  * Three independent visual channels carry three independent facts, so a
  * cell reads correctly without relying on hue alone (NFR5):
@@ -37,7 +37,7 @@ export interface CellTreatment {
   /** A `var(--color-*)` reference, never a literal hex value. */
   fillToken: string
   pattern: CellPattern
-  /** Null for every state except OBSERVED - risk band is drawn only when observed. */
+  /** Null for every state except OBSERVED, risk band is drawn only when observed. */
   outline: CellOutline | null
 }
 

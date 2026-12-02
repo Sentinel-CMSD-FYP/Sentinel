@@ -30,7 +30,7 @@ const STEPS = [
 ]
 
 /**
- * design.md S11 - the venue setup wizard, Administrator only.
+ * design.md S11: the venue setup wizard, Administrator only.
  *
  * Each step is a component `S12` reuses as a tab, so a venue is configured
  * once through a guided path and edited afterwards through the same

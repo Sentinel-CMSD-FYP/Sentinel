@@ -9,7 +9,7 @@ export interface DemoHarnessProps {
 }
 
 /**
- * design.md D14 - the demo harness, Administrator only.
+ * design.md D14: the demo harness, Administrator only.
  *
  * Scaffolding for the proposal defence, not a product feature, and the
  * dialog says so plainly. Without directable scenarios, showing a coverage

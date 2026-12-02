@@ -5,7 +5,7 @@ import { OBSERVATION_STATE_TOKEN } from './stateChipLabels'
 
 export interface CoverageBarProps {
   coverage: ZoneCoverage
-  /** Null whenever the zone has no computable risk value - every cell
+  /** Null whenever the zone has no computable risk value, every cell
    * `NOT_ENOUGH_DWELL` or unobserved. Required, not optional: this
    * component never renders without a risk value beside it (design.md
    * C06), so a caller cannot forget to show the number the bar explains. */
@@ -21,7 +21,7 @@ const SEGMENTS: { key: keyof ZoneCoverage; label: string; token: string }[] = [
 
 /**
  * design.md C06. One stacked bar for observed, not-enough-dwell, stale and
- * gap coverage, always paired with the risk value it explains - a zone
+ * gap coverage, always paired with the risk value it explains, a zone
  * that reads "60% observed" without its risk number invites the viewer to
  * assume the rest is fine, which is exactly the honesty invariant this
  * component exists to prevent.

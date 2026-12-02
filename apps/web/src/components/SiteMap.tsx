@@ -6,8 +6,8 @@ import { siteBounds, type GroundExtentM } from './siteGrid'
 
 export interface SiteMapProps {
   groundExtentM: GroundExtentM
-  /** The layer set - `CellLayer`, drone markers, the zone overlay, a route
-   * overlay - passed as children so `S02`, replay (`S10`), setup (`S11`,
+  /** The layer set, `CellLayer`, drone markers, the zone overlay, a route
+   * overlay, passed as children so `S02`, replay (`S10`), setup (`S11`,
    * `S12`) and per-drone (`S07`) views each choose their own layers over
    * the same map without forking it (design.md C01). */
   children?: ReactNode
