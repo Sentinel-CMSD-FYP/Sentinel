@@ -138,3 +138,14 @@ and gate_exit 0 (nothing predicted), all 0.663 (0.766, 0.584). Optimistic: val c
 Scale and low light augmentation, 18 checkpoints, val only. None passed the guard of decision 0024,
 so `finetune_e4` stays and test was not scored. Closest: low light epoch 6 (S 16.9 against 30.9),
 rejected for plain dense error 11.1% against 7.7%. Details: `docs/decisions/0026-density-retrain-result.md`.
+
+## Added 2026.12.02: proxy evaluation, Model B epoch 5, A against B (decision 0034)
+
+* Model B epoch 5 (val, 3000 frames, F1 at 10 px, precision, recall): normal 0.8715 (0.878, 0.865)
+  against released 0.8636 (0.877, 0.850); shrunk to 60 % 0.7652 (0.812, 0.724) against 0.6983
+  (0.782, 0.631). Rule of 0010 met. Default config still the released weights (file not in git).
+* Tier 2 proxy on DroneCrowd (a proxy, called one): level 0.15 people per m2, B only counts with
+  epoch 5. Val F1 0.866, test (scored once) precision 0.856, recall 0.754, **F1 0.801**, 95 % CI
+  0.737 to 0.850. No zone reaches the real critical 5 per m2.
+* A against B: where they disagree the annotation sides with B, so the 0022 check is not built.
+

@@ -6,6 +6,7 @@ Context: sprint task a4. The proposal (section 1.9) requires Tier 2 targets to b
 models are trained. The label (sections 2 and 3) is shared with the simulation scenario spec (m2),
 which is not written yet; m2 must use these definitions or change them here first.
 Numbering: 0024 to 0026 are used on `ahmar-tier1-and-tier2`, so this record is 0027.
+Result of section 9 (proxy, val and test): decision 0034.
 
 ## Revision of 2026-12-02 (Ahmar), proposed for the three signatures
 Made before any risk result, after checking the protocol against what exists. The definitions of
