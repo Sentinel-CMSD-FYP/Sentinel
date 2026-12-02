@@ -161,10 +161,10 @@ export default function S14AuditLog() {
               <table className="w-full min-w-[52rem] text-left">
                 <thead className="bg-surface-raised text-xs text-ink-muted">
                   <tr className="border-b border-border">
-                    <th scope="col" className="py-1.5 pl-3 font-medium">Time</th>
-                    <th scope="col" className="py-1.5 font-medium">Actor</th>
-                    <th scope="col" className="py-1.5 font-medium">Action</th>
-                    <th scope="col" className="py-1.5 font-medium">Target</th>
+                    <th scope="col" className="py-1.5 pr-4 pl-3 font-medium">Time</th>
+                    <th scope="col" className="py-1.5 pr-4 font-medium">Actor</th>
+                    <th scope="col" className="py-1.5 pr-4 font-medium">Action</th>
+                    <th scope="col" className="py-1.5 pr-4 font-medium">Target</th>
                     <th scope="col" className="py-1.5 font-medium">Previous</th>
                     <th scope="col" className="py-1.5 pr-3 font-medium">New</th>
                   </tr>
@@ -172,12 +172,12 @@ export default function S14AuditLog() {
                 <tbody>
                   {load.entries.map((entry) => (
                     <tr key={entry.entryId} className="border-b border-border last:border-b-0">
-                      <td className="py-1.5 pl-3 font-mono text-xs whitespace-nowrap">
+                      <td className="py-1.5 pr-4 pl-3 font-mono text-xs whitespace-nowrap">
                         {new Date(entry.ts).toLocaleString()}
                       </td>
-                      <td className="py-1.5 font-mono text-xs">{entry.actorId}</td>
-                      <td className="py-1.5 text-xs">{entry.action}</td>
-                      <td className="py-1.5 font-mono text-xs">
+                      <td className="py-1.5 pr-4 font-mono text-xs whitespace-nowrap">{entry.actorId}</td>
+                      <td className="py-1.5 pr-4 text-xs whitespace-nowrap">{entry.action}</td>
+                      <td className="py-1.5 pr-4 font-mono text-xs whitespace-nowrap">
                         {entry.targetType}
                         {entry.targetId ? ` ${entry.targetId}` : ''}
                       </td>
