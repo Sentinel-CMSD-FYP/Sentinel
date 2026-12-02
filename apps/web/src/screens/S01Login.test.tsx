@@ -142,7 +142,7 @@ describe('S01 Login account picker (the demo site)', () => {
     vi.unstubAllEnvs()
   })
 
-  it('offers all five accounts with their role in a dropdown and leaves the password to be typed', () => {
+  it('offers only the four active accounts, with their role, in a dropdown and leaves the password to be typed', () => {
     renderLogin()
     const select = screen.getByLabelText(/username/i) as HTMLSelectElement
     expect(select.tagName).toBe('SELECT')
@@ -153,7 +153,6 @@ describe('S01 Login account picker (the demo site)', () => {
       's.iqbal (Administrator)',
       'm.tariq (Drone operator)',
       'n.hassan (IT)',
-      'k.javed (Coordinator, deactivated)',
     ])
     expect((screen.getByLabelText(/password/i) as HTMLInputElement).value).toBe('')
   })
