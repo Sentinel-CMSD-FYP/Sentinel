@@ -42,6 +42,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "apps.ops.middleware.GzipLargeJsonMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"

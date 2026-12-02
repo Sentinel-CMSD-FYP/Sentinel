@@ -184,3 +184,11 @@ export PYTHONPATH=$PWD/ml/src:$PWD/apps/backend
   roadmap: socket stays up, sample age p95 (at most 2 s), the end to end latency p95 the server
   reports (at most 1 s), every stream running, every service ONLINE, GPU memory flat. It does not
   replace the browser run (console errors, screens, a phone).
+
+### Large answers are compressed
+
+The replay of ten minutes at one sample a second is about 90 MB of JSON. Through the tunnel it took
+26 s and the Replay screen reported that the frames could not be loaded. `GzipLargeJsonMiddleware`
+(`apps/ops/middleware.py`) now gzips plain JSON answers above 64 KB for clients that accept it: the
+same request is 5.5 MB and the screen loads. Streaming answers are not touched. Found in the Chrome
+run of 2026.12.02.
