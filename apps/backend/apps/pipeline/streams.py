@@ -95,7 +95,7 @@ def create(source: str, modules: list[str], name: str, source_clip: str | None =
     ``loop`` starts the source again at its end, until the stream is stopped (a drone of the
     site map, ``apps.ops``); ``record`` False keeps no recording and saves no clip at the end.
     """
-    names = module_names(modules)
+    names = module_names(modules, live=True)
     with _start_lock:
         running = [s for s in list_streams() if s["state"] in jobs.ACTIVE]
         if len(running) >= settings.MAX_STREAMS:

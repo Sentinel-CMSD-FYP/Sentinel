@@ -100,6 +100,8 @@ def manifest_entry(doc: dict, label: str | None, visible: bool | None, field: st
             entry["style"] = {"render": "arrows", "u": "u", "v": "v"}
         else:
             entry["style"] = {"render": "heatmap", "field": field or fields[0]}
+            if doc["units"] == "risk_0_1":  # a score keeps a fixed scale: 1 is the top colour
+                entry["style"]["max"] = 1
     # Grids start visible; dots and tracks start hidden because they crowd the picture.
     entry["default_visible"] = visible if visible is not None else doc["type"] == "grid"
     return entry

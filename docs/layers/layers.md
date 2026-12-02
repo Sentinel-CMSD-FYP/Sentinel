@@ -65,7 +65,8 @@ Example (density, 2 rows x 3 cols, one sample at frame 0 and one at frame 25):
     }
   }
 
-For flow, use fields ["u", "v", "speed"] and units "px_per_frame". u is movement to the right,
+For flow, use fields ["u", "v", "speed", "speed_var"] (speed_var is the variance of speed inside the
+cell, in the square of the units; added 2026-12-01) and units "px_per_frame". u is movement to the right,
 v is movement downward, in original-frame pixels per frame. When flow is converted to ground
 speed the units will change to "m_per_s", so always fill in "units".
 
@@ -95,33 +96,38 @@ number, unique within the clip, and never reused for a different person. Optiona
 
 ## Example: the risk layer (Tier 2, a grid with extra keys)
 
-The risk layer (decision 0008, `ml/src/sentinel_ml/risk/layer.py`; how to add features and
-models: `docs/tier2_features.md`; a sample: `docs/samples/demo_fake_risk.json`) is a normal grid layer. It
-needs no new type. It uses density's 9 x 16 zone grid and has one entry per second
-(`max_age_frames` 25 at 25 fps). Its fields are:
+The risk layer (decisions 0022 and 0023, `ml/src/sentinel_ml/risk/module.py`; how it is built and
+how to plug in a model: `docs/tier2_features.md`) is a normal grid layer. It needs no new type. It
+uses the 9 x 16 zone grid of density and has one entry per second (`max_age_frames` 25 at 25 fps),
+keyed by the tick frame (5, 30, 55, ...). Its fields are:
 
-  risk      risk of the zone, 0 to 1 (units "risk_0_1")
-  flag      1 where risk >= flag_at, else 0
-  history   how many ticks of valid history the zone has, 0 to window. A zone with valid = 0
-            and history < window is still filling up and is drawn grey.
-  top1..topK  for a flagged zone, the index into feature_names of the features that raised
-            its risk most (best first). -1 means none. This explains a flag (FR5).
+  risk          risk of the zone, 0 to 1 (units "risk_0_1"); 0 where valid is 0
+  flag          1 after the zone stayed at or above the threshold for persist_ticks ticks
+  history       how many ticks in a row the zone has had every required feature valid, 0 up to
+                window_ticks. A zone with valid 0 and history below window_ticks is still filling
+                up and is drawn grey ("not enough history")
+  count_source  where the zone's people count came from: 1 = A (density), 0 = B (points),
+                -1 = no count
+  stop_go_valid 1 where the stop and go feature exists for the zone (needs tracks)
+  why_<feature> the part of the score each feature caused, one field per feature in the order of
+                `FEATURE_NAMES` (density, density_trend, density_gradient, speed_mean, speed_var,
+                convergence, counter_flow, stop_go). This explains a flag.
 
-It also has four extra top-level keys. Readers that do not know them must ignore them:
+Extra top level keys. Readers that do not know them must ignore them:
 
-  feature_names  e.g. ["density_mean", "density_trend", "density_gradient"]
-  window         W, the ticks a zone must stay valid before it gets a score (10)
-  flag_at        the flag threshold (0.7)
-  scorer         "rule" today. A trained model gives its own name.
+  scorer          "rule", or the name of a trained model
+  geometry        "stated" when the clip has a camera block, "assumed" when risk.yaml's was used
+  count_rule      "a_above_200_else_b", or "a_only" when no points layer ran (live site engine)
+  stop_go         true when a tracks layer was read
+  window_ticks, threshold, persist_ticks, critical_density (people per m2), horizon_s
 
-A zone has valid = 1 only when every layer its features read was valid for the last W ticks.
-Any gap restarts the count for that zone, and an old score is never kept. An entry is keyed by
-the tick frame (0, 25, 50, ...). The module writes it 5 frames later, because flow stores a
-sample under the first frame of its pair.
+A zone has valid 1 only when every required feature was valid for the last window_ticks ticks.
+Any gap restarts the count, and an old score is never kept. Zones are unscored, never low.
 
-  "frames": {"225": {"valid": [[1, 0, ...], ...], "risk": [[0.42, 0, ...], ...],
+  "frames": {"105": {"valid": [[1, 0, ...], ...], "risk": [[0.42, 0, ...], ...],
                      "flag": [[0, 0, ...], ...], "history": [[10, 3, ...], ...],
-                     "top1": [[-1, -1, ...], ...], "top2": ..., "top3": ...}}
+                     "count_source": [[1, 1, ...], ...], "stop_go_valid": [[0, 0, ...], ...],
+                     "why_density": [[0.42, 0, ...], ...], "why_density_trend": ..., ...}}
 
 ## What to send Mahid
 
@@ -171,7 +177,7 @@ The frontend downloads each layer once and shows the entry that matches the curr
 
 - What does the fifth model output? It should fit grid, points or tracks; if it does not, a
   fourth type is needed.
-- Flow's real grid size, and whether flow also sends speed variance for the Tier 2 features.
+- Flow's real grid size. (Speed variance is now sent, as speed_var.)
 - Ahmed: docs/contracts.md v1.0 files are accepted as they are (add_layer.py converts them), so
   Models B and E do not need to change their output. Please confirm that frame_stride is the
   right default for how long a sample stays up.

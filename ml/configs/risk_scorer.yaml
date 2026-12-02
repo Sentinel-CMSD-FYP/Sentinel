@@ -1,0 +1,8 @@
+# Which scorer turns the features into a risk (sprint task p8a). The rule of risk_score.yaml is
+# the shipped one; a trained model is used only when it is named here, with the JSON list of the
+# feature names it was trained on (checked at build, columns are then built by name).
+kind: rule
+# kind: xgb
+# weights: data/weights/risk/model_g.json
+# feature_order: data/weights/risk/model_g_features.json
+# name: G

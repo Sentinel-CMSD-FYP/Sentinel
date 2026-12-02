@@ -1,6 +1,7 @@
 """Tests for eval/trackeval_eval.py: MOT conversion and TrackEval sanity checks."""
 
 import importlib.util
+import os
 import sys
 from pathlib import Path
 
@@ -74,14 +75,17 @@ def test_sanity_variants_have_the_intended_properties():
     assert len(hids) == len(ids) // 2 and set(hids) <= set(ids)
 
 
-@pytest.mark.skipif(not (ROOT / "data" / "dronecrowd").exists()
+REAL_DATA = Path(os.environ.get("SENTINEL_DATA_DIR") or ROOT / "data" / "dronecrowd")
+
+
+@pytest.mark.skipif(not (REAL_DATA / "test_data-001").is_dir()
                     or not (TRACKEVAL / "trackeval").exists(),
                     reason="needs the dataset and the authors' repo")
 def test_our_gt_conversion_matches_the_authors_gt_file_on_a_real_clip():
     from sentinel_ml.localization import data as D
 
     cfg = D.load_config(ROOT / "ml" / "configs" / "dronecrowd_data.yaml")
-    cfg = {**cfg, "root": str(ROOT / cfg["root"])}
+    cfg = {**cfg, "root": str(REAL_DATA)}
     ours = te.gt_rows(D.clip_gt_frames(cfg, "test", 11, list(range(60))))
     gt_file = (ROOT / "ml" / "third_party" / "uav-dot-track" / "eval" / "gt" / "dronecrowd"
                / "MOT17-test" / "011" / "gt" / "gt.txt")

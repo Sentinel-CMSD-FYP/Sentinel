@@ -1,6 +1,9 @@
 # 0008 Tier 2 design: zone grid, window, dwell rule, features and the risk layer
 
-Date: 2026.11.09   Owner: Ahmar   Status: DRAFT, agreed when Ahmed and Mahid sign it (target D3)
+Date: 2026.11.09   Owner: Ahmar   Status: SUPERSEDED on 2026.12.02 by decisions 0022 and 0023
+(Ahmed) as merged in 0033. What survives: the zone grid (section 1), the dwell rule (the window of
+valid ticks), "unscored is never low", and the risk layer as a plain grid layer. What was replaced:
+the `@feature` registry, our window buffer and rule (critical density 4, flag at 0.7).
 Context: sprint plan task p1. Fixes the pieces other people's code depends on. Nothing below is a
 measured fact; values marked "start" are chosen on the simulation validation set, not by hand.
 Code: `ml/src/sentinel_ml/features/` (window, interface, density features) and

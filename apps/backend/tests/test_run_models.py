@@ -106,7 +106,7 @@ def test_the_real_flow_module_adds_an_arrows_layer(clip):
     """Flow needs no weights, so the registered module runs here as it does on a real clip."""
     call_command("run_models", "demo", "--modules", "flow")
     doc = json.loads((clip / "layers" / "flow.json").read_text())
-    assert doc["type"] == "grid" and doc["fields"] == ["u", "v", "speed"]
+    assert doc["type"] == "grid" and doc["fields"] == ["u", "v", "speed", "speed_var"]
     assert list(doc["frames"]) == ["0"]  # every 25 frames, the pair needs frame 5 (10 frames)
     entry = manifest(clip)[0]
     assert entry["layer"] == "flow" and entry["style"]["render"] == "arrows"
@@ -225,41 +225,9 @@ def test_progress_is_logged_while_frames_are_decoded(clip, fake, monkeypatch, ca
     assert [line.split(",")[0] for line in lines] == ["demo: 4/10 frames", "demo: 8/10 frames"]
 
 
-class SampledDensity:
-    """A 9x16 density that fills up: 2 people per zone more every second."""
+def test_risk_runs_offline_and_live_on_density_and_flow():
+    from apps.pipeline.runner import module_names
 
-    name = "density"
-
-    def __init__(self):
-        self.samples = {}
-
-    def process(self, frame_id, frame):
-        if frame_id % 25 == 0:
-            v = 2.0 * (frame_id // 25 + 1)
-            self.samples[str(frame_id)] = {"valid": [[1] * 16] * 9, "density": [[v] * 16] * 9}
-
-    def layer(self, clip_id):
-        return {"schema_version": 1, "clip_id": clip_id, "layer": self.name, "type": "grid",
-                "frame_size": list(SIZE), "grid": {"rows": 9, "cols": 16},
-                "units": "people_per_cell", "fields": ["density"], "max_age_frames": 25,
-                "frames": self.samples}
-
-
-def test_risk_layer_is_added_after_density_and_is_grey_until_the_window_fills(clip, monkeypatch):
-    """End to end on a fixture: risk reads density's samples, the layer validates and is stored."""
-    write_video(clip / "video.mp4", 130)
-    meta = json.loads((clip / "clip.json").read_text())
-    meta["n_frames"] = 130
-    (clip / "clip.json").write_text(json.dumps(meta))
-    monkeypatch.setitem(registry.BUILDERS, "density", lambda device: SampledDensity())
-    real = registry.BUILDERS["risk"]
-    monkeypatch.setitem(registry.BUILDERS, "risk",
-                        lambda device, **kw: real(device, window=3, lag=0, **kw))
-    call_command("run_models", "demo", "--modules", "risk")
-    assert [e["layer"] for e in manifest(clip)] == ["density", "risk"]
-    doc = json.loads((clip / "layers" / "risk.json").read_text())
-    assert doc["type"] == "grid" and doc["window"] == 3
-    frames = doc["frames"]
-    assert [sum(map(sum, frames[k]["valid"])) for k in ("0", "25", "50", "75", "100")] == [
-        0, 0, 9 * 16, 9 * 16, 9 * 16]
-    assert all(v == 0 for row in frames["25"]["risk"] for v in row)  # no score before it is full
+    assert "risk" in module_names(["all"])
+    assert "risk" in module_names(["all"], live=True)  # it waits for its inputs live
+    assert module_names(["risk"], live=True) == ["risk"]

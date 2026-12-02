@@ -1,7 +1,8 @@
-"""Window features for Tier 2 risk scoring (decision 0008). See ``api.py`` for the interface."""
+"""Tier 2 features (decision 0022): timing, the window buffer and the feature functions."""
 
-from sentinel_ml.features import density as _density  # noqa: F401  (registers the features)
-from sentinel_ml.features.api import FEATURES, Feature, compute, feature, layers_needed
-from sentinel_ml.features.window import Window, WindowBuffer
+from .config import FeatureConfig, StopGoConfig
+from .timing import is_tick, latest_usable
+from .window import FEATURE_NAMES, OPTIONAL, REQUIRED, Tick, WindowBuffer
 
-__all__ = ["FEATURES", "Feature", "Window", "WindowBuffer", "compute", "feature", "layers_needed"]
+__all__ = ["FEATURE_NAMES", "OPTIONAL", "REQUIRED", "FeatureConfig", "StopGoConfig", "Tick",
+           "WindowBuffer", "is_tick", "latest_usable"]

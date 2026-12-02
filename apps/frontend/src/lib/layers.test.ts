@@ -32,6 +32,12 @@ describe('gridRender', () => {
     expect(gridRender(meta(), flow).kind).toBe('arrows')
     expect(gridRender(meta(), dens)).toEqual({ kind: 'heatmap', field: 'density' })
   })
+  it('keeps a fixed heatmap maximum from the style hint', () => {
+    const risk = grid(['risk'], {})
+    expect(gridRender(meta({ render: 'heatmap', field: 'risk', max: 1 }), risk)).toEqual({
+      kind: 'heatmap', field: 'risk', max: 1,
+    })
+  })
   it('ignores a hint that names a missing field', () => {
     expect(gridRender(meta({ render: 'heatmap', field: 'nope' }), dens)).toEqual({
       kind: 'heatmap', field: 'density',

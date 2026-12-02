@@ -15,7 +15,7 @@ export function indexLayer(layer: Layer): IndexedLayer {
 }
 
 export type GridRender =
-  | { kind: 'heatmap'; field: string }
+  | { kind: 'heatmap'; field: string; max?: number }
   | { kind: 'arrows'; u: string; v: string }
 
 /** How to draw a grid layer: the clip's style hint if it is usable, else a sensible guess. */
@@ -24,7 +24,10 @@ export function gridRender(meta: LayerMeta, layer: GridLayer): GridRender {
   const s = meta.style ?? {}
   const u = s.u ?? 'u'
   const v = s.v ?? 'v'
-  if (s.render === 'heatmap' && s.field && has(s.field)) return { kind: 'heatmap', field: s.field }
+  if (s.render === 'heatmap' && s.field && has(s.field)) {
+    // `max` fixes the top of the colour scale (a 0 to 1 score); without it the clip's largest value
+    return s.max && s.max > 0 ? { kind: 'heatmap', field: s.field, max: s.max } : { kind: 'heatmap', field: s.field }
+  }
   if (s.render === 'arrows' && has(u) && has(v)) return { kind: 'arrows', u, v }
   if (has('u') && has('v')) return { kind: 'arrows', u: 'u', v: 'v' }
   return { kind: 'heatmap', field: layer.fields[0] }

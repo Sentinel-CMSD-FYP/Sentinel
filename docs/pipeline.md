@@ -39,16 +39,18 @@ sample as soon as it arrives. See "Live streams" in `apps/backend/README.md` and
 `apps/frontend/README.md`; latency below.
 
 `CLIPS_ROOT` defaults to `data/samples/` (gitignored). Layers on a clip today: `density` (A, grid),
-`points` (B), `infrastructure` (C, polygons), `flow` (D, grid of u, v, speed), `tracks` (E), and
-the Tier 2 `risk` layer (grid of risk, flag, history, top features; see `docs/layers/layers.md`
-and decision 0008).
+`points` (B), `infrastructure` (C, polygons), `flow` (D, grid of u, v, speed, speed_var), `tracks` (E), and
+the Tier 2 `risk` layer (grid of risk, flag, history, count source, one `why_` field per feature;
+see `docs/layers/layers.md` and decisions 0022 and 0023).
 
-`risk` runs no model of its own. It reads the `samples` of the layers its features need
-(`READS` in the registry, today density only), so it is built after them and runs last, or in
-its own thread when live. It scores each one-second tick 5 frames late (`lag`), and live it
-waits up to `wait_s` (3 s) for a slower model's sample before it counts that tick as a gap.
-Config: `ml/configs/risk.yaml`. The scorer is a rule until trained models plug in through
-`sentinel_ml.risk.scorer.load_scorer`.
+`risk` runs no model of its own. It needs `density` and `flow` (`NEEDS` in the registry) and
+reads `points` and `tracks` as well when they are among the requested modules (`OPTIONAL_READS`);
+it is built after them and runs last, or in its own thread when live. With density and flow only
+(the live site engine) the zone counts come from A (`count_rule` `a_only` in the layer header)
+and stop and go is invalid. It scores each one second tick 5 frames late (`tick_offset`), and
+live it waits up to `wait_s` (3 s) for a slower model's sample before it scores with what exists.
+Config: `ml/configs/risk.yaml` (features), `risk_score.yaml` (rule), `risk_scorer.yaml` (the
+scorer: the rule until a trained model plugs in through `sentinel_ml.risk.scorer.load_scorer`).
 
 Own footage: give the camera at ingest (`ingest_clip --altitude 60 --dfov 82.1`, or the camera
 fields of the upload form). It is kept as clip.json `camera`, and every run (local, Kaggle, live)
@@ -80,7 +82,7 @@ video, a video size that differs from clip.json, and layers the clip already has
    `ml/configs/`, weights through `_from_repo`, wrapped with `_about(...)`. Add it to `NEEDS`,
    `USES_FPS` or `SHOWN` if it uses another module's output, the clip's fps, or should start
    visible. A module that reads other modules' samples but is not in their chain (like `risk`)
-   goes in `READS` instead of `NEEDS`.
+   goes in `OPTIONAL_READS` (or reads its sources by constructor argument) instead of `NEEDS`, so it has no `needs` attribute and gets its own thread live.
 3. Run `python manage.py run_models <clip> --modules <name>`, then check the layer in both
    frontend views. A new layer type also needs a renderer in `apps/frontend/src/lib/overlay.ts`.
 4. Add unit tests in `ml/tests/`; the end to end test below picks up every registered module

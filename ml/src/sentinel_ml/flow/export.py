@@ -4,7 +4,7 @@ The output follows ``docs/layers/README.md``::
 
     <out>/clip.json
     <out>/video.mp4          H.264, the exact frames the layer's frame numbers refer to
-    <out>/layers/flow.json   grid layer with fields u, v, speed (px per frame)
+    <out>/layers/flow.json   grid layer with fields u, v, speed (px per frame), speed_var
 
 Every ``every`` frames, flow is computed between that frame and the one ``gap`` frames later,
 averaged over a ``rows x cols`` grid, and divided by ``gap`` so the units are pixels per frame.

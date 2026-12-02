@@ -1,49 +1,67 @@
-"""Rule based risk score: the baseline the learned models must beat, and the first scorer wired
-into the pipeline (so the wiring is tested before any model exists).
+"""The rule-based risk score: how close a zone's density is to the critical density.
 
-risk = clip(projected_density / critical_density, 0, 1), where projected_density is the window
-mean plus the trend times the horizon. A filling zone therefore scores high before it reaches
-the critical value. The density gradient adds a smaller term for zones beside a dense front.
+``risk = min(1, d * (1 + w * c))`` with ``d = clip(density / critical, 0, 1)`` and
+``c = clip(convergence / reference, 0, 1)``. The convergence weight ``w`` is 0 by default, so
+the score is the density term alone. Convergence can only raise a score, never create one.
 
-Contributions (for the explanation) are the three terms of the sum, so top features are exact
-for this scorer.
+Optional projection (``horizon_s`` above 0, off by default, baseline B2 of decision 0027): the
+density is first replaced by ``density + trend * horizon_s``, so a filling zone scores before it
+reaches the critical value. It needs a valid trend; a zone without one scores 0 (unscored).
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
+from pathlib import Path
 
 import numpy as np
+import yaml
 
 
 @dataclass(frozen=True)
 class RuleConfig:
-    critical_per_m2: float = 4.0
-    zone_area_m2: float | None = None
-    area_assumed_m2: float = 100.0
-    horizon_s: float = 10.0
-    flag_at: float = 0.7
-    top_k: int = 3
+    critical_density: float = 5.0  # people per m2
+    threshold: float = 1.0  # flag when risk >= threshold
+    persist_ticks: int = 3
+    convergence_weight: float = 0.0
+    convergence_ref: float | None = None  # 1/s
+    horizon_s: float = 0.0  # seconds of density trend added before scoring; 0 = no projection
 
     def __post_init__(self) -> None:
-        if self.critical_per_m2 <= 0 or self.area_assumed_m2 <= 0 or self.horizon_s < 0:
-            raise ValueError("critical density, area and horizon must be positive")
-        if not 0 < self.flag_at <= 1:
-            raise ValueError("flag_at must be in (0, 1]")
+        if not self.critical_density > 0:
+            raise ValueError("critical_density must be positive")
+        if not 0 < self.threshold <= 1 or self.persist_ticks < 1:
+            raise ValueError("threshold must be in (0, 1] and persist_ticks at least 1")
+        if self.convergence_weight < 0 or self.horizon_s < 0:
+            raise ValueError("convergence_weight and horizon_s cannot be negative")
+        if self.convergence_weight > 0 and not (self.convergence_ref or 0) > 0:
+            raise ValueError("a convergence weight needs a positive convergence_ref")
+
+    @classmethod
+    def from_yaml(cls, path: str | Path) -> RuleConfig:
+        data = yaml.safe_load(Path(path).read_text()) or {}
+        unknown = set(data) - {f.name for f in fields(cls)}
+        if unknown:
+            raise ValueError(f"unknown settings {sorted(unknown)}")
+        return cls(**data)
 
 
-GRADIENT_WEIGHT = 0.25  # share of the score the gradient term can add, before clipping
-
-
-def rule_score(feats: dict[str, np.ndarray], cfg: RuleConfig, area_m2: float | None
+def rule_score(density: np.ndarray, density_valid: np.ndarray, convergence: np.ndarray,
+               convergence_valid: np.ndarray, cfg: RuleConfig,
+               trend: np.ndarray | None = None, trend_valid: np.ndarray | None = None
                ) -> tuple[np.ndarray, dict[str, np.ndarray]]:
-    """``(risk in [0,1], contribution per feature)`` for the zone grid. NaN stays NaN."""
-    area = area_m2 or cfg.zone_area_m2 or cfg.area_assumed_m2
-    crit = cfg.critical_per_m2 * area  # people per zone at the critical density
-    parts = {
-        "density_mean": feats["density_mean"] / crit,
-        "density_trend": feats["density_trend"] * cfg.horizon_s / crit,
-        "density_gradient": GRADIENT_WEIGHT * feats["density_gradient"] / crit,
-    }
-    total = sum(parts.values())
-    return np.clip(total, 0.0, 1.0), parts
+    """``(risk, why)`` per zone, 0 to 1. ``why[feature]`` is the part of the score it caused.
+
+    Zones without a valid density get 0 here; the caller must treat them as unscored, not safe.
+    """
+    if cfg.horizon_s > 0:
+        if trend is None or trend_valid is None:
+            raise ValueError("a projection (horizon_s above 0) needs the density trend")
+        density_valid = density_valid & trend_valid
+        density = density + np.where(trend_valid, trend, 0.0) * cfg.horizon_s
+    d = np.where(density_valid, np.clip(density / cfg.critical_density, 0.0, 1.0), 0.0)
+    c = np.zeros(d.shape)
+    if cfg.convergence_weight > 0:
+        c = np.where(convergence_valid, np.clip(convergence / cfg.convergence_ref, 0.0, 1.0), 0.0)
+    risk = np.minimum(1.0, d * (1.0 + cfg.convergence_weight * c))
+    return risk, {"density": d, "convergence": risk - d}
