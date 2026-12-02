@@ -72,7 +72,11 @@ def video(request: HttpRequest, clip_id: str) -> HttpResponse:
         return HttpResponse(
             json.dumps({"detail": str(e)}), status=404, content_type="application/json"
         )
+    return serve_file(request, path)
 
+
+def serve_file(request: HttpRequest, path) -> HttpResponse:
+    """An mp4 file with byte-range support."""
     size = path.stat().st_size
     try:
         span = parse_range(request.headers.get("Range"), size)

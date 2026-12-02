@@ -717,7 +717,10 @@ def test_demo_clips_are_not_product_footage(monkeypatch):
     assert [c for _d, _l, _z, c in DRONES] == ["real01", "real02", "real03", "real04"]
 
 
-def test_footage_video_is_served_to_any_signed_in_role(api, footage_root):
+def test_footage_video_is_served_to_any_signed_in_role(api, footage_root, monkeypatch):
+    from apps.ops import footage as F
+
+    monkeypatch.setattr(F, "preview_path", lambda clip_id: F.store().video_path(clip_id))
     r = api("get", "footage/plaza/video", user="a.rahman")
     assert r.status_code == 200
     assert api("get", "footage/nobody/video", user="a.rahman").status_code == 404

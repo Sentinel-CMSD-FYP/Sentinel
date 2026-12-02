@@ -560,18 +560,20 @@ def footage(request):
 
 @require()
 def footage_video(request, clip_id):
-    """The video of a library clip, with byte ranges, for any signed in role: the drone page plays
-    the footage its drone replays. Demo clips are not in the library, so they are not served."""
-    from apps.clips.views import video
+    """A small preview video of a library clip, with byte ranges, for any signed in role: the
+    drone page plays the footage its drone replays. Demo clips are not in the library, so they
+    are not served."""
+    from apps.clips.views import serve_file
 
     from . import footage as F
 
     method(request, "GET")
     try:
         F.find(clip_id)
-    except NotFound:
-        raise ApiError(404, "NOT_FOUND", f"No footage with id {clip_id}.", "clipId") from None
-    return video(request, clip_id)
+        path = F.preview_path(clip_id)
+    except NotFound as e:
+        raise ApiError(404, "NOT_FOUND", str(e), "clipId") from None
+    return serve_file(request, path)
 
 
 @csrf_exempt

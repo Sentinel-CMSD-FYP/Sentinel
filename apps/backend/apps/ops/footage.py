@@ -80,3 +80,34 @@ def find(clip_id: str) -> dict:
         if entry["clipId"] == clip_id:
             return entry
     raise NotFound(f"no footage {clip_id!r}")
+
+
+PREVIEW_WIDTH = 640
+PREVIEW_SECONDS = 60
+
+
+def preview_path(clip_id: str) -> Path:
+    """A small browser video of a library clip (640 px wide, at most a minute, no sound), made on
+    first use and kept next to the clip as ``preview.mp4``. The full clips run to hundreds of MB,
+    too much for a phone through the tunnel; the models still read the full clip."""
+    import subprocess
+
+    from sentinel_ml.flow.export import find_ffmpeg
+
+    source = store().video_path(clip_id)
+    out = source.with_name("preview.mp4")
+    if out.exists() and out.stat().st_mtime >= source.stat().st_mtime:
+        return out
+    ffmpeg = find_ffmpeg()
+    if ffmpeg is None:
+        raise NotFound("no ffmpeg, so no preview can be made")
+    tmp = out.with_name("preview.tmp.mp4")
+    cmd = [ffmpeg, "-y", "-v", "error", "-i", str(source), "-t", str(PREVIEW_SECONDS), "-an",
+           "-vf", f"scale={PREVIEW_WIDTH}:-2", "-c:v", "libx264", "-preset", "veryfast",
+           "-crf", "30", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmp)]
+    done = subprocess.run(cmd, capture_output=True, text=True)
+    if done.returncode != 0:
+        tmp.unlink(missing_ok=True)
+        raise NotFound(f"preview failed: {done.stderr[-200:]}")
+    tmp.replace(out)
+    return out
