@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { resolveBackendConfig } from '@/http/backendConfig'
+import { getSentinelClient } from '@/store'
 
 type Props = {
   clipId: string | null
@@ -10,7 +10,7 @@ type Props = {
 /**
  * The real footage a drone replays, played in a loop next to the numbers the models read from it.
  * The clip comes from the backend's clip library (the same file the drone's stream reads). It is
- * fetched with the tunnel header so a free ngrok tunnel does not answer with its warning page.
+ * fetched through the signed in client, so it needs a session and works through the tunnel.
  * The player is muted and has no controls that upload anything; nothing is sent back.
  */
 export default function FootageView(props: Props) {
@@ -24,27 +24,21 @@ function Player({ clipId, clipName, estimatedPeople }: Props) {
 
   useEffect(() => {
     if (!clipId) return
-    const controller = new AbortController()
+    let cancelled = false
     let objectUrl: string | null = null
-    const base = resolveBackendConfig().apiBase
-    fetch(`${base}/api/v1/clips/${encodeURIComponent(clipId)}/video`, {
-      signal: controller.signal,
-      headers: { 'ngrok-skip-browser-warning': '1' },
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error(`The server answered ${res.status}.`)
-        return res.blob()
-      })
+    getSentinelClient()
+      .getFootageVideo(clipId)
       .then((blob) => {
+        if (cancelled) return
         objectUrl = URL.createObjectURL(blob)
         setUrl(objectUrl)
       })
       .catch((err: unknown) => {
-        if (controller.signal.aborted) return
+        if (cancelled) return
         setError(err instanceof Error ? err.message : 'The footage could not be loaded.')
       })
     return () => {
-      controller.abort()
+      cancelled = true
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [clipId])

@@ -715,3 +715,10 @@ def test_demo_clips_are_not_product_footage(monkeypatch):
     from apps.ops.seed import DRONES
 
     assert [c for _d, _l, _z, c in DRONES] == ["real01", "real02", "real03", "real04"]
+
+
+def test_footage_video_is_served_to_any_signed_in_role(api, footage_root):
+    r = api("get", "footage/plaza/video", user="a.rahman")
+    assert r.status_code == 200
+    assert api("get", "footage/nobody/video", user="a.rahman").status_code == 404
+    assert api("get", "footage/no_video/video", user="a.rahman").status_code == 404

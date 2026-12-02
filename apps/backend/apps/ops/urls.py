@@ -30,6 +30,7 @@ urlpatterns = [
     path("drones/<str:drone_id>/assignment", views.drone_assignment),
     path("drones/<str:drone_id>/source", views.drone_source),
     path("footage", views.footage),
+    path("footage/<str:clip_id>/video", views.footage_video),
     path("alerts", views.alerts),
     path("alerts/<str:alert_id>", views.alert_detail),
     path("alerts/<str:alert_id>/acknowledge", views.acknowledge),

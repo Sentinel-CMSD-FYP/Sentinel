@@ -310,6 +310,16 @@ export class HttpSentinelClient implements SentinelClient {
     return this.request('GET', '/footage')
   }
 
+  async getFootageVideo(clipId: string): Promise<Blob> {
+    const headers: Record<string, string> = { 'ngrok-skip-browser-warning': '1' }
+    if (this.session) headers.Authorization = `Bearer ${this.session.accessToken}`
+    const response = await this.fetchImpl(this.url(`/footage/${encodeURIComponent(clipId)}/video`), { headers }).catch(
+      () => Promise.reject(unreachable()),
+    )
+    if (!response.ok) throw new SentinelHttpError(response.status, 'NOT_FOUND', 'The footage could not be loaded.')
+    return response.blob()
+  }
+
   setDroneSource(droneId: string, request: DroneSourceRequest): Promise<Drone> {
     const path = `/drones/${encodeURIComponent(droneId)}/source`
     if (!('file' in request)) return this.request('POST', path, { body: request })

@@ -387,6 +387,10 @@ export class MockSentinelClient implements SentinelClient {
     return []
   }
 
+  async getFootageVideo(clipId: string): Promise<Blob> {
+    return this.apiError('NOT_FOUND', `The demo data has no footage (${clipId}).`, 'clipId')
+  }
+
   async setDroneSource(droneId: string, request: DroneSourceRequest): Promise<Drone> {
     void request
     return this.apiError('NOT_FOUND', `The demo data cannot replay footage (drone ${droneId}).`, 'clipId')

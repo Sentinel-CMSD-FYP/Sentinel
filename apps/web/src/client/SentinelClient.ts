@@ -69,6 +69,8 @@ export interface SentinelClient {
   assignDrone(droneId: string, target: ZoneTarget): Promise<Drone>
   /** The footage library on the GPU machine (administrator and drone operator). */
   getFootage(): Promise<FootageClip[]>
+  /** The video of a library clip, for the drone page (any signed in role). */
+  getFootageVideo(clipId: string): Promise<Blob>
   /** Set the video a drone replays; its stream restarts on the new source. */
   setDroneSource(droneId: string, request: DroneSourceRequest): Promise<Drone>
   queryAlerts(query: AlertQuery): Promise<Page<Alert>>
