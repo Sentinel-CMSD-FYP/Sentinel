@@ -57,3 +57,9 @@ cause. The newest frame reaches the engine within 0.65 s (inside the 1 s goal); 
 the density model time share the rest. Reaching 1 s at p95 needs a faster density model (a smaller
 input or TensorRT) or a tick faster than 1 Hz, which the SRS fixes at 1 Hz. The lag knob stays
 configurable (`SENTINEL_MAX_LAG_S`, default 1.0). This is a known gap, recorded in the tick list.
+
+Root cause confirmed afterwards: one stream alone has density ready 0.08 s and flow 0.34 s after
+capture; with four streams the GPU sits at 90 to 100 percent utilisation and density is ready 0.5 s
+after capture. The delay is GPU throughput shared by four streams (flow costs about four times the
+density model), not queueing or the tick. The next lever is less GPU work per second (flow at a
+lower rate, or a smaller input), which changes risk inputs and needs an F1 check first; not done.
