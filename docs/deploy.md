@@ -30,9 +30,13 @@ Two things are configured rather than measured, and the UI says so:
   zone assignment, and battery and registration read "No telemetry";
 * the camera: an assumed altitude of 57.4 m with a 69.71 degree lens, which makes the 1920 px
   frame 80 m wide, so every 120 px zone of the density and risk grids is one 5 m cell.
+  This is site geometry and differs from the 60 m and 84 degrees assumed for footage without a
+  camera (`ml/configs/risk.yaml`); see decision 0033.
 
-The DroneCrowd crowds stay far below the alert threshold (peak risk about 0.35 against 0.70), so
-alerts are rare with this footage. That is the honest reading; lowering a zone's threshold in
+The DroneCrowd crowds stay far below the alert threshold: the densest annotated zone of the test
+clips is about 1.4 people per m2 at this camera against a critical 5 (decision 0023), so a risk of
+about 0.28 at most against 0.70, and alerts are rare with this footage. Risk here is scored from
+A's counts alone (`count_rule` `a_only`, decision 0033). That is the honest reading; lowering a zone's threshold in
 Configuration, Thresholds is the way to see the alert path during a demo.
 
 ## Locally
