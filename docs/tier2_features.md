@@ -34,7 +34,7 @@ is "not enough history" (`valid` 0, drawn grey), never "low risk".
 `registry.build_modules(["risk"])` builds the whole chain (density, flow, points, tracks).
 `build_modules(["risk"], live=True)`, used by the live streams, builds density and flow only;
 naming `points` or `tracks` as well makes live risk read them (`LIVE_NEEDS`, `OPTIONAL_READS`).
-Live, risk runs in its own thread and waits up to `wait_s` (3 s) for a slower model's sample
+Live, risk runs in its own thread and waits up to `wait_s` (1 s, the site engine drops samples older than 2 s) for a slower model's sample
 before it scores with what exists.
 
 ## Settings (all starting values, none tuned, see 0022 and 0023)

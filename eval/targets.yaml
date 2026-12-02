@@ -18,6 +18,13 @@ tier2:   # docs/decisions/0027. PROPOSED, not signed by the team yet
   median_lead_time_s_min: 5
   false_alarms_per_stream_hour_max: 6
   min_events_per_split: 30
+  risk_delay_p95_s_max: 1.0   # live, at 4 streams; wait_s of the risk module is 1 s
+  proxy:   # section 9, DroneCrowd annotations, a proxy and never a risk result
+    window_ticks: 3
+    persist_ticks: 1
+    level_share_of_val_zone_ticks: 0.05   # c_p: the density 5 percent of val zone ticks reach
+    level_rounding_per_m2: 0.05
+    level_sensitivity: [0.5, 1.5]
   operating_point:
     persist_ticks: [1, 3, 5]
     window_ticks: [5, 10, 20]

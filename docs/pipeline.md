@@ -49,7 +49,7 @@ see `docs/layers/layers.md` and decisions 0022 and 0023).
 the requested modules (`OPTIONAL_READS`); it runs in its own thread. With density and flow only
 (the live site engine) the zone counts come from A (`count_rule` `a_only` in the layer header)
 and stop and go is invalid. It scores each one second tick 5 frames late (`tick_offset`), and
-live it waits up to `wait_s` (3 s) for a slower model's sample before it scores with what exists.
+live it waits up to `wait_s` (1 s) for a slower model's sample before it scores with what exists.
 Config: `ml/configs/risk.yaml` (features), `risk_score.yaml` (rule), `risk_scorer.yaml` (the
 scorer: the rule until a trained model plugs in through `sentinel_ml.risk.scorer.load_scorer`).
 

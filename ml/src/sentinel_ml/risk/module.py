@@ -49,7 +49,7 @@ class RiskModule:
 
     def __init__(self, density, flow, points=None, tracks=None, cfg: FeatureConfig | None = None,
                  rule: RuleConfig | None = None, fps: float | None = None,
-                 camera: dict | None = None, scorer=None, wait_s: float = 3.0) -> None:
+                 camera: dict | None = None, scorer=None, wait_s: float = 1.0) -> None:
         if not fps or fps <= 0:
             raise ValueError("the risk module needs the clip's fps")
         if tracks is not None and points is None:
