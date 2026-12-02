@@ -8,3 +8,7 @@ jsonschema>=4.20  # docs/layers/validate.py: every layer is checked against its 
 channels>=4.2  # the site map WebSocket /ws/v1/sites/<id>/live/ (apps.ops)
 websockets>=13  # WebSocket support of uvicorn
 daphne>=4.1  # needed by channels.testing in tests/test_ops.py
+numpy>=1.26  # apps.ops.engine and the pipeline read the layers as arrays
+opencv-python-headless>=4.9  # sentinel_ml (video, flow) imported by apps.pipeline
+pyyaml>=6.0  # sentinel_ml configs
+scipy>=1.11  # sentinel_ml
