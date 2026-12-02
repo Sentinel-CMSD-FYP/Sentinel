@@ -132,3 +132,16 @@ Operations:
 * Phase 4h is building a gate, not tuning one.
 * Model B epoch 5 is not a fix here: higher than released on real01 (1.2 times the points), lower on
   the other three.
+
+## 6. Crops and pre fill for the labels (phase 3 start)
+
+Owner decision (2026.12.02): the owner corrects points that Claude pre fills; the camera stays
+assumed (altitude, field of view, source and licence are not known). Crops: 32 of 960 x 540, rule
+in `eval/real_footage_labels.py` and `eval/labels/real_footage/crops.json` (fixed before any
+label). Pre fill: Model B released on each crop at four scales (crop pixels 1, 1/2, 1/3, 1/4 on B's
+input). Finding: B finds fewer people the more the crop is shrunk (real01: 4 to 113 points at
+scale 1, nearly none at 1/2 and below), and on the 4K and portrait crops it finds 0 to 16 at any
+scale while the dense crops hold roughly 150 to 300 people by eye. So shrinking the input does not
+rescue B; its failure here is the view and the look of the scene (oblique, large, varied people),
+not only the size. Experiment 4a keeps its scale variants but cannot be expected to fix B; a B
+fine tune on real crops or relying on A for these scenes are the candidates to test.
