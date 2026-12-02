@@ -61,7 +61,7 @@ export default function FootprintMap({
       className={className}
     >
       <FootageUnderlay clipId={clipId} bounds={footprintBounds(footprintCells, 0)} />
-      <CellLayer cells={cells} cellSizeM={CELL_SIZE_M} onCellClick={onCellClick} opacity={clipId ? 0.55 : 1} />
+      <CellLayer cells={cells} cellSizeM={CELL_SIZE_M} onCellClick={onCellClick} opacity={clipId ? 0.45 : 1} />
     </SiteMap>
   )
 }

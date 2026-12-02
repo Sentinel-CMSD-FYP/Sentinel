@@ -106,7 +106,7 @@ export default function S02LiveMap() {
               and the alert sheet open below, an unbounded flex child would
               shrink to a sliver on a short phone. Below the floor the page
               scrolls instead. */}
-          <div className="relative min-h-0 flex-1 overflow-y-auto p-3">
+          <div className="relative min-h-0 flex-[3] overflow-y-auto p-3">
             {!running ? <LiveEmptyState canAssign={canAssign} droneId={idleDroneId} /> : (
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {runningDrones.map((drone) => {
@@ -115,7 +115,7 @@ export default function S02LiveMap() {
                   return (
                     <figure key={drone.droneId} className="rounded border border-border">
                       <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-2 py-1.5">
-                        <span className="text-sm font-medium">
+                        <span className="text-sm font-medium leading-tight">
                           {zoneName ? `${zoneName}, ` : ''}
                           <Link to={`/fleet/${drone.droneId}`} className="underline">{drone.droneId}</Link>
                         </span>
@@ -124,7 +124,8 @@ export default function S02LiveMap() {
                       <FootprintMap
                         footprintCells={drone.footprintCells}
                         cellsById={cellsById}
-                        className="h-56 w-full md:h-64"
+                        className="h-64 w-full"
+                        padCells={1}
                         clipId={identity?.sourceClipId ?? null}
                         onCellClick={setInspectedCellId}
                       />
@@ -136,7 +137,7 @@ export default function S02LiveMap() {
             {running ? <MapLegend /> : null}
           </div>
 
-          <div className="hidden shrink-0 border-t border-border md:block">
+          <div className="hidden max-h-[38%] shrink-0 overflow-y-auto border-t border-border md:block">
             <ZoneStrip zones={zoneSummaries} linkToDetail={canOpenZoneDetail} />
           </div>
         </div>
