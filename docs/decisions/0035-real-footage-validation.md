@@ -145,3 +145,32 @@ scale while the dense crops hold roughly 150 to 300 people by eye. So shrinking 
 rescue B; its failure here is the view and the look of the scene (oblique, large, varied people),
 not only the size. Experiment 4a keeps its scale variants but cannot be expected to fix B; a B
 fine tune on real crops or relying on A for these scenes are the candidates to test.
+
+## 7. Labels by Claude and the baseline count error on the development clips
+
+Owner decision (2026.12.02 night): Claude counts the crops now; Ahmar adds or corrects head points
+later (roadmap, "LATER STEP FOR AHMAR"), which will give F1, precision and recall.
+
+Labels: `eval/labels/real_footage/counts_claude.json`, all 32 crops, people per cell of a 4 x 4
+grid, each quarter of a crop viewed enlarged 2 times, counted by the head; heads hidden under
+umbrellas, tents or trees are not guessed. Single annotator, rough. Repeatability: 3 crops counted
+again from another view gave 1007 and 1000, 481 and 500, 414 and 448 (differences 0.7, 4.0 and
+8.2 percent). Crops hold 0 to 1007 people; two are empty or nearly so (real03_f100 road, 0;
+real02_f675 bushland, 6) and check false counts.
+
+Baseline on the development crops (`eval/real_footage_counts.py --split dev`, released config,
+no change made; the held out clips are not scored yet):
+
+| clip | model | MAE | bias | mean relative error | people, labels against model |
+|---|---|---|---|---|---|
+| real01 | A | 270.1 | -197.9 | 0.334 | 6341 against 4758 |
+| real01 | B released | 736.1 | -736.1 | 0.924 | 6341 against 452 |
+| real01 | B epoch 5 | 699.4 | -699.4 | 0.876 | 6341 against 746 |
+| real02 | A | 158.1 | -158.1 | 0.610 | 2483 against 1219 |
+| real02 | B released | 309.9 | -309.9 | 0.999 | 2483 against 4 |
+| real02 | B epoch 5 | 310.0 | -310.0 | 0.999 | 2483 against 3 |
+
+Reading: A is the usable model here and undercounts by about a third (real01, top down) to more
+than half (real02, oblique, people large). B misses nearly everyone at any scale; epoch 5 helps
+only on real01. With labels this rough, a phase 4 change is kept only if the dev MAE falls by at
+least 10 percent (more than the repeat differences above) and the DroneCrowd val guard holds.
