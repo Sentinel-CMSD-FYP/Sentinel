@@ -7,6 +7,7 @@ import type { CellObservation, Drone, DroneUpdate } from '@/domain/types'
 import { getSentinelClient, useCellsById, useConfigStore, useCurrentRole, useDrones } from '@/store'
 import { CAPABILITY, hasCapability } from '@/auth/permissions'
 import FootprintMap from './fleet/FootprintMap'
+import FootagePreset from './fleet/FootagePreset'
 import { footprintStats, formatDuration, overlappingCells } from './fleet/droneStats'
 import AssignDrone from '@/dialogs/AssignDrone'
 import { batteryLabel } from '@/components/telemetryLabels'
@@ -157,6 +158,7 @@ export default function S06DroneFleet() {
         {/* FR9.8, shown rather than spelled out: readings belong to cells,
             zones group cells, and a drone crosses between them. */}
         <CellZoneDiagram className="mt-2 max-w-sm" />
+        {canAssign && drones.length > 0 ? <FootagePreset droneIds={drones.map((d) => d.droneId)} /> : null}
 
         <div role="tablist" aria-label="Fleet views" className="mt-3 flex gap-1 border-b border-border">
           {TABS.map((t) => (

@@ -177,8 +177,17 @@ export interface FootageClip {
   frameSize: [number, number]
   frames: number
   durationS: number | null
-  /** Null when the clip states no camera: the assumed 60 m and 84 degrees then apply. */
-  camera: { altitude_m: number; hfov_deg: number; altitude_source?: string } | null
+  /**
+   * Null when the clip states no camera: the assumed 60 m and 84 degrees then apply. A clip
+   * without a stated altitude may carry only scaleFits: the ground scale measured from people and
+   * vehicles in the video (decision 0035 section 11), which risk then uses.
+   */
+  camera: {
+    altitude_m?: number
+    hfov_deg?: number
+    altitude_source?: string
+    scale_fits?: unknown[]
+  } | null
 }
 
 /** What to set as a drone's source: a library clip, the seeded clip again, or a new video. */

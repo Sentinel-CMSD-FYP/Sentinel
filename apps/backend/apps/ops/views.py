@@ -636,6 +636,11 @@ def _ingest_upload(request) -> dict:
         shutil.rmtree(root / clip_id, ignore_errors=True)
         raise ApiError(400, "VALIDATION", f"The video is longer than {F.MAX_DURATION_S / 60:.0f} "
                        "minutes.", "file")
+    if not camera:  # no stated altitude: measure the ground scale for risk (0035 section 11)
+        from apps.clips.store import ClipStore
+        from apps.pipeline.runner import ensure_ground_scale
+
+        ensure_ground_scale(ClipStore(root), clip_id, settings.PIPELINE_DEVICE)
     return F.find(clip_id)
 
 

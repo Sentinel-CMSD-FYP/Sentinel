@@ -58,7 +58,7 @@ def detect(frames, fps: float, cfg: GroundScaleConfig, device: str | None = None
     dev = device or cfg.device
     out = {}
     for fid, frame in enumerate(frames):
-        if fid % step:
+        if fid % step or frame is None:
             continue
         # at the frame's own size: downscaling a 4K view loses the small people in the crowd and
         # leaves the large ones at its edges (raised, near), which overstates the scale (0035 s.11)
@@ -74,6 +74,26 @@ def detect(frames, fps: float, cfg: GroundScaleConfig, device: str | None = None
                       if size == imgsz or k != "person"]
         out[fid] = found
     return out
+
+
+def sampled_frames(video: str, fps: float, every_s: float):
+    """Every frame of ``video`` as ``None`` except one per ``every_s`` seconds, which is decoded:
+    ``grab`` skips the colour conversion of the others, so a long 4K video stays quick."""
+    import cv2
+
+    step = max(1, round(every_s * fps))
+    cap = cv2.VideoCapture(str(video))
+    try:
+        fid = 0
+        while cap.grab():
+            if fid % step == 0:
+                ok, frame = cap.retrieve()
+                yield frame if ok else None
+            else:
+                yield None
+            fid += 1
+    finally:
+        cap.release()
 
 
 def measure_clip(frames, fps: float, frame_size: tuple[int, int], cfg: GroundScaleConfig,

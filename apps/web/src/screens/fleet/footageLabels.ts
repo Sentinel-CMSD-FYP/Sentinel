@@ -12,9 +12,36 @@ export function sourceStatusLabel(source: Drone['source']): { text: string; fail
 
 export function cameraLabel(clip: FootageClip | undefined): string {
   if (!clip) return 'Camera unknown'
-  if (!clip.camera) return 'No camera stated: the drone keeps its current camera, which is assumed'
-  const how = clip.camera.altitude_source === 'stated' ? 'stated' : 'assumed'
-  return `Camera ${how}: ${clip.camera.altitude_m} m, ${clip.camera.hfov_deg} degrees`
+  const camera = clip.camera
+  const measured = (camera?.scale_fits?.length ?? 0) > 0
+  const stated = camera?.altitude_m !== undefined && camera.altitude_source !== 'assumed'
+  if (camera && stated) {
+    const how = camera.altitude_source === 'stated' ? 'stated' : 'assumed'
+    return `Camera ${how}: ${camera.altitude_m} m, ${camera.hfov_deg} degrees`
+  }
+  if (measured) return 'Ground scale measured from the people and vehicles in the video'
+  if (!camera || camera.altitude_m === undefined) {
+    return 'No camera stated: the drone keeps its current camera, which is assumed'
+  }
+  return `Camera assumed: ${camera.altitude_m} m, ${camera.hfov_deg} degrees`
+}
+
+/** The four real drone videos and the drones that replay them in the preset. */
+export const REAL_FOOTAGE_PRESET: readonly { droneId: string; clipId: string }[] = [
+  { droneId: 'D-01', clipId: 'real01' },
+  { droneId: 'D-02', clipId: 'real02' },
+  { droneId: 'D-03', clipId: 'real03' },
+  { droneId: 'D-04', clipId: 'real04' },
+]
+
+/** The preset pairs whose drone exists and whose clip is in the library, in preset order. */
+export function presetPlan(
+  droneIds: readonly string[],
+  library: readonly FootageClip[],
+): { droneId: string; clipId: string }[] {
+  const clips = new Set(library.map((c) => c.clipId))
+  const drones = new Set(droneIds)
+  return REAL_FOOTAGE_PRESET.filter((p) => drones.has(p.droneId) && clips.has(p.clipId))
 }
 
 /**

@@ -222,11 +222,12 @@ def ensure_ground_scale(store: ClipStore, clip_id: str, device: str | None = Non
         return None
     from dataclasses import replace as with_fields
 
-    from sentinel_ml.flow.sources import open_frames
+    from sentinel_ml.geometry.known_objects import sampled_frames
 
     try:
-        frames, _, size = open_frames(video)
-        fits, summary = measure_clip(frames, float(clip["fps"]), tuple(size),
+        fps = float(clip["fps"])
+        frames = sampled_frames(str(video), fps, cfg.every_s)
+        fits, summary = measure_clip(frames, fps, tuple(clip["frame_size"]),
                                      with_fields(cfg, weights=str(weights)), device)
     except Exception as e:  # noqa: BLE001  the models still run, with the assumed camera
         logger.error("ground scale of %s failed: %s", clip_id, e)
