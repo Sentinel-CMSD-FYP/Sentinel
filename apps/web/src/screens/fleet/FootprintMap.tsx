@@ -54,14 +54,30 @@ export default function FootprintMap({
     )
   }
 
+  if (clipId) {
+    // The footage fills the whole panel: the map is framed on the footprint exactly and the panel
+    // has the footprint's shape, so no grey ground is left around the video.
+    const cols = cells.map((c) => c.col)
+    const rows = cells.map((c) => c.row)
+    const w = Math.max(...cols) - Math.min(...cols) + 1
+    const h = Math.max(...rows) - Math.min(...rows) + 1
+    return (
+      <div className="relative w-full overflow-hidden bg-black" style={{ aspectRatio: `${w} / ${h}`, maxHeight: '70vh' }}>
+        <SiteMap groundExtentM={site?.groundExtentM ?? SITE_EXTENT_M} focusBounds={footprintBounds(footprintCells, 0)} className="size-full">
+          <FootageUnderlay clipId={clipId} bounds={footprintBounds(footprintCells, 0)} />
+          <CellLayer cells={cells} cellSizeM={CELL_SIZE_M} onCellClick={onCellClick} opacity={0.4} />
+        </SiteMap>
+      </div>
+    )
+  }
+
   return (
     <SiteMap
       groundExtentM={site?.groundExtentM ?? SITE_EXTENT_M}
       focusBounds={footprintBounds(footprintCells, padCells)}
       className={className}
     >
-      <FootageUnderlay clipId={clipId} bounds={footprintBounds(footprintCells, 0)} />
-      <CellLayer cells={cells} cellSizeM={CELL_SIZE_M} onCellClick={onCellClick} opacity={clipId ? 0.45 : 1} />
+      <CellLayer cells={cells} cellSizeM={CELL_SIZE_M} onCellClick={onCellClick} />
     </SiteMap>
   )
 }
