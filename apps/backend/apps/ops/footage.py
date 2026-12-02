@@ -42,11 +42,24 @@ def library_rank(clip_id: str) -> int:
     return 1 if clip_id.startswith("seq") else 0
 
 
+def is_demo_clip(clip_id: str) -> bool:
+    """The DroneCrowd samples (``seq...``) and old live recordings (``live_...``) are test and
+    evaluation data, not product footage: the library never offers them to a drone. Set
+    ``SHOW_DEMO_CLIPS=1`` to list them again for development."""
+    import os
+
+    if os.environ.get("SHOW_DEMO_CLIPS") == "1":
+        return False
+    return clip_id.startswith(("seq", "live_"))
+
+
 def library() -> list[dict]:
     """Every clip with a video, as the API shows it, in ``library_rank`` order."""
     s = store()
     out = []
     for c in s.list_clips():
+        if is_demo_clip(c["clip_id"]):
+            continue
         try:
             clip = s.get_clip(c["clip_id"])
         except NotFound:

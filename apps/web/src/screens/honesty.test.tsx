@@ -58,9 +58,9 @@ describe('the interface never shows a number it cannot justify', () => {
     ).toBeInTheDocument()
   })
 
-  it('the per-drone screen states that no imagery is carried anywhere', () => {
+  it('the per-drone screen states that the live path carries no imagery', () => {
     renderAt(<S07PerDroneView />, '/fleet/:droneId', '/fleet/D-01')
-    expect(screen.getByText(/no imagery is transmitted, stored or displayed/i)).toBeInTheDocument()
+    expect(screen.getByText(/no live imagery is sent over the live path/i)).toBeInTheDocument()
   })
 
   it('replay states the sample resolution it is drawing at', () => {

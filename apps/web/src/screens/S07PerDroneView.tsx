@@ -9,6 +9,7 @@ import { getSentinelClient, useCellsById, useConfigStore, useCurrentRole, useDro
 import { CAPABILITY, hasCapability } from '@/auth/permissions'
 import FootprintMap from './fleet/FootprintMap'
 import FootageSource from './fleet/FootageSource'
+import FootageView from './fleet/FootageView'
 import { footprintStats, formatDuration } from './fleet/droneStats'
 import AssignDrone from '@/dialogs/AssignDrone'
 import { NO_TELEMETRY, batteryLabel } from '@/components/telemetryLabels'
@@ -167,14 +168,19 @@ export default function S07PerDroneView() {
       </header>
 
       <div className="grid gap-4 p-4 lg:grid-cols-2">
+        <FootageView
+          clipId={identity?.sourceClipId ?? null}
+          clipName={identity?.sourceClipId ?? ''}
+          estimatedPeople={stats.estimatedPeople}
+        />
         <section>
           <h2 className="mb-2 text-lg font-semibold">Footprint</h2>
           <div className="h-72 overflow-hidden rounded border border-border">
             <FootprintMap footprintCells={drone.footprintCells} cellsById={cellsById} className="size-full" />
           </div>
           <p className="mt-2 text-xs text-ink-muted">
-            The live path carries per-cell summaries only. No imagery is transmitted, stored or displayed anywhere in
-            this system.
+            The live path carries per cell summaries only. The footage above is the stored clip the drone replays,
+            played from the clip library; no live imagery is sent over the live path.
           </p>
         </section>
 

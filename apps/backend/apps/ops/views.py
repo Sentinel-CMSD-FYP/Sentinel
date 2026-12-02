@@ -7,6 +7,8 @@ the permission matrix of SRS 2.4 (``constants.CAPABILITIES``).
 
 from __future__ import annotations
 
+import os
+
 import json
 import math
 import statistics
@@ -132,8 +134,11 @@ def login(request):
                        "Too many failed sign ins. Wait 15 minutes and try again.", "password")
     account = M.Account.objects.filter(username=username).first()
     # FR10.1: unknown user, wrong password and deactivated account fail the same way.
+    # SENTINEL_AUTH_OFF=1: a known, active username signs in with any password. Temporary, for
+    # browser checks by Claude (Ahmar, 2026.12.02); never set it for a real deployment.
+    auth_off = os.environ.get("SENTINEL_AUTH_OFF") == "1"
     if (account is None or not account.active
-            or not check_password(str(data.get("password", "")), account.password)):
+            or not (auth_off or check_password(str(data.get("password", "")), account.password))):
         for k, _ in keys:
             if not cache.add(k, 1, LOGIN_LOCK_S):
                 try:
@@ -571,7 +576,11 @@ def drone_source(request, drone_id):
     else:
         data = body(request)
         if data.get("reset"):
-            clip_id, camera = F.DEFAULT_SOURCE.get(drone_id, ""), F.seed_camera()
+            clip_id = F.DEFAULT_SOURCE.get(drone_id, "")
+            try:
+                camera = F.find(clip_id)["camera"] or F.seed_camera()
+            except NotFound:
+                camera = F.seed_camera()
         else:
             clip_id = str(data.get("clipId") or "")
             if not clip_id:

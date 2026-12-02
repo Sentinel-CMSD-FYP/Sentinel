@@ -53,12 +53,12 @@ USERS = [
     ("n.hassan", C.IT, True),
     ("k.javed", C.COORDINATOR, False),
 ]
-# drone, label, zone, source clip (in CLIPS_ROOT)
+# drone, label, zone, source clip (in CLIPS_ROOT): the four real drone videos, real01 to real04
 DRONES = [
-    ("D-01", "Aqaba basin", "zone-b", "seq023"),
-    ("D-02", "West deck", "zone-a", "seq011"),
-    ("D-03", "Wusta", "zone-c", "seq071"),
-    ("D-04", "East deck", "zone-a", "seq070"),
+    ("D-01", "Aqaba basin", "zone-b", "real01"),
+    ("D-02", "West deck", "zone-a", "real02"),
+    ("D-03", "Wusta", "zone-c", "real03"),
+    ("D-04", "East deck", "zone-a", "real04"),
 ]
 
 

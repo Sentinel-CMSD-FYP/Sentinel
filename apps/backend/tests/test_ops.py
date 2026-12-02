@@ -95,7 +95,7 @@ def test_footprint_maps_image_top_to_north():
 def test_cells_need_thirty_seconds_of_dwell_before_a_score(engine):
     out = run(engine, 5, risk=0.2)
     s = states(out["cells"])
-    assert s[C.OBSERVED] == 0 and s[C.NOT_ENOUGH_DWELL] == 4 * 144 - overlap(engine)
+    assert s[C.OBSERVED] == 0 and s[C.NOT_ENOUGH_DWELL] == sum(len(d.footprint.cells()) for d in engine.drones.values()) - overlap(engine)
     out = run(engine, 32, start_s=1_000_005.0, risk=0.2)
     assert states(out["cells"])[C.OBSERVED] > 0
     cell = next(c for c in out["cells"] if c["observationState"] == C.OBSERVED)
@@ -568,7 +568,7 @@ def test_a_library_clip_becomes_the_drones_source_and_is_audited(api, engine, re
     assert M.Drone.objects.get(drone_id="D-02").source_clip == "plaza"
     entry = M.AuditEntry.objects.get(action="SET_DRONE_SOURCE")
     assert (entry.actor_id, entry.target_id) == ("m.tariq", "D-02")
-    assert entry.previous_value == {"clipId": "seq011"} and entry.new_value == {"clipId": "plaza"}
+    assert entry.previous_value == {"clipId": "real02"} and entry.new_value == {"clipId": "plaza"}
     assert api("post", "drones/D-02/source", user="a.rahman",
                data={"clipId": "plaza"}).status_code == 403
 
@@ -593,7 +593,7 @@ def test_reset_restores_the_seeded_clip_and_bad_requests_are_refused(api, engine
                                                                      footage_root):
     api("post", "drones/D-02/source", user="m.tariq", data={"clipId": "plaza"})
     r = api("post", "drones/D-02/source", user="m.tariq", data={"reset": True})
-    assert r.status_code == 200 and r.json()["sourceClipId"] == "seq011"
+    assert r.status_code == 200 and r.json()["sourceClipId"] == "real02"
     assert api("post", "drones/D-02/source", user="m.tariq",
                data={"clipId": "nobody"}).status_code == 404
     assert api("post", "drones/D-02/source", user="m.tariq",
@@ -662,7 +662,7 @@ def test_unusable_uploads_are_refused_and_leave_nothing_behind(client, engine, r
     r = upload(client, "D-03", "big.mp4", b"x" * 10)
     assert r.status_code == 413 and r.json()["error"]["code"] == "TOO_LARGE"
     assert {p.name for p in footage_root.iterdir()} == before
-    assert recorded == [] and engine.drones["D-03"].clip_id == "seq071"
+    assert recorded == [] and engine.drones["D-03"].clip_id == "real03"
 
 
 def test_footage_library_puts_real_footage_first():
@@ -703,3 +703,15 @@ def test_cells_use_the_measured_ground_scale_of_the_footage(engine):
     out = run(engine, 33, risk=0.2)
     cell = next(c for c in out["cells"] if c["observationState"] == C.OBSERVED)
     assert cell["densityPerSqM"] == pytest.approx(5.0 / 144, abs=1e-3)
+
+
+def test_demo_clips_are_not_product_footage(monkeypatch):
+    from apps.ops import footage as F
+
+    assert F.is_demo_clip("seq011") and F.is_demo_clip("live_demo48")
+    assert not F.is_demo_clip("real01") and not F.is_demo_clip("upload_x")
+    monkeypatch.setenv("SHOW_DEMO_CLIPS", "1")
+    assert not F.is_demo_clip("seq011")
+    from apps.ops.seed import DRONES
+
+    assert [c for _d, _l, _z, c in DRONES] == ["real01", "real02", "real03", "real04"]
