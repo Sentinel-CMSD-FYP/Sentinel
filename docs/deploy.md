@@ -162,3 +162,25 @@ remembers it; `?api=` with nothing after it goes back to the built in address.
 | --- | --- |
 | backend | `cd apps/backend && PYTHONPATH=../../ml/src ../../../.venv/bin/python -m pytest` |
 | frontend | `cd apps/web && npm test && npm run lint && npm run build` |
+
+### Checks against the running site
+
+Both scripts sign their own short lived tokens with the server's secret, so they need the same
+environment as the server and no password. They never change state, except that the soak can set
+one drone's footage and put it back.
+
+```
+set -a; . ../.secrets/site.env; set +a
+export PYTHONPATH=$PWD/ml/src:$PWD/apps/backend
+../.venv/bin/python eval/pipeline/load_check.py --rounds 30 --workers 8
+../.venv/bin/python eval/pipeline/soak_check.py --minutes 10 --assign D-03=seq023 --reset-after
+```
+
+* `load_check.py` asks every GET endpoint of the site API many times at once and prints latency
+  percentiles and status codes. A 5xx, a timeout or a refused connection fails it. On 2026.12.02 with
+  4 streams running: about 120 requests per second, no failure; the slowest endpoint is `replay`
+  (10 minutes of history: 0.1 s alone, about 1.2 s with 12 callers at once, one Python process).
+* `soak_check.py` holds a WebSocket for the given minutes and checks the acceptance list of the
+  roadmap: socket stays up, sample age p95 (at most 2 s), the end to end latency p95 the server
+  reports (at most 1 s), every stream running, every service ONLINE, GPU memory flat. It does not
+  replace the browser run (console errors, screens, a phone).
