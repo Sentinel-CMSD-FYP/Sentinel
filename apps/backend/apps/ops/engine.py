@@ -31,7 +31,7 @@ import threading
 import time
 from collections import deque
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -578,7 +578,7 @@ class Engine:
             M.ThresholdSet.objects.create(
                 site=self.site, zone_id=zone_id, risk_threshold=C.DEFAULT_ALERT_THRESHOLD,
                 density_threshold=C.DEFAULT_DENSITY_THRESHOLD, version=1, changed_by="system",
-                changed_at=datetime.fromtimestamp(now / 1000, timezone.utc))
+                changed_at=datetime.fromtimestamp(now / 1000, UTC))
         d.assigned_zone_id, d.footprint, d.target, d.state = zone_id, fp, None, C.OBSERVE
         M.Drone.objects.filter(drone_id=d.drone_id).update(
             assigned_zone_id=zone_id, anchor_col=fp.col0, anchor_row=fp.row0)
@@ -590,7 +590,7 @@ class Engine:
         zone_id = d.assigned_zone_id
         events: list[dict] = []
         if zone_id and zone_id in self.zones:
-            when = datetime.fromtimestamp(now / 1000, timezone.utc)
+            when = datetime.fromtimestamp(now / 1000, UTC)
             for alert in M.Alert.objects.filter(site_id=self.site_id, zone_id=zone_id,
                                                 status__in=("OPEN", "ACKNOWLEDGED")):
                 events += self._clear(alert, when)
@@ -679,7 +679,7 @@ class Engine:
         events = []
         active = {a.zone_id: a for a in M.Alert.objects.filter(
             site_id=self.site_id, status__in=("OPEN", "ACKNOWLEDGED"))}
-        when = datetime.fromtimestamp(now / 1000, timezone.utc)
+        when = datetime.fromtimestamp(now / 1000, UTC)
         for zid, upd in self.zone_live.items():
             threshold = self.threshold_of(zid)
             score = upd["risk"]["score"] if upd["risk"] else None
@@ -772,7 +772,7 @@ class Engine:
     def _outcomes(self, now: float) -> None:
         """FR8.6: the verdict compares the highest risk read in the final two minutes of the
         window with the risk at confirm. Without a reading there it stays pending."""
-        when = datetime.fromtimestamp(now / 1000, timezone.utc)
+        when = datetime.fromtimestamp(now / 1000, UTC)
         for o in M.Outcome.objects.filter(verdict="PENDING"):
             # a reading taken after the window (the server was off) says nothing about it
             risk = self.peak_risk(o.affected_cells) if when <= o.window_ends_at else None
@@ -874,7 +874,7 @@ class Engine:
                     "drones": [self.drone_wire(d, now) for d in self.drones.values()]}
 
     def _persist_zones(self, now: float, zones: list[dict]) -> None:
-        when = datetime.fromtimestamp(now / 1000, timezone.utc)
+        when = datetime.fromtimestamp(now / 1000, UTC)
         try:
             M.ZoneSample.objects.bulk_create([
                 M.ZoneSample(site_id=self.site_id, zone_id=z["zoneId"], ts=when, payload=z)
@@ -900,7 +900,8 @@ class Engine:
             {"name": "Database", "status": C.ONLINE if db_ok else C.OFFLINE},
             {"name": "Risk engine", "status": C.ONLINE if tick_age is not None and tick_age < 3000
              else C.DEGRADED, "detail": f"Tier 2 rule, critical density "
-                                        f"{self.rule['critical_per_m2']:g} people per square metre"},
+                                        f"{self.rule['critical_per_m2']:g} people per "
+                                        "square metre"},
             {"name": "Phrasing model", "status": C.OFFLINE,
              "detail": "Not deployed. Suggestions use template text."},
         ]
@@ -954,13 +955,13 @@ def next_number(name: str, start: int) -> int:
 def record_event(kind: str, site_id: str, zone_id: str | None, summary: str, ref_id: str,
                  when: datetime | None = None) -> M.HistoryEvent:
     return M.HistoryEvent.objects.create(
-        event_id=f"EV-{next_number('event', 0):06d}", ts=when or datetime.now(timezone.utc),
+        event_id=f"EV-{next_number('event', 0):06d}", ts=when or datetime.now(UTC),
         type=kind, site_id=site_id, zone_id=zone_id, summary=summary, ref_id=ref_id)
 
 
 def record_audit(actor: str, action: str, target_type: str, target_id: str, previous, new):
     return M.AuditEntry.objects.create(
-        entry_id=f"AU-{next_number('audit', 0):06d}", ts=datetime.now(timezone.utc),
+        entry_id=f"AU-{next_number('audit', 0):06d}", ts=datetime.now(UTC),
         actor_id=actor, action=action, target_type=target_type, target_id=target_id,
         previous_value=previous, new_value=new)
 

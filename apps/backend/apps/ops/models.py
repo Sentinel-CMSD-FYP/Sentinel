@@ -8,7 +8,7 @@ model returns exactly that shape.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from django.db import models
 
@@ -19,12 +19,12 @@ def iso(dt: datetime | None) -> str | None:
     """ISO 8601 in UTC with milliseconds, the format of every SRS timestamp."""
     if dt is None:
         return None
-    dt = dt.astimezone(timezone.utc)
+    dt = dt.astimezone(UTC)
     return dt.strftime("%Y-%m-%dT%H:%M:%S.") + f"{dt.microsecond // 1000:03d}Z"
 
 
 def iso_ms(ms: float) -> str:
-    return iso(datetime.fromtimestamp(ms / 1000, timezone.utc))
+    return iso(datetime.fromtimestamp(ms / 1000, UTC))
 
 
 def from_iso(value: str) -> datetime:

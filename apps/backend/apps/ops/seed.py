@@ -12,7 +12,7 @@ Change them in Accounts (S13) before the site is reachable by anyone else.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from django.contrib.auth.hashers import make_password
 from django.db import transaction
@@ -71,7 +71,7 @@ def seed(reset: bool = False) -> M.Site:
         site = None
     if site:
         return site
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     site = M.Site.objects.create(
         site_id=SITE_ID, name=SITE_NAME, extent_w_m=C.GRID_COLS * C.CELL_SIZE_M,
         extent_h_m=C.GRID_ROWS * C.CELL_SIZE_M, created_at=now, cell_size_m=C.CELL_SIZE_M,

@@ -7,12 +7,11 @@ the permission matrix of SRS 2.4 (``constants.CAPABILITIES``).
 
 from __future__ import annotations
 
-import os
-
 import json
 import math
+import os
 import statistics
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.cache import cache
@@ -60,7 +59,7 @@ def when(value: str | None, field: str, default: datetime | None = None) -> date
         dt = M.from_iso(value)
     except ValueError:
         raise ApiError(400, "VALIDATION", f"{field} is not an ISO 8601 time.", field) from None
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 def ms(dt: datetime) -> float:
@@ -147,7 +146,7 @@ def login(request):
                     cache.set(k, 1, LOGIN_LOCK_S)
         raise ApiError(401, "INVALID_CREDENTIALS", "Invalid username or password.", "password")
     cache.delete(keys[0][0])
-    account.last_login_at = datetime.now(timezone.utc)
+    account.last_login_at = datetime.now(UTC)
     account.save(update_fields=["last_login_at"])
     return ok(session_for(account))
 
@@ -455,7 +454,7 @@ def thresholds(request, site_id):
         row = M.ThresholdSet.objects.create(
             site=site, zone_id=zone_id, risk_threshold=risk_t, density_threshold=dens_t,
             version=(last.version if last else 0) + 1, changed_by=request.account.user_id,
-            changed_at=datetime.now(timezone.utc))
+            changed_at=datetime.now(UTC))
         zone.risk_threshold, zone.density_threshold = risk_t, dens_t
         zone.save(update_fields=["risk_threshold", "density_threshold"])
     record_audit(request.account.user_id, "UPDATE_THRESHOLDS", "ThresholdSet", zone_id,
@@ -472,7 +471,7 @@ def thresholds(request, site_id):
 @require(*CAP["VIEW_HISTORY_AND_REPLAY"], C.DRONE_OPERATOR)
 def zone_history(request, site_id):
     site_of(site_id)
-    end = when(request.GET.get("to"), "to", datetime.now(timezone.utc))
+    end = when(request.GET.get("to"), "to", datetime.now(UTC))
     start = when(request.GET.get("from"), "from", end - timedelta(hours=1))
     step_ms = number(request.GET.get("step", 1000), "step", 1, 86_400_000)
     rows = M.ZoneSample.objects.filter(site_id=site_id, ts__gte=start, ts__lte=end)
@@ -490,7 +489,7 @@ def zone_history(request, site_id):
 
 @require(*CAP["VIEW_HISTORY_AND_REPLAY"], C.DRONE_OPERATOR)
 def cell_history(request, cell_id):
-    end = when(request.GET.get("to"), "to", datetime.now(timezone.utc))
+    end = when(request.GET.get("to"), "to", datetime.now(UTC))
     start = when(request.GET.get("from"), "from", end - timedelta(minutes=15))
     engine = get_engine()
     return ok(engine.cell_history(cell_id, ms(start), ms(end)) if engine else [])
@@ -499,7 +498,7 @@ def cell_history(request, cell_id):
 @require(*CAP["VIEW_HISTORY_AND_REPLAY"])
 def replay(request, site_id):
     site_of(site_id)
-    end = when(request.GET.get("to"), "to", datetime.now(timezone.utc))
+    end = when(request.GET.get("to"), "to", datetime.now(UTC))
     start = when(request.GET.get("from"), "from", end - timedelta(minutes=10))
     step = number(request.GET.get("step", 1000), "step", 1000, 3_600_000)
     engine = get_engine()
@@ -580,8 +579,8 @@ def footage_video(request, clip_id):
 @require(*CAP["ASSIGN_DRONE"])
 def drone_source(request, drone_id):
     """Set the footage a drone replays: ``{"clipId"}`` of a library clip, ``{"reset": true}`` to
-    clear it (the drone then has no source and no zone), or a multipart ``file`` (a video, with optional ``name``, ``altitude_m``
-    and ``fov_deg``) that is added to the library first."""
+    clear it (the drone then has no source and no zone), or a multipart ``file`` (a video, with
+    optional ``name``, ``altitude_m`` and ``fov_deg``) that is added to the library first."""
     from . import footage as F
 
     method(request, "POST", "PUT", "PATCH")
@@ -709,7 +708,7 @@ def acknowledge(request, alert_id):
         raise ApiError(409, "INVALID_STATE", "Only an open alert can be acknowledged.", "status")
     alert.status = "ACKNOWLEDGED"
     alert.acknowledged_by = request.account.user_id
-    alert.acknowledged_at = datetime.now(timezone.utc)
+    alert.acknowledged_at = datetime.now(UTC)
     alert.save()
     record_audit(request.account.user_id, "ACKNOWLEDGE_ALERT", "Alert", alert_id,
                  {"status": "OPEN"}, {"status": "ACKNOWLEDGED"})
@@ -769,7 +768,7 @@ def decide(request, suggestion_id, decision):
     reason = ""
     if decision == "dismiss":  # optional, kept in the audit log and the history (FR7.8)
         reason = str(body(request).get("reason") or "").strip()[:500]
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     user = request.account.user_id
     if decision == "confirm":
         s.status, s.confirmed_by, s.confirmed_at = "CONFIRMED", user, now
@@ -835,7 +834,7 @@ def _p95(values: list[float]) -> float:
 @require(*CAP["VIEW_REPORTING_AND_ANALYTICS"])
 def analytics(request, site_id):
     site = site_of(site_id)
-    end = when(request.GET.get("to"), "to", datetime.now(timezone.utc))
+    end = when(request.GET.get("to"), "to", datetime.now(UTC))
     start = when(request.GET.get("from"), "from", end - timedelta(days=1))
     alerts_in = list(M.Alert.objects.filter(site=site, raised_at__gte=start, raised_at__lte=end))
     by_zone = []
@@ -953,7 +952,7 @@ def _save_user(request, data: dict, account: M.Account | None):
     previous = account.wire() if account else None
     if account is None:
         account = M.Account(user_id=str(data.get("userId") or username), active=True,
-                            created_at=datetime.now(timezone.utc))
+                            created_at=datetime.now(UTC))
     account.username, account.role = username, role
     if password:
         account.password = make_password(str(password))

@@ -36,7 +36,8 @@ TEST_ZONES = [
     ("zone-b", "Test zone B", rect(30, 59, 0, 19) + rect(30, 39, 20, 39)),
     ("zone-c", "Test zone C", rect(0, 29, 0, 19)),
 ]
-TEST_EXITS = [("E1", rect(0, 7, 39, 39), 1200, "Exit W1"), ("E2", rect(54, 59, 0, 0), 900, "Exit E2")]
+TEST_EXITS = [("E1", rect(0, 7, 39, 39), 1200, "Exit W1"),
+              ("E2", rect(54, 59, 0, 0), 900, "Exit E2")]
 TEST_DRONES = {"D-01": "zone-b", "D-02": "zone-a", "D-03": "zone-c", "D-04": "zone-a"}
 
 
@@ -182,7 +183,8 @@ def test_footprint_maps_image_top_to_north():
 def test_cells_need_thirty_seconds_of_dwell_before_a_score(engine):
     out = run(engine, 5, risk=0.2)
     s = states(out["cells"])
-    assert s[C.OBSERVED] == 0 and s[C.NOT_ENOUGH_DWELL] == sum(len(d.footprint.cells()) for d in engine.drones.values()) - overlap(engine)
+    cells = sum(len(d.footprint.cells()) for d in engine.drones.values())
+    assert s[C.OBSERVED] == 0 and s[C.NOT_ENOUGH_DWELL] == cells - overlap(engine)
     out = run(engine, 32, start_s=1_000_005.0, risk=0.2)
     assert states(out["cells"])[C.OBSERVED] > 0
     cell = next(c for c in out["cells"] if c["observationState"] == C.OBSERVED)
@@ -681,7 +683,8 @@ def test_reset_clears_the_source_and_bad_requests_are_refused(api, engine, recor
                                                                      footage_root):
     api("post", "drones/D-02/source", user="m.tariq", data={"clipId": "plaza"})
     r = api("post", "drones/D-02/source", user="m.tariq", data={"reset": True})
-    assert r.status_code == 200 and r.json()["sourceClipId"] == "" and r.json()["assignedZoneId"] is None
+    assert r.status_code == 200 and r.json()["sourceClipId"] == ""
+    assert r.json()["assignedZoneId"] is None
     assert api("post", "drones/D-02/source", user="m.tariq",
                data={"clipId": "nobody"}).status_code == 404
     assert api("post", "drones/D-02/source", user="m.tariq",

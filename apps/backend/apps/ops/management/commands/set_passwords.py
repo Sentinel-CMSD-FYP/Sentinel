@@ -25,7 +25,6 @@ from django.core.management.base import BaseCommand, CommandError
 
 from apps.ops import models as M
 
-
 MIN_LENGTH = 8  # for a password chosen by a person (--from)
 
 

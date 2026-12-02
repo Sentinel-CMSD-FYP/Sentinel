@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import functools
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from django.core import signing
 from django.http import JsonResponse
@@ -53,7 +53,7 @@ def read_token(token: str, kind: str) -> M.Account:
 
 
 def session_for(account: M.Account) -> dict:
-    expires = datetime.now(timezone.utc) + timedelta(seconds=ACCESS_S)
+    expires = datetime.now(UTC) + timedelta(seconds=ACCESS_S)
     return {"user": account.wire(), "accessToken": make_token(account.user_id, "access"),
             "refreshToken": make_token(account.user_id, "refresh"),
             "expiresAt": M.iso(expires)}

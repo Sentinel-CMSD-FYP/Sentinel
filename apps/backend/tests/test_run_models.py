@@ -242,9 +242,10 @@ def weights_exist(monkeypatch, clip):
 
 
 def test_ground_scale_is_measured_once_and_only_without_a_stated_altitude(clip, monkeypatch):
+    from sentinel_ml.geometry import known_objects
+
     from apps.clips.store import ClipStore
     from apps.pipeline import runner
-    from sentinel_ml.geometry import known_objects
 
     calls = []
     fits = [{"start": 0, "a": 40.0, "b": 0.0, "focal_px": 100.0, "n": 20, "min_scale": 10.0,
@@ -270,9 +271,10 @@ def test_ground_scale_is_measured_once_and_only_without_a_stated_altitude(clip, 
 
 
 def test_ground_scale_failure_leaves_the_assumed_camera(clip, monkeypatch):
+    from sentinel_ml.geometry import known_objects
+
     from apps.clips.store import ClipStore
     from apps.pipeline import runner
-    from sentinel_ml.geometry import known_objects
 
     def broken(*a, **k):
         raise RuntimeError("no GPU")
