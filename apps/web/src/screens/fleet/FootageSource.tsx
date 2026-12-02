@@ -59,7 +59,11 @@ export default function FootageSource({ droneId }: { droneId: string }) {
       getSentinelClient()
         .getDrones(siteId)
         .then((list) => {
-          if (!cancelled) setDrone(list.find((d) => d.droneId === droneId) ?? null)
+          if (cancelled) return
+          const found = list.find((d) => d.droneId === droneId) ?? null
+          setDrone(found)
+          // the stream is up: the "starting its stream" line would now be stale
+          if (found?.source?.state === 'running') setDone(null)
         })
         // The next poll tries again; the status line keeps its last value.
         .catch(() => undefined)

@@ -100,11 +100,24 @@ The full list of targets, with pass, fail or gap for each, is in `docs/tier1_tic
 
 The targets are provisional until the team's target sheet is signed.
 
+Real drone footage (decision 0035, `docs/footage_sources.md`): four videos without camera facts,
+two for development and two held out, scored once per frozen setting against 32 crops counted by
+eye (a rough count error, no F1).
+
+| What | Result (counts: held out real03 and real04, scored once; scale and risk: all four) | Before the real footage work |
+|---|---|---|
+| A count error per crop | MAE 24.1 people, 11.1 % | A undercounted near the camera |
+| B points per crop, with the density fill | 9.8 % mean relative error | 96 % of people missed |
+| Ground scale from people and vehicles | crops 0.24 to 6.2 people per m2, vehicle widths within about 10 % | assumed 60 m camera, 10 to 100 times too little density |
+| Risk flags | real02 8 zones, real04 39 zones (packed streets), real01 and real03 none | nothing flagged anywhere |
+
 Known weak spots, carried into Tier 2:
 
 * Night footage: A and B undercount badly.
-* Low or slanted camera angles (big people close to the camera): A overcounts or undercounts, because
-  the training data is mostly high, straight down views.
+* Low or slanted camera angles (big people close to the camera): on DroneCrowd A over or
+  undercounts; on the four real videos the per zone combination with a second, public model and
+  the density fill for B bring the count error to about 10 % (table above). The ground scale far
+  from the camera, and on hilly ground, is less certain (up to about 20 % in length).
 * C has very few labels for barriers (58) and exits (10), so it cannot find them yet.
 * Running 4 live streams with points and tracks: B processes fewer frames per stream.
 

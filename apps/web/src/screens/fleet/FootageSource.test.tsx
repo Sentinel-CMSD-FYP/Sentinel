@@ -96,6 +96,20 @@ describe('FootageSource panel', () => {
     expect(await screen.findByText(/starting its stream on the new footage/)).toBeInTheDocument()
   })
 
+  it('drops the starting line once a poll shows the stream running', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      setup()
+      await screen.findByRole('option', { name: /Plaza at noon/ })
+      fireEvent.click(screen.getByRole('button', { name: 'Reset to the seeded clip' }))
+      expect(await screen.findByText(/starting its stream/)).toBeInTheDocument()
+      await vi.advanceTimersByTimeAsync(3500)
+      await waitFor(() => expect(screen.queryByText(/starting its stream/)).not.toBeInTheDocument())
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('resets to the seeded clip', async () => {
     const { setDroneSource } = setup()
     fireEvent.click(screen.getByRole('button', { name: 'Reset to the seeded clip' }))
