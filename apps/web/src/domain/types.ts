@@ -158,6 +158,8 @@ export interface Drone extends DroneUpdate {
   assignedZoneId: string | null
   /** The footage this drone replays (a library clip id). Absent from older backends. */
   sourceClipId?: string
+  /** The density model's count of people over the whole frame of the drone's footage. */
+  peopleInFrame?: number | null
   /** State of the drone's video source: starting, running or failed with a reason. */
   source?: DroneSource
 }

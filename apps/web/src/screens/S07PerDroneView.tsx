@@ -95,16 +95,20 @@ export default function S07PerDroneView() {
   useEffect(() => {
     if (!siteId) return
     let cancelled = false
-    getSentinelClient()
-      .getDrones(siteId)
-      .then((list) => {
-        if (!cancelled) setIdentity(list.find((d) => d.droneId === droneId) ?? null)
-      })
-      .catch(() => {
-        if (!cancelled) setIdentity(null)
-      })
+    const load = () =>
+      getSentinelClient()
+        .getDrones(siteId)
+        .then((list) => {
+          if (!cancelled) setIdentity(list.find((d) => d.droneId === droneId) ?? null)
+        })
+        .catch(() => {
+          if (!cancelled) setIdentity((old) => old)
+        })
+    void load()
+    const timer = window.setInterval(() => void load(), 3000)
     return () => {
       cancelled = true
+      window.clearInterval(timer)
     }
   }, [siteId, droneId])
 
@@ -171,7 +175,7 @@ export default function S07PerDroneView() {
         <FootageView
           clipId={identity?.sourceClipId ?? null}
           clipName={identity?.sourceClipId ?? ''}
-          estimatedPeople={stats.estimatedPeople}
+          estimatedPeople={identity?.peopleInFrame ?? null}
         />
         <section>
           <h2 className="mb-2 text-lg font-semibold">Footprint</h2>
@@ -213,10 +217,13 @@ export default function S07PerDroneView() {
               </span>
             </Field>
             <Field label="Estimated people">
-              {stats.estimatedPeople === null ? (
+              {(identity?.peopleInFrame ?? stats.estimatedPeople) === null ||
+              (identity?.peopleInFrame ?? stats.estimatedPeople) === undefined ? (
                 <span className="text-ink-muted">No estimate</span>
               ) : (
-                <span className="font-mono tabular-nums">{stats.estimatedPeople.toLocaleString()}</span>
+                <span className="font-mono tabular-nums">
+                  {(identity?.peopleInFrame ?? stats.estimatedPeople)?.toLocaleString()}
+                </span>
               )}
             </Field>
           </dl>

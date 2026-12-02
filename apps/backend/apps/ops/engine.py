@@ -131,6 +131,7 @@ class DroneLive:
     link: str = C.OFFLINE
     last_capture_ms: float | None = None
     clip_id: str = ""  # the footage this drone replays
+    people_in_frame: float | None = None  # the density model's count over the whole frame
 
 
 class Engine:
@@ -327,6 +328,10 @@ class Engine:
         fw, fh = dens.header.get("frame_size", [1920, 1080])
         zone_area = (width / dg["cols"]) * (width * fh / fw / dg["rows"])
         dvalid, dvals = dens.data.get("valid"), dens.data["density"]
+        counts = np.asarray(dvals, float)
+        if dvalid is not None:
+            counts = np.where(np.asarray(dvalid, bool), counts, 0.0)
+        d.people_in_frame = float(counts.sum())
         ground = self._measured_ground(d, (int(fw), int(fh)), int(getattr(dens, "frame", 0)))
         per_m2 = None
         if ground is not None:  # people per m2 as risk computes them, zone by zone
@@ -469,6 +474,8 @@ class Engine:
                "batteryPct": None, "registration": None}
         if full:
             out.update(label=d.label, assignedZoneId=d.assigned_zone_id, sourceClipId=d.clip_id,
+                       peopleInFrame=(None if d.people_in_frame is None
+                                      else round(d.people_in_frame)),
                        source=self._source_status(d))
         return out
 
