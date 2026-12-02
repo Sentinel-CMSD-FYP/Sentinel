@@ -52,3 +52,11 @@ body {
     padding-block: 0.4rem;
   }
 }
+
+/* Tailwind's preflight gives every video max-width 100%, which collapses the footage inside the
+   zero width Leaflet pane. */
+.leaflet-footage-pane video {
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: fill;
+}
