@@ -24,6 +24,7 @@ may run at once (``MAX_STREAMS``), one process each.
 from __future__ import annotations
 
 import json
+import os
 import logging
 import secrets
 import shutil
@@ -50,7 +51,9 @@ logger = logging.getLogger(__name__)
 
 STATUS_EVERY_S = 1.0  # the worker rewrites status.json this often (frames read, samples)
 STALE_S = 60  # a running stream whose status is older than this lost its worker
-MAX_LAG_S = 1.0  # a model further behind the newest frame than this skips frames
+# A model further behind the newest frame than this skips frames, so the readings stay fresh.
+# SENTINEL_MAX_LAG_S overrides it (decision 0036 notes the latency measurements).
+MAX_LAG_S = float(os.environ.get("SENTINEL_MAX_LAG_S", "1.0"))
 PREVIEW_WIDTH = 960
 PREVIEW_QUALITY = 80
 RECORD_PRESET = "veryfast"  # x264 speed, so recording keeps up next to the models

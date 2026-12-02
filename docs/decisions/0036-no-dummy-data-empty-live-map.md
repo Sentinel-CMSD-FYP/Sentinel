@@ -38,3 +38,22 @@ real footage, or an honest empty state that says what to do next.
 Backend `test_ops.py`: seed holds no venue data, a legacy venue is replaced and accounts are kept,
 a zone is derived from footage and cleared on reset (the older tests build a fixed test venue in
 `install_test_venue`). Web: `LiveEmptyState.test.tsx`, `siteGrid.test.ts`, footage panel tests.
+
+## Latency measurement (2026.12.02 night, four streams on the RTX 4000 Ada)
+
+Soak of 4 minutes to 5 minutes, `eval/pipeline/soak_check.py` with real01 to real04 on D-01 to D-04:
+
+| Run | sample age p95 | end to end p95 the server reports | newest frame max |
+| --- | --- | --- | --- |
+| before, `max_lag_s` 1.0 | 1345 ms | 1433 ms median, 1565 ms worst | 643 ms |
+| after, `SENTINEL_MAX_LAG_S` 0.4 | 1324 ms | 1432 ms median, 1517 ms worst | 621 ms |
+
+Where the time goes, from one stream's `samples.jsonl`: a density sample is ready 0.52 s after its
+frame was captured (model time with four processes sharing the GPU, half precision already), and a
+new sample arrives every 0.83 s. The engine publishes once per second (SRS 2.7, 1 Hz), so a reading
+shown on screen is 0.52 s plus up to one tick old, and the figure counts the re reads of a sample
+that is waiting for its successor. Lowering the frame lag changed nothing, so queueing is not the
+cause. The newest frame reaches the engine within 0.65 s (inside the 1 s goal); the 1 Hz tick and
+the density model time share the rest. Reaching 1 s at p95 needs a faster density model (a smaller
+input or TensorRT) or a tick faster than 1 Hz, which the SRS fixes at 1 Hz. The lag knob stays
+configurable (`SENTINEL_MAX_LAG_S`, default 1.0). This is a known gap, recorded in the tick list.

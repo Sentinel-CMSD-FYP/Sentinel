@@ -11,7 +11,7 @@ so no password is needed. At the end it prints a verdict per criterion:
 * GPU memory flat (growth after the first minute at most 5 %).
 
 Optional ``--assign D-03=seq023`` (several, comma separated) sets those drones' footage first (as an administrator) and
-``--reset-after`` puts the seeded clip back at the end. It does not replace the Chrome run (console
+``--reset-after`` clears those drones (no footage) at the end. It does not replace the Chrome run (console
 errors, the screens, a phone); it measures the numbers a browser cannot.
 
     set -a; . ../.secrets/site.env; set +a
