@@ -86,6 +86,21 @@ def clip_frame_size(clip_id: str | None) -> tuple[int, int]:
     return 1920, 1080
 
 
+def clip_scale_fits(clip_id: str | None) -> dict:
+    """``{"scale_fits": [...]}`` when the library clip has a measured ground scale (decision 0035
+    section 11), else ``{}``; risk then uses it in place of the drone's assumed altitude."""
+    if clip_id:
+        from . import footage as F
+
+        try:
+            fits = (F.find(clip_id)["camera"] or {}).get("scale_fits")
+        except Exception:  # missing clip or a broken clip.json: the assumed camera
+            return {}
+        if fits:
+            return {"scale_fits": fits}
+    return {}
+
+
 @dataclass
 class CellLive:
     density: float | None = None
@@ -168,7 +183,7 @@ class Engine:
                 fp = (geometry.Footprint(d.anchor_col, d.anchor_row, cols, rows)
                       if d.anchor_col is not None else None)
                 camera = {"altitude_m": d.altitude_m, "hfov_deg": d.hfov_deg,
-                          "altitude_source": "assumed"}
+                          "altitude_source": "assumed", **clip_scale_fits(d.source_clip)}
                 self.drones[d.drone_id] = DroneLive(
                     d.drone_id, d.label, d.assigned_zone_id, d.altitude_m, d.hfov_deg, cols,
                     rows, fp, self.source_factory(d.drone_id, d.source_clip, camera),
@@ -436,6 +451,8 @@ class Engine:
             d.source.stop()
             used = {"altitude_m": altitude, "hfov_deg": hfov,
                     "altitude_source": (camera or {}).get("altitude_source", "assumed")}
+            if used["altitude_source"] == "assumed":
+                used.update(clip_scale_fits(clip_id))
             d.source = self.source_factory(drone_id, clip_id, used)
             d.clip_id = clip_id
             M.Drone.objects.filter(drone_id=drone_id).update(

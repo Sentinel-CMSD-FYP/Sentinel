@@ -70,12 +70,32 @@ def resample_to_zones(values: np.ndarray, valid: np.ndarray, rows: int, cols: in
     return _result((w * v).sum(axis=(2, 3)) / np.where(ok, cover, 1.0), ok)
 
 
-def density(people: np.ndarray, people_valid: np.ndarray, zone_area_m2: float) -> Grid:
-    """People per square metre from a count per zone."""
-    if not zone_area_m2 > 0:
+def density(people: np.ndarray, people_valid: np.ndarray,
+            zone_area_m2: float | np.ndarray, pool_below_m2: float = 0.0) -> Grid:
+    """People per square metre from a count per zone.
+
+    ``zone_area_m2`` is one area for every zone or a (rows, cols) array (a measured scale,
+    perspective); a zone whose area is NaN or not positive is invalid. A zone smaller than
+    ``pool_below_m2`` takes the density of the valid zones around it as well (3 x 3, counts over
+    areas): a few square metres hold too few heads for a stable density, and a count split at a
+    zone edge would otherwise double the value.
+    """
+    valid = np.asarray(people_valid, bool)
+    area = np.broadcast_to(np.asarray(zone_area_m2, float), valid.shape)
+    if np.ndim(zone_area_m2) == 0 and not zone_area_m2 > 0:
         raise ValueError("zone_area_m2 must be positive")
-    (p,) = _inputs(people_valid, people)
-    return _result(p / zone_area_m2, np.asarray(people_valid, bool))
+    valid = valid & np.isfinite(area) & (area > 0)
+    (p,) = _inputs(valid, people)
+    a = np.where(valid, area, 0.0)
+    if pool_below_m2 > 0 and (a[valid] < pool_below_m2).any():
+        pad_p, pad_a = np.pad(p, 1), np.pad(a, 1)
+        rows, cols = p.shape
+        sum_p = sum(pad_p[i:i + rows, j:j + cols] for i in range(3) for j in range(3))
+        sum_a = sum(pad_a[i:i + rows, j:j + cols] for i in range(3) for j in range(3))
+        out = np.where(a < pool_below_m2, sum_p / np.maximum(sum_a, EPS), p / np.maximum(a, EPS))
+    else:
+        out = p / np.maximum(a, EPS)
+    return _result(out, valid)
 
 
 def density_trend(window: np.ndarray, window_valid: np.ndarray, tick_s: float) -> Grid:
@@ -221,6 +241,7 @@ def stop_go(tracks: Mapping[int, list[list[float]]],
     state: dict[int, bool] = {}  # True = moving
     changes: dict[int, int] = {}
     speeds: dict[int, int] = {}
+    table = ground.gsd_table()  # metres per pixel at each pixel row
     for i in range(1, len(ends)):
         shift = camera.get(ends[i])
         known: set[int] = set()
@@ -230,7 +251,10 @@ def stop_go(tracks: Mapping[int, list[list[float]]],
                     continue
                 px, py = seen[i - 1][tid]
                 dist = np.hypot(x - px - shift[0], y - py - shift[1])
-                v = dist * ground.gsd_m / (step / fps)
+                gsd = table[min(max(int((y + py) / 2), 0), len(table) - 1)]
+                if not np.isfinite(gsd):  # near the horizon: no known scale
+                    continue
+                v = dist * gsd / (step / fps)
                 known.add(tid)
                 speeds[tid] = speeds.get(tid, 0) + 1
                 if v < cfg.stop_speed or v > cfg.move_speed:

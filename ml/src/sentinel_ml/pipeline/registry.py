@@ -89,7 +89,10 @@ def _flow(device: str | None, fps: float | None = None, camera: dict | None = No
     from sentinel_ml.flow.layer import FlowModule, load_flow_config
 
     cfg, farneback = load_flow_config(CONFIGS / "flow_layer.yaml")
-    if camera:
+    from sentinel_ml.features.units import uses_measured_scale
+
+    # with a measured scale flow stays in px per frame: risk converts it row by row
+    if camera and camera.get("altitude_m") is not None and not uses_measured_scale(camera):
         overrides = {"altitude_m": camera["altitude_m"], "hfov_deg": camera["hfov_deg"],
                      **overrides}
     m = FlowModule(replace(cfg, **overrides), farneback, fps)  # OpenCV on the CPU; no device

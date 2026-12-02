@@ -155,6 +155,13 @@ frame, or its layer is refused) is dropped with the modules that need it; the ot
 still added and the command then exits with an error per failed module. The whole flow, the
 failure rules and the demo clip rebuild are in `docs/pipeline.md`.
 
+When risk runs (`all`, or `risk` in the list) and the clip states no altitude, `run_models` first
+measures the ground scale from people and vehicles of known size (`ensure_ground_scale`, COCO
+YOLO26, one frame per second, 1.5 to 6.5 s) and writes it into clip.json `camera.scale_fits`; an
+upload run does the same before its models. `--replace` measures it again. A clip with a stated
+altitude keeps it. Decision 0035 section 11. Note that `--modules risk` also runs the modules risk
+reads (A, B, D, E); to rescore risk alone from stored layers use `eval/risk_replay.py`.
+
 `ingest_clip <source> <clip_id> [--seq] [--fps] [--name]` writes `<CLIPS_ROOT>/<clip_id>/` with
 `video.mp4` (frames piped once into ffmpeg: H.264, crf 18, yuv420p, faststart) and a `clip.json`
 with no layers. It refuses an existing clip folder, odd frame sizes (H.264 needs even ones) and a

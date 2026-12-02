@@ -82,7 +82,7 @@ Measured on the RTX 4000 Ada with 4 looping DroneCrowd streams (density, flow an
 | 25 | Tick latency of the fused grid ≤ 3 s (SRS asks 2 s at p95) | sprint [3-4], SRS | median about 0.26 s, p95 0.35 s (0.74 s in the window with a worker restart); browser about 1.2 s | pass |
 | 26 | Honest states: stale after 2 s, gap after 10 s, observed only after 30 s dwell | SRS | server killed under an open map: banner, stale, gap, automatic reconnect, scores back after the dwell | pass |
 | 27 | A failed stream worker comes back | reliability | silent worker replaced after 10 s, measured 12 s (was 62 s) | pass |
-| 28 | Risk flags scored against labels | rule 5 | rule score only, no labelled crowd risk data, so no F1 | gap |
+| 28 | Risk flags scored against labels | rule 5 | rule score only, no labelled crowd risk data, so no F1. Real footage without camera facts: ground scale now measured from people and vehicles (0035 section 11; labelled crops imply 0.2 to 6.2 people/m2, vehicle widths within about 10 %); real02 flags 8 zones, real04 39, real01 and real03 none, where the assumed camera flagged nothing | gap |
 
 GPU memory 5.5 GB with 4 streams. Server memory still grows slowly while the one hour history
 fills (117 to 150 MB over 12 min); a longer soak is not done.

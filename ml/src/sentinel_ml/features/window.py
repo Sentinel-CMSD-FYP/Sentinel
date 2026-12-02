@@ -22,6 +22,8 @@ FEATURE_NAMES = ("density", "density_trend", "density_gradient", "speed_mean", "
                  "convergence", "counter_flow", "stop_go")
 OPTIONAL = frozenset({"stop_go"})  # may be invalid in a scored zone (it has its own flag)
 REQUIRED = tuple(n for n in FEATURE_NAMES if n not in OPTIONAL)
+FLOW_FEATURES = frozenset({"speed_mean", "speed_var", "convergence", "counter_flow"})
+DENSITY_ONLY = tuple(n for n in REQUIRED if n not in FLOW_FEATURES)  # with flow_optional
 
 
 @dataclass(frozen=True)

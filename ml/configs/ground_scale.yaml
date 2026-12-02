@@ -1,0 +1,12 @@
+# Ground scale measured from objects of known size (decision 0035 section 11), for footage whose
+# clip.json states no altitude (imported footage). See sentinel_ml/geometry/scale_estimate.py.
+weights: data/weights/yolo26_coco/yolo26s-seg.pt  # COCO YOLO26 small, Ultralytics v8.4.0 asset
+every_s: 1.0  # one sampled frame per second of footage
+imgsz: 0  # 0: the frame's own long side (no upsampling, no loss of the small people), capped
+max_imgsz: 3840
+conf: 0.35
+window_s: 10.0  # a stretch with a scale of its own (a drone climbing or descending)
+change: 0.15  # share the scale at the middle row must change by before a stretch gets its own
+hfov_deg: 84.0  # assumed field of view for the depth foreshortening, as in risk.yaml
+min_objects: 15
+device: cuda

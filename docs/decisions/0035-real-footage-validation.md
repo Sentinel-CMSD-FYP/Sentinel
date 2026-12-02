@@ -280,3 +280,79 @@ pairs within the gate with a KD tree and computes their distances with the same 
 output is identical (checked frame by frame on real01, real03, seq011 and seq070) and real01
 goes from 297 to 90 ms per frame (seq011 2.6 to 2.2 ms). Full rebuild times with the fill, before
 the tracker change: real01 points 318 s and tracks 611 s; real04 points 213 s and tracks 70 s.
+
+## 11. Ground scale measured from objects of known size (frozen 2026.12.02)
+
+Problem: the four clips state no altitude or field of view, so risk used the assumed nadir camera
+(60 m, 84 degrees) and gave every zone far too much ground. On the close, slanted views people per
+m2 came out ten to a hundred times too low (real04 at most 0.30 people/m2) and no zone was ever
+flagged. Imported footage has the same gap.
+
+Method (`ml/src/sentinel_ml/geometry/scale_estimate.py` and `known_objects.py`, config
+`ml/configs/ground_scale.yaml`):
+
+* The COCO YOLO26 small model (`data/weights/yolo26_coco/yolo26s-seg.pt`, Ultralytics v8.4.0
+  asset, downloaded with Ahmar's approval) runs on one frame per second, at the frame's own size
+  (at most 3840 px). On frames larger than 1920 px a second pass at 1920 px adds vehicles only.
+* A person's box is about 0.5 m wide, a car's longer box side about 4.6 m. Each object gives
+  pixels per metre at its image row. For a pinhole camera over flat ground that scale is linear in
+  the row, `a + b y`, zero at the horizon row. The fit is a weighted line through band medians.
+* Size comes from people, or from cars when fewer than 15 people are found (real01: 1 person,
+  about 1500 cars). A car seen at an angle shows its width as the longer side, so cars are not
+  trusted for size when people are there.
+* The horizon row does not depend on the size assumed, so people and vehicles (cars, with trucks
+  and buses when there are fewer than 10 cars) each propose one, and the strongest perspective is
+  kept: a detector misses small, far objects, which only flattens a fit.
+* Ground depth is foreshortened by the sine of the angle below the horizon, with the focal length
+  from an assumed 84 degree field of view. The scale is not used below half the scale of the
+  highest measured objects; those zones near the horizon are unscored.
+* A 10 s stretch gets its own fit when its scale at the middle row differs by more than 15 %
+  (real01's drone changes height).
+* The fits go into clip.json `camera.scale_fits` (schema updated). They are measured by
+  `run_models` when risk runs and by uploads before the models, only for clips without a stated
+  altitude. Risk, flow speeds and stop and go then use the scale per zone and per pixel row; the
+  risk layer says `geometry: measured`. Zones under 9 m2 take the density of their 3 x 3
+  neighbourhood. The site map hands a clip's fits to each drone that replays it.
+
+What did not work, and why the detection runs at full size: at 1920 px on the 4K clips YOLO finds
+mostly the large people at the edges, and in real02 (hilly, people on raised roofs) those stand
+nearer the camera than the ground. The scale at the bottom came out 173 px/m against about 110 by
+eye, and the labelled crops implied up to 13.5 people/m2, which is not physical. A lower band
+quantile (0.35, 0.25) did not fix it. At full size real02 gives 102 px/m there.
+
+Fits and checks (`eval/scale_check.py`, `data/outputs/real_footage/scale_check.json`). The people
+per m2 are the labelled crop counts of section 7 over each crop's ground area, so they check the
+scale against something it was not fitted on: a whole 960 x 540 crop above about 7 people/m2 would
+not be physical. Time is detection plus fitting on the RTX 4000 Ada.
+
+| clip | sized from | fits | frame width, middle row | labelled crops, people/m2 (median, max) | time |
+|---|---|---|---|---|---|
+| real01 | 1507 cars | 3 (height changes) | 117 to 149 m | 0.24, 0.41 | 6.4 s |
+| real02 | 780 people | 3 | 43 to 73 m | 1.48, 6.15 | 5.6 s |
+| real03 | 314 people, horizon from 42 vehicles | 1 | 35 m | 1.88, 3.27 | 2.1 s |
+| real04 | 149 people | 2 | 13 to 16 m | 4.26, 5.83 | 1.5 s |
+| seq011 | none found | none, assumed camera kept | | | 0.5 s |
+
+Vehicles of known width in real03 (frame 225, measured by hand, not used for size): a car seen
+along the road 2.02 m (about 1.8 m), the ambulance from behind 2.19 m (about 2.0 m), both about
+10 % over. Expected accuracy: about 10 to 20 % in length near the measured objects, so 20 to 40 %
+in area and density; more where the ground is not flat (real02).
+
+Risk, replayed from the stored layers (`eval/risk_replay.py`, so the four inputs are the same for
+both cameras; `data/outputs/real_footage/risk_ground_scale.json`):
+
+| clip | assumed 60 m camera: density part p95, zones ever flagged | measured: density part p95, zones ever flagged |
+|---|---|---|
+| real01 | 0.156, 0 | 0.094, 0 (a spread out crowd, 0.2 to 0.4 people/m2) |
+| real02 | 0.196, 0 | 0.856, 8 (the packed street in the middle) |
+| real03 | 0.187, 0 | 0.973, 0 (9 s of video: one tick has a full window) |
+| real04 | 0.030, 0 | 1.0, 39 of 144 (the packed market street; crops 4.3 people/m2 on average) |
+
+Also changed: risk may score a zone on its density features alone when D has no valid flow there
+(`flow_optional` in `risk.yaml`). real02's drone moves too fast for the flow gate (section 9), so
+before this no zone of real02 was ever scored. Without flow, risk misses only convergence, so
+it can understate a risk but never invent one. There are no labelled risk events, so risk F1
+cannot be measured on these clips; the checks above are of the scale and the densities.
+
+Cost: 1.5 to 6.5 s once per clip before the models run; risk itself is unchanged (0.2 to 0.9 s
+per clip). The replayed layers are now the clips' risk layers.

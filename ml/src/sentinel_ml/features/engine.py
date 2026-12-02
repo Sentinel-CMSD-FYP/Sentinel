@@ -16,8 +16,8 @@ import numpy as np
 from . import zones as Z
 from .config import FeatureConfig
 from .timing import is_tick, latest_usable
-from .units import Ground, flow_in_si
-from .window import Tick, WindowBuffer
+from .units import POOL_BELOW_M2, Ground, flow_in_si
+from .window import DENSITY_ONLY, Tick, WindowBuffer
 
 A_DENSE_COUNT = 200  # Tier 1 step-10 rule: above this frame total the zone counts come from A
 
@@ -83,7 +83,7 @@ class FeatureEngine:
         return people, np.ones(shape, bool), np.zeros(shape, int)
 
     def _stop_go(self, layers: Layers, t: int, people: np.ndarray, ok: np.ndarray,
-                 source: np.ndarray) -> Z.Grid:
+                 source: np.ndarray, ground: Ground) -> Z.Grid:
         cfg, sg = self.cfg, self.cfg.stop_go
         step = max(1, round(sg.step_s * self.fps))
         ends = [t - i * step for i in range(sg.steps + 1)]
@@ -97,7 +97,7 @@ class FeatureEngine:
                 dx, dy = layers.camera[str(k)]
                 camera[f] = (dx * step, dy * step)
         # the coverage rule needs B's counts; where counts come from A it uses A's
-        return Z.stop_go(tracks, camera, t, self.ground, cfg.rows, cfg.cols, self.fps,
+        return Z.stop_go(tracks, camera, t, ground, cfg.rows, cfg.cols, self.fps,
                          people, ok & (source >= 0), sg)
 
     def step(self, t: int, layers: Layers) -> Step:
@@ -113,8 +113,10 @@ class FeatureEngine:
             values[name], valid[name] = result
 
         people, ok, source = self._counts(layers, t)
-        zone_w, zone_h = self.ground.cell_size_m(*shape)
-        put("density", Z.density(people, ok, zone_w * zone_h))
+        ground = self.ground.for_frame(t)  # a measured scale can change along the clip
+        zone_w, zone_h = ground.cell_size_m(*shape)
+        put("density", Z.density(people, ok, ground.zone_area_m2(*shape),
+                                 POOL_BELOW_M2 if ground.fit is not None else 0.0))
         if self._density and t - self._density[-1][0] != cfg.every:
             self._density.clear()
         self._density.append((t, values["density"], valid["density"]))
@@ -126,8 +128,8 @@ class FeatureEngine:
 
         key = latest_usable(map(int, layers.flow), t, layers.flow_max_age, layers.flow_gap)
         if key is not None:
-            f = flow_in_si(layers.flow[str(key)], layers.flow_units, self.ground, self.fps)
-            cell_w, cell_h = self.ground.cell_size_m(*f["valid"].shape)
+            f = flow_in_si(layers.flow[str(key)], layers.flow_units, ground, self.fps)
+            cell_w, cell_h = ground.cell_size_m(*f["valid"].shape)
             cover = cfg.min_cover
             put("speed_mean", Z.speed_mean(f["speed"], f["valid"], *shape, cover))
             put("speed_var", Z.speed_var(f["speed"], f["speed_var"], f["valid"], *shape, cover))
@@ -138,8 +140,11 @@ class FeatureEngine:
                 *shape, cover))
 
         if layers.tracks is not None and layers.camera is not None:
-            put("stop_go", self._stop_go(layers, t, people, ok, source))
+            put("stop_go", self._stop_go(layers, t, people, ok, source, ground))
 
         tick = Tick(t, values, valid)  # features without input are absent, so invalid
         self.window.push(tick)
-        return Step(tick, self.window.scored(), source)
+        scored = self.window.scored()
+        if cfg.flow_optional:  # zones with full density history but no flow: density alone
+            scored = scored | self.window.scored(DENSITY_ONLY)
+        return Step(tick, scored, source)

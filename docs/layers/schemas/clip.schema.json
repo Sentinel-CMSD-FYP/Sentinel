@@ -15,15 +15,40 @@
     "video_url": {"type": "string"},
     "camera": {
       "type": "object",
-      "description": "Straight down camera facts for metres and m/s (sentinel_ml.geometry). dfov_deg and sensor_aspect are kept when hfov_deg was converted from a diagonal FOV.",
-      "required": ["altitude_m", "hfov_deg", "altitude_source"],
+      "description": "Camera facts for metres and m/s (sentinel_ml.geometry). dfov_deg and sensor_aspect are kept when hfov_deg was converted from a diagonal FOV. scale_fits is the ground scale measured from objects of known size (decision 0035 section 11) for footage without a stated altitude; a block may hold only scale_fits and scale_source.",
+      "anyOf": [
+        {"required": ["altitude_m", "hfov_deg", "altitude_source"]},
+        {"required": ["scale_fits"]}
+      ],
       "properties": {
         "model": {"type": "string"},
         "altitude_m": {"type": "number", "exclusiveMinimum": 0},
         "hfov_deg": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 180},
         "dfov_deg": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 180},
         "sensor_aspect": {"type": "string"},
-        "altitude_source": {"enum": ["assumed", "stated", "telemetry"]}
+        "altitude_source": {"enum": ["assumed", "stated", "telemetry"]},
+        "scale_fits": {
+          "type": "array",
+          "description": "Horizontal pixels per metre a + b y at image row y, in force from frame start on; empty when too few objects of known size were found.",
+          "items": {
+            "type": "object",
+            "required": ["start", "a", "b", "focal_px", "n", "min_scale"],
+            "properties": {
+              "start": {"type": "integer", "minimum": 0},
+              "a": {"type": "number"},
+              "b": {"type": "number", "minimum": 0},
+              "focal_px": {"type": "number", "exclusiveMinimum": 0},
+              "n": {"type": "integer", "minimum": 0},
+              "min_scale": {"type": "number", "minimum": 0},
+              "y_lo": {"type": "number"},
+              "y_hi": {"type": "number"}
+            }
+          }
+        },
+        "scale_source": {
+          "type": "object",
+          "description": "How scale_fits were measured: method, weights, frames, objects per kind, seconds, date."
+        }
       }
     },
     "layers": {

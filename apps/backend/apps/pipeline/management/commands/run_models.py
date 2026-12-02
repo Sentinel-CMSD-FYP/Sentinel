@@ -5,7 +5,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.clips.store import ClipStore, NotFound
-from apps.pipeline.runner import RunError, build_modules, run_models
+from apps.pipeline.runner import RunError, build_modules, ensure_ground_scale, run_models
 
 
 class Command(BaseCommand):
@@ -35,6 +35,10 @@ class Command(BaseCommand):
             raise CommandError(str(e)) from e
         errors: dict[str, str] = {}  # a failing module is noted here and the others go on
         try:
+            wants_scale = "all" in names or "risk" in names  # risk reads the ground scale
+            if wants_scale and ensure_ground_scale(store, opts["clip_id"], opts["device"],
+                                                   opts["replace"]):
+                clip = store.get_clip(opts["clip_id"])  # camera.scale_fits were just added
             modules = build_modules(names, opts["device"], clip.get("fps"), errors,
                                     clip.get("camera"))
             lines = []

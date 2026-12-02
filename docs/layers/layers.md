@@ -120,12 +120,16 @@ keyed by the tick frame (5, 30, 55, ...). Its fields are:
 Extra top level keys. Readers that do not know them must ignore them:
 
   scorer          "rule", or the name of a trained model
-  geometry        "stated" when the clip has a camera block, "assumed" when risk.yaml's was used
+  geometry        "stated" when the clip's camera block gives the altitude, "measured" when its
+                  scale_fits were used (ground scale from objects of known size, decision 0035
+                  section 11), "assumed" when risk.yaml's camera was used
   count_rule      "a_above_200_else_b", or "a_only" when no points layer ran (live site engine)
   stop_go         true when a tracks layer was read
   window_ticks, threshold, persist_ticks, critical_density (people per m2), horizon_s
 
 A zone has valid 1 only when every required feature was valid for the last window_ticks ticks.
+With flow_optional (risk.yaml) a zone whose flow is missing (a fast drone, gated) is valid when
+its density features were: it is then scored on density alone.
 Any gap restarts the count, and an old score is never kept. Zones are unscored, never low.
 
   "frames": {"105": {"valid": [[1, 0, ...], ...], "risk": [[0.42, 0, ...], ...],

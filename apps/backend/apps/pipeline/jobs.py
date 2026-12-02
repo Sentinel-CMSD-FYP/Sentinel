@@ -31,7 +31,7 @@ from pathlib import Path
 from django.conf import settings
 
 from apps.clips.store import CLIP_ID, ClipStore
-from apps.pipeline.runner import RunError, build_modules, run_models
+from apps.pipeline.runner import RunError, build_modules, ensure_ground_scale, run_models
 
 logger = logging.getLogger(__name__)
 
@@ -161,6 +161,9 @@ def run_local(job: Job) -> tuple[list[str], dict[str, str]]:
     clip_id = job.status["clip_id"]
     clip = store.get_clip(clip_id)
     errors: dict[str, str] = {}
+    job.update(stage="measuring the ground scale")
+    if ensure_ground_scale(store, clip_id, settings.PIPELINE_DEVICE, job.status["replace"]):
+        clip = store.get_clip(clip_id)
     job.update(stage="loading the models")
     modules = build_modules(["all"], settings.PIPELINE_DEVICE, clip.get("fps"), errors,
                             clip.get("camera"))

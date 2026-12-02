@@ -125,7 +125,8 @@ class RiskModule:
         if self._engine is None:
             ground = ground_for(tuple(size), self.camera, self.cfg.assumed_altitude_m,
                                 self.cfg.assumed_hfov_deg)
-            self._geometry = "assumed" if ground.assumed else "stated"
+            self._geometry = ("measured" if ground.fits else
+                              "assumed" if ground.assumed else "stated")
             self._engine = FeatureEngine(self.cfg, ground, self.fps)
         step = self._engine.step(frame_id, self._wait_for_inputs(frame_id))
         shape = (self.cfg.rows, self.cfg.cols)

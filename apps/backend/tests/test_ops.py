@@ -679,3 +679,14 @@ def test_a_portrait_clip_gets_a_tall_footprint():
     wide = geometry.footprint_size(60.0, 84.0, (1920, 1080))
     tall = geometry.footprint_size(60.0, 84.0, (1080, 1920))
     assert wide[0] == tall[0] and tall[1] > tall[0] and wide[1] < wide[0]
+
+
+def test_a_clip_with_a_measured_scale_hands_it_to_risk(monkeypatch):
+    from apps.ops import engine as E
+    from apps.ops import footage as F
+
+    fits = [{"start": 0, "a": 40.0, "b": 0.0}]
+    monkeypatch.setattr(F, "find", lambda clip_id: {
+        "camera": {"scale_fits": fits} if clip_id == "real02" else None})
+    assert E.clip_scale_fits("real02") == {"scale_fits": fits}
+    assert E.clip_scale_fits("seq011") == {} and E.clip_scale_fits(None) == {}

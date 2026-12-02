@@ -231,3 +231,53 @@ def test_risk_runs_offline_and_live_on_density_and_flow():
     assert "risk" in module_names(["all"])
     assert "risk" in module_names(["all"], live=True)  # it waits for its inputs live
     assert module_names(["risk"], live=True) == ["risk"]
+
+
+def weights_exist(monkeypatch, clip):
+    """Point the ground scale config at a file that exists (the weights are not in CI)."""
+    from sentinel_ml.geometry import known_objects
+
+    cfg = known_objects.GroundScaleConfig(weights=str(clip / "video.mp4"))
+    monkeypatch.setattr(known_objects.GroundScaleConfig, "from_yaml", lambda path: cfg)
+
+
+def test_ground_scale_is_measured_once_and_only_without_a_stated_altitude(clip, monkeypatch):
+    from apps.clips.store import ClipStore
+    from apps.pipeline import runner
+    from sentinel_ml.geometry import known_objects
+
+    calls = []
+    fits = [{"start": 0, "a": 40.0, "b": 0.0, "focal_px": 100.0, "n": 20, "min_scale": 10.0,
+             "y_lo": 0.0, "y_hi": 48.0}]
+
+    def measure(frames, fps, size, cfg, device=None):
+        calls.append(tuple(size))
+        return fits, {"frames": 1, "objects": {"person": 20}, "fits": 1, "seconds": 0.1}
+
+    monkeypatch.setattr(known_objects, "measure_clip", measure)
+    weights_exist(monkeypatch, clip)
+    store = ClipStore(clip.parent)
+    assert runner.ensure_ground_scale(store, "demo")["fits"] == 1
+    camera = json.loads((clip / "clip.json").read_text())["camera"]
+    assert camera["scale_fits"] == fits and camera["scale_source"]["objects"] == {"person": 20}
+    assert runner.ensure_ground_scale(store, "demo") is None  # already measured
+    assert runner.ensure_ground_scale(store, "demo", replace=True) is not None
+    doc = json.loads((clip / "clip.json").read_text())
+    doc["camera"] = {"altitude_m": 40.0, "hfov_deg": 80.0, "altitude_source": "metadata"}
+    (clip / "clip.json").write_text(json.dumps(doc))
+    assert runner.ensure_ground_scale(store, "demo", replace=True) is None  # stated altitude
+    assert calls == [SIZE, SIZE]
+
+
+def test_ground_scale_failure_leaves_the_assumed_camera(clip, monkeypatch):
+    from apps.clips.store import ClipStore
+    from apps.pipeline import runner
+    from sentinel_ml.geometry import known_objects
+
+    def broken(*a, **k):
+        raise RuntimeError("no GPU")
+
+    monkeypatch.setattr(known_objects, "measure_clip", broken)
+    weights_exist(monkeypatch, clip)
+    assert runner.ensure_ground_scale(ClipStore(clip.parent), "demo") is None
+    assert "camera" not in json.loads((clip / "clip.json").read_text())

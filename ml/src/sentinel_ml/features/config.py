@@ -42,6 +42,9 @@ class FeatureConfig:
     min_cover: float = 0.5  # share of a zone that valid flow cells must cover
     counter_flow_min_speed: float = 0.1  # m/s
     stop_go: StopGoConfig = field(default_factory=StopGoConfig)
+    # a zone may be scored on its density features alone when D has no valid flow there (a fast
+    # drone whose flow is gated, decision 0035 section 11); risk then misses convergence only
+    flow_optional: bool = False
 
     def __post_init__(self) -> None:
         if min(self.rows, self.cols, self.every, self.window_ticks) < 1:

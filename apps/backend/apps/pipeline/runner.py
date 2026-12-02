@@ -192,3 +192,53 @@ def record_producers(clip_dir: Path, modules: list, times: dict[str, float], fra
     tmp = path.with_name(path.name + ".tmp")  # as add_layer writes it: never half written
     tmp.write_text(json.dumps(clip, indent=2), encoding="utf-8")
     tmp.replace(path)
+
+
+def ensure_ground_scale(store: ClipStore, clip_id: str, device: str | None = None,
+                        replace: bool = False) -> dict | None:
+    """Measure the ground scale of a clip that states no altitude, before the models run.
+
+    The fits go into clip.json ``camera.scale_fits`` (decision 0035 section 11), where risk and
+    the site map read them. A clip with a stated altitude, or with fits already (unless
+    ``replace``), is left alone. Returns the summary of the measurement, or None when nothing was
+    measured. A failure is logged and the models run with the assumed camera.
+    """
+    from sentinel_ml.geometry.known_objects import GroundScaleConfig, measure_clip
+    from sentinel_ml.pipeline.registry import CONFIGS, _from_repo
+
+    try:
+        clip = store.get_clip(clip_id)
+        video = store.video_path(clip_id)
+    except NotFound as e:
+        raise RunError(str(e)) from e
+    camera = clip.get("camera") or {}
+    stated = camera.get("altitude_m") is not None and camera.get("altitude_source") != "assumed"
+    if stated or (camera.get("scale_fits") is not None and not replace):
+        return None
+    cfg = GroundScaleConfig.from_yaml(CONFIGS / "ground_scale.yaml")
+    weights = Path(_from_repo(cfg.weights))
+    if not weights.is_file():
+        logger.warning("no %s: %s keeps the assumed camera", weights, clip_id)
+        return None
+    from dataclasses import replace as with_fields
+
+    from sentinel_ml.flow.sources import open_frames
+
+    try:
+        frames, _, size = open_frames(video)
+        fits, summary = measure_clip(frames, float(clip["fps"]), tuple(size),
+                                     with_fields(cfg, weights=str(weights)), device)
+    except Exception as e:  # noqa: BLE001  the models still run, with the assumed camera
+        logger.error("ground scale of %s failed: %s", clip_id, e)
+        return None
+    path = video.parent / "clip.json"
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc["camera"] = {**(doc.get("camera") or {}), "scale_fits": fits,
+                     "scale_source": {"method": "objects_of_known_size",
+                                      "weights": cfg.weights, **summary,
+                                      "date": date.today().isoformat()}}
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(doc, indent=2), encoding="utf-8")
+    tmp.replace(path)
+    logger.info("ground scale of %s: %d fits from %s", clip_id, len(fits), summary["objects"])
+    return summary
