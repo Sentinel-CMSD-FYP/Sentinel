@@ -35,6 +35,25 @@ export function drawHeatmap(
   }
 }
 
+/** Colour of a zone the risk layer could not score yet. Grey, never the colour of a low score. */
+export const UNSCORED_FILL = 'rgba(148, 163, 184, 0.35)'
+
+/**
+ * Grey the cells whose `valid` is not 1. Only for the risk layer: a zone without a full window of
+ * history is "not enough history", which must not read as a calm (blank or green) zone.
+ */
+export function drawUnscored(ctx: CanvasRenderingContext2D, layer: GridLayer, entry: Entry, k: Scale): void {
+  const cw = (layer.frame_size[0] / layer.grid.cols) * k.sx
+  const ch = (layer.frame_size[1] / layer.grid.rows) * k.sy
+  ctx.fillStyle = UNSCORED_FILL
+  for (let r = 0; r < layer.grid.rows; r++) {
+    for (let c = 0; c < layer.grid.cols; c++) {
+      if (entry.valid?.[r]?.[c] === 1) continue
+      ctx.fillRect(c * cw, r * ch, cw, ch)
+    }
+  }
+}
+
 /** One arrow per valid cell; its length is proportional to the vector, `top` filling ~45% of a cell. */
 export function drawArrows(
   ctx: CanvasRenderingContext2D,

@@ -51,6 +51,37 @@ describe('drawLayer', () => {
   })
 })
 
+describe('unscored risk zones', () => {
+  const risk = (valid: number[][]) =>
+    ({
+      schema_version: 1, clip_id: 'c', layer: 'risk', type: 'grid', frame_size: [20, 10],
+      max_age_frames: 1, grid: { rows: 1, cols: 2 }, units: 'risk_0_1', fields: ['risk'],
+      frames: { '0': { valid, risk: [[0, 0.8]] } },
+    }) as Layer
+  const heat = { layer: 'risk', type: 'grid', label: 'R', style: { render: 'heatmap', field: 'risk' } } as LayerMeta
+
+  it('greys a zone that is not scored and colours a scored one', () => {
+    const { ctx, calls } = fakeCtx()
+    drawLayer(ctx, heat, indexed(risk([[0, 1]])), 0, 0, { sx: 1, sy: 1 })
+    expect(calls.filter((c) => c.startsWith('fillRect'))).toEqual(['fillRect(0,0,10,10)', 'fillRect(10,0,10,10)'])
+    const { ctx: all, calls: allCalls } = fakeCtx()
+    drawLayer(all, heat, indexed(risk([[1, 1]])), 0, 0, { sx: 1, sy: 1 })
+    expect(allCalls.filter((c) => c.startsWith('fillRect'))).toEqual(['fillRect(10,0,10,10)']) // the 0 score stays blank
+  })
+
+  it('leaves other grid layers alone: a gap in density stays blank', () => {
+    const density = {
+      schema_version: 1, clip_id: 'c', layer: 'density', type: 'grid', frame_size: [20, 10],
+      max_age_frames: 1, grid: { rows: 1, cols: 2 }, units: 'people_per_cell', fields: ['density'],
+      frames: { '0': { valid: [[0, 1]], density: [[0, 3]] } },
+    } as Layer
+    const { ctx, calls } = fakeCtx()
+    drawLayer(ctx, { ...heat, layer: 'density', style: { render: 'heatmap', field: 'density' } } as LayerMeta,
+      indexed(density), 0, 0, { sx: 1, sy: 1 })
+    expect(calls.filter((c) => c.startsWith('fillRect'))).toEqual(['fillRect(10,0,10,10)'])
+  })
+})
+
 describe('gridTop', () => {
   const flow = (u: number) =>
     ({

@@ -1,7 +1,7 @@
 import { classColour, RAMP_GRADIENT } from '../lib/colour'
 import { pickSample } from '../lib/frames'
 import { countByClass, gridRender } from '../lib/layers'
-import { gridTop } from '../lib/overlay'
+import { gridTop, RISK_UNITS } from '../lib/overlay'
 import { fmt, summarise, unitLabel } from '../lib/readout'
 import type { Clip, LayerMeta } from '../types'
 import type { LayerState } from '../useClipLayers'
@@ -53,6 +53,11 @@ function Now({ meta, state, frame }: { meta: LayerMeta; state: LayerState; frame
         {stat('cells', `${s.cells}/${s.total}`)}
       </div>
       <p className="mt-1 text-[11px] text-slate-500">{unitLabel(indexed.layer.units)}. Hover the video for one cell.</p>
+      {indexed.layer.units === RISK_UNITS ? (
+        <p className="mt-1 text-[11px] text-slate-400">
+          Grey zones are not enough history yet: they are unscored, not low risk.
+        </p>
+      ) : null}
     </div>
   )
 }
