@@ -185,11 +185,15 @@ Open issues: critical density in simulation may need a different value if the sc
 always reach 5 /m2 (decide in m2, before training, and edit here); a flag means "decision support",
 and no result here is evidence about real crushes.
 
+**Tier 2 is complete without Part A (Ahmar, 2026.12.03).** The shipped risk is the cited rule, evaluated by the
+proxy of section 9 (decision 0034); the simulation evaluation and the trained models G and F are optional
+extras. The signatures of section 10 are a documentation step for later and do not block completion.
+
 ## 11. Feasibility and order of work (added 2026-12-02)
 * **Part B, the proxy (section 9)**: needs only DroneCrowd annotations, the saved layers and the
   pipeline. It is the only risk figure that can exist by the deadline. Order: write the harness on
   top of the shipped count rule, choose `c_p` and the count source on val, score test once.
-* **Part A, simulation (sections 2 to 8)**: needs the scenario spec m2 and runs in `simulation/`,
+* **Part A, simulation (sections 2 to 8): OPTIONAL (Ahmar, 2026.12.03), not part of the Tier 2 completion criteria.** It needs the scenario spec m2 and runs in `simulation/`,
   which is empty today, with at least 30 events in each of val and test. If it is not ready by
   Saturday 2026-12-05 the report says Part A was not run. The metrics and baselines code
   (`eval/risk_metrics.py`) is ready and tested, so Part A costs nothing until runs exist.
