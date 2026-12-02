@@ -139,6 +139,14 @@ def test_a_legacy_venue_is_replaced_and_accounts_are_kept():
     again = seed.seed()
     assert again.name == "Sentinel site" and not M.Zone.objects.exists()
     assert M.Account.objects.filter(user_id="a.rahman").exists()
+    account = M.Account.objects.get(user_id="a.rahman")
+    account.password = "kept"
+    account.save()
+    site = M.Site.objects.get()
+    site.name = "Mina, Jamarat Bridge"
+    site.save()
+    seed.seed()
+    assert M.Account.objects.get(user_id="a.rahman").password == "kept"
 
 
 def test_a_zone_is_derived_from_the_footage_and_cleared_on_reset():

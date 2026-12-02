@@ -78,8 +78,8 @@ def seed(reset: bool = False) -> M.Site:
         M.CellAttr(site=site, cell_id=C.cell_id(col, row), col=col, row=row, is_exit=False)
         for row in range(C.GRID_ROWS) for col in range(C.GRID_COLS)])
     hashed = make_password(SEED_PASSWORD)
-    for username, role, active in USERS:
-        M.Account.objects.update_or_create(
+    for username, role, active in USERS:  # never overwrite an account that exists
+        M.Account.objects.get_or_create(
             user_id=username, defaults={"username": username, "role": role, "active": active,
                                         "password": hashed, "created_at": now})
     altitude = geometry.altitude_for_width(FOOTPRINT_WIDTH_M, HFOV_DEG)

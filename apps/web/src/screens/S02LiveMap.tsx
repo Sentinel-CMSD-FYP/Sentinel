@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, Layers } from 'lucide-react'
 import { CellLayer, ConnectionBanner, InfoPopover, MapLegend, SiteMap, ZoneOverlay, type CellGridEntry } from '@/components'
 import { CONNECTION_STATE } from '@/domain/constants'
+import { cellRangeBounds } from '@/components/siteGrid'
 import { CELL_SIZE_M, SITE_EXTENT_M, parseCellId } from '@/domain/parameters'
 import {
   getSentinelClient,
@@ -90,6 +91,27 @@ export default function S02LiveMap() {
     [configuredZones],
   )
 
+  // Frame the map on the ground the running footage covers, so it fills the view.
+  const focus = useMemo(() => {
+    let colMin = Infinity, rowMin = Infinity, colMax = -Infinity, rowMax = -Infinity
+    for (const zone of configuredZones) {
+      for (const id of zone.cellIds) {
+        const p = parseCellId(id)
+        if (!p) continue
+        colMin = Math.min(colMin, p.col)
+        rowMin = Math.min(rowMin, p.row)
+        colMax = Math.max(colMax, p.col)
+        rowMax = Math.max(rowMax, p.row)
+      }
+    }
+    if (colMin === Infinity) return null
+    const pad = 2
+    return {
+      key: `${colMin}:${rowMin}:${colMax}:${rowMax}`,
+      bounds: cellRangeBounds(Math.max(0, colMin - pad), Math.max(0, rowMin - pad), colMax + pad, rowMax + pad, CELL_SIZE_M),
+    }
+  }, [configuredZones])
+
   if (!role) return null
 
   const canOpenZoneDetail = hasCapability(role, CAPABILITY.VIEW_HISTORY_AND_REPLAY)
@@ -133,6 +155,8 @@ export default function S02LiveMap() {
               scrolls instead. */}
           <div className="relative min-h-[30vh] flex-1 md:min-h-0">
             <SiteMap
+              key={focus?.key ?? 'site'}
+              focusBounds={focus?.bounds}
               groundExtentM={site?.groundExtentM ?? SITE_EXTENT_M}
             >
               {showOverlay ? (
