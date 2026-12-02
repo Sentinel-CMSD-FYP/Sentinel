@@ -106,7 +106,7 @@ export default function S02LiveMap() {
               and the alert sheet open below, an unbounded flex child would
               shrink to a sliver on a short phone. Below the floor the page
               scrolls instead. */}
-          <div className="relative min-h-0 flex-[3] overflow-y-auto p-3">
+          <div className="relative min-h-0 flex-1 overflow-y-auto p-3">
             {!running ? <LiveEmptyState canAssign={canAssign} droneId={idleDroneId} /> : (
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {runningDrones.map((drone) => {
@@ -137,7 +137,7 @@ export default function S02LiveMap() {
             {running ? <MapLegend /> : null}
           </div>
 
-          <div className="hidden max-h-[38%] shrink-0 overflow-y-auto border-t border-border md:block">
+          <div className="hidden max-h-[34vh] shrink-0 overflow-y-auto border-t border-border md:block">
             <ZoneStrip zones={zoneSummaries} linkToDetail={canOpenZoneDetail} />
           </div>
         </div>
