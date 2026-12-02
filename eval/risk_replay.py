@@ -55,7 +55,12 @@ def replay(clip_id: str, camera: dict | None) -> dict:
            for n in ("density", "flow", "points", "tracks")}
     cfg = FeatureConfig.from_yaml(CONFIGS / "risk.yaml")  # as the registry builds risk
     rule = RuleConfig.from_yaml(CONFIGS / "risk_score.yaml")
-    scorer = build_scorer(ScorerConfig.from_yaml(CONFIGS / "risk_scorer.yaml"), resolve=_from_repo)
+    scorer_cfg = ScorerConfig.from_yaml(CONFIGS / "risk_scorer.yaml")
+    scorer = build_scorer(scorer_cfg, resolve=_from_repo, critical=rule.critical_density)
+    if scorer is not None and scorer_cfg.threshold is not None:
+        from dataclasses import replace
+
+        rule = replace(rule, threshold=scorer_cfg.threshold)
     flow_cfg, _ = load_flow_config(CONFIGS / "flow_layer.yaml")
     density = Stored(lay["density"], cfg=SimpleNamespace(max_age_frames=lay["density"]
                                                             ["max_age_frames"]))

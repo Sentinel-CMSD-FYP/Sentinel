@@ -1,0 +1,33 @@
+{
+ "H_ticks": 3,
+ "sustain": 1,
+ "scaled": [
+  "density",
+  "density_trend",
+  "density_gradient"
+ ],
+ "optional": [
+  "speed_mean",
+  "speed_var",
+  "convergence",
+  "counter_flow"
+ ],
+ "critical_level_dc": 0.15,
+ "target": "class",
+ "files": {
+  "G": {
+   "weights": "model_g.json",
+   "md5": "616f94fbe71e5c6e8c9133b0ef85fadb",
+   "threshold": 0.6556,
+   "depth": 2,
+   "trees": 300
+  },
+  "F": {
+   "weights": "model_f.json",
+   "md5": "f4819b4670d097fc1247bb7bff66becc",
+   "threshold": 0.7021,
+   "depth": 2,
+   "trees": 100
+  }
+ }
+}

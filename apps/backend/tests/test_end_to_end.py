@@ -92,7 +92,9 @@ def test_ingest_all_models_and_the_api(tmp_path, settings, client):
     assert "0" in layers["flow"]["frames"]
     assert "speed_var" in layers["flow"]["fields"]
     risk = layers["risk"]
-    assert risk["scorer"] == "rule" and risk["geometry"] == "assumed"
+    chosen = os.environ.get("SENTINEL_RISK_SCORER", "rule").lower()  # rule, or model G or F
+    assert risk["scorer"] == ("rule" if chosen == "rule" else chosen.upper())
+    assert risk["geometry"] == "assumed"
     assert list(risk["frames"]) == ["5"]  # the one tick in 10 frames
     first = risk["frames"]["5"]  # a 10 tick window is not full: nothing is scored or flagged
     assert not any(map(sum, first["valid"])) and not any(map(sum, first["flag"]))

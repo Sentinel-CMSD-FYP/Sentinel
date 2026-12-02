@@ -158,8 +158,16 @@ def _risk(device: str | None, density: Module, flow: Module, points: Module | No
     from sentinel_ml.risk.module import RiskModule
 
     rule = replace(RuleConfig.from_yaml(CONFIGS / "risk_score.yaml"), **overrides)
-    scorer_cfg = ScorerConfig.from_yaml(CONFIGS / "risk_scorer.yaml")
-    scorer = build_scorer(scorer_cfg, resolve=_from_repo)
+    import os
+
+    choice = os.environ.get("SENTINEL_RISK_SCORER", "rule").lower()  # rule (shipped), g or f
+    if choice not in ("rule", "g", "f"):
+        raise ValueError(f"SENTINEL_RISK_SCORER must be rule, g or f, not {choice!r}")
+    scorer_cfg = ScorerConfig.from_yaml(
+        CONFIGS / ("risk_scorer.yaml" if choice == "rule" else f"risk_scorer_{choice}.yaml"))
+    scorer = build_scorer(scorer_cfg, resolve=_from_repo, critical=rule.critical_density)
+    if scorer is not None and scorer_cfg.threshold is not None:
+        rule = replace(rule, threshold=scorer_cfg.threshold)
     m = RiskModule(density, flow, points, tracks, FeatureConfig.from_yaml(CONFIGS / "risk.yaml"),
                    rule, fps, camera, scorer)  # pure numpy; no device
     weights = _from_repo(scorer_cfg.weights) if scorer is not None else None

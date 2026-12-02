@@ -1,0 +1,10 @@
+# Model G (decision 0038). Selected with SENTINEL_RISK_SCORER=g; the shipped scorer stays the rule.
+# The score is the model's probability that the zone becomes critical within 3 ticks (about 3 s);
+# threshold is the alert threshold fixed on DroneCrowd validation (F1 best).
+kind: xgb
+weights: ml/models/risk/model_g.json
+feature_order: ml/models/risk/model_features.json
+name: G
+scaled: [density, density_trend, density_gradient]  # divided by the rule's critical density
+optional: [speed_mean, speed_var, convergence, counter_flow]  # NaN allowed, XGBoost handles it
+threshold: 0.6556

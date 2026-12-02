@@ -142,7 +142,10 @@ class RiskModule:
             risk, why = rule_score(*feature("density"), *feature("convergence"), self.rule,
                                    *feature("density_trend"))
         else:
-            risk, why = self.scorer(step.tick.values, step.tick.valid)
+            lags = getattr(self.scorer, "lags", 0)
+            history = self._engine.window.stack("density")[0][-lags:] if lags else None
+            risk, why = (self.scorer(step.tick.values, step.tick.valid, history) if lags
+                         else self.scorer(step.tick.values, step.tick.valid))
             scored = scored & np.isfinite(risk)  # a model that cannot score a zone: unscored
             risk = np.nan_to_num(risk)
             why = {n: np.nan_to_num(v) for n, v in why.items()}

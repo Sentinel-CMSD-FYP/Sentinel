@@ -334,8 +334,8 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="stage", required=True)
     e = sub.add_parser("extract")
-    e.add_argument("--split", choices=["val", "test"], required=True)
-    e.add_argument("--checkpoint", action="append", required=True, help="name=path, released first")
+    e.add_argument("--split", choices=["val", "test", "train"], required=True)
+    e.add_argument("--checkpoint", action="append", default=[], help="name=path, released first; none for A only")
     e.add_argument("--device", default="cuda")
     e.add_argument("--limit", type=int, default=None, help="only the first n clips (a smoke run)")
     for name in ("val", "test"):
