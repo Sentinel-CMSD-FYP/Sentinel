@@ -16,6 +16,7 @@ import {
   useZones,
 } from '@/store'
 import AlertRail from './live/AlertRail'
+import FitBounds from './live/FitBounds'
 import LiveEmptyState from './live/LiveEmptyState'
 import DroneMarkers from './live/DroneMarkers'
 import ZoneStrip from './live/ZoneStrip'
@@ -107,7 +108,6 @@ export default function S02LiveMap() {
     if (colMin === Infinity) return null
     const pad = 2
     return {
-      key: `${colMin}:${rowMin}:${colMax}:${rowMax}`,
       bounds: cellRangeBounds(Math.max(0, colMin - pad), Math.max(0, rowMin - pad), colMax + pad, rowMax + pad, CELL_SIZE_M),
     }
   }, [configuredZones])
@@ -155,10 +155,9 @@ export default function S02LiveMap() {
               scrolls instead. */}
           <div className="relative min-h-[30vh] flex-1 md:min-h-0">
             <SiteMap
-              key={focus?.key ?? 'site'}
-              focusBounds={focus?.bounds}
               groundExtentM={site?.groundExtentM ?? SITE_EXTENT_M}
             >
+              <FitBounds bounds={focus?.bounds ?? null} />
               {showOverlay ? (
                 <CellLayer cells={cells} cellSizeM={CELL_SIZE_M} onCellClick={setInspectedCellId} />
               ) : null}
