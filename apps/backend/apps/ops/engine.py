@@ -152,6 +152,7 @@ class Engine:
         self.tick_errors = 0
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self._grounds: dict[tuple, tuple] = {}  # measured ground scale per drone source and size
         self.load_config()
 
     # ---------------------------------------------------------------- configuration
@@ -291,6 +292,34 @@ class Engine:
             return None
         return sample
 
+    def _measured_ground(self, d: DroneLive, size: tuple[int, int], frame: int):
+        """The clip's measured ground scale at ``frame`` (decision 0035 section 11), or None
+        when the drone's footage has none (then its assumed altitude gives the scale)."""
+        camera = getattr(d.source, "camera", None) or {}
+        key = (d.drone_id, d.clip_id, size)
+        if key not in self._grounds:
+            ground = None
+            try:
+                from sentinel_ml.features.units import ground_for, uses_measured_scale
+
+                if uses_measured_scale(camera):
+                    ground = ground_for(size, camera, d.altitude_m, d.hfov_deg)
+            except ImportError:  # the API without the model package: the assumed camera
+                ground = None
+            frames = 0
+            if ground is not None and d.clip_id:
+                from . import footage as F
+
+                try:
+                    frames = int(F.find(d.clip_id)["frames"])
+                except Exception:  # missing clip: fits by stream frame as it is
+                    frames = 0
+            self._grounds[key] = (ground, frames)
+        ground, frames = self._grounds[key]
+        if ground is None:
+            return None
+        return ground.for_frame(frame % frames if frames else frame)  # the stream loops
+
     def _write_frame(self, d: DroneLive, dens, flow, risk, seen: dict) -> None:
         dg = dens.header["grid"]
         shape = (dg["rows"], dg["cols"])
@@ -298,14 +327,27 @@ class Engine:
         fw, fh = dens.header.get("frame_size", [1920, 1080])
         zone_area = (width / dg["cols"]) * (width * fh / fw / dg["rows"])
         dvalid, dvals = dens.data.get("valid"), dens.data["density"]
+        ground = self._measured_ground(d, (int(fw), int(fh)), int(getattr(dens, "frame", 0)))
+        per_m2 = None
+        if ground is not None:  # people per m2 as risk computes them, zone by zone
+            from sentinel_ml.features import zones as Z
+            from sentinel_ml.features.units import POOL_BELOW_M2
+
+            ok = (np.ones(shape, bool) if dvalid is None else np.asarray(dvalid, bool))
+            per_m2, ok = Z.density(np.asarray(dvals, float), ok, ground.zone_area_m2(*shape),
+                                   POOL_BELOW_M2)
+            dvalid = ok
         fshape = fvals = None
         if flow is not None:
             fg = flow.header["grid"]
             fshape = (fg["rows"], fg["cols"])
             fvals = flow.data
             to_mps = 1.0
+            fps = float(flow.header.get("fps") or 25.0)
             if flow.header.get("units") == "px_per_frame":
-                to_mps = width / fw * float(flow.header.get("fps") or 25.0)
+                to_mps = width / fw * fps
+                if ground is not None:  # metres per pixel row by row
+                    to_mps = ground.gsd_rows(fshape[0]) * fps
         rvals = None
         if risk is not None and tuple(
                 (risk.header["grid"]["rows"], risk.header["grid"]["cols"])) == shape:
@@ -315,13 +357,15 @@ class Engine:
             fr, fc = d.footprint.frame_cell(col, row, shape)
             if dvalid is not None and not dvalid[fr][fc]:
                 continue
-            density = float(dvals[fr][fc]) / zone_area
+            density = (float(per_m2[fr][fc]) if per_m2 is not None
+                       else float(dvals[fr][fc]) / zone_area)
             f = None
             if fvals is not None:
                 gr, gc = d.footprint.frame_cell(col, row, fshape)
-                if not fvals.get("valid") or fvals["valid"][gr][gc]:
-                    u = float(fvals["u"][gr][gc]) * to_mps
-                    v = float(fvals["v"][gr][gc]) * to_mps
+                k = float(to_mps[gr]) if isinstance(to_mps, np.ndarray) else to_mps
+                if (not fvals.get("valid") or fvals["valid"][gr][gc]) and math.isfinite(k):
+                    u = float(fvals["u"][gr][gc]) * k
+                    v = float(fvals["v"][gr][gc]) * k
                     f = {"dirDeg": round((math.degrees(math.atan2(u, -v)) + 360) % 360),
                          "speedMps": round(math.hypot(u, v), 3)}
             r = None
@@ -455,6 +499,7 @@ class Engine:
                 used.update(clip_scale_fits(clip_id))
             d.source = self.source_factory(drone_id, clip_id, used)
             d.clip_id = clip_id
+            self._grounds = {k: v for k, v in self._grounds.items() if k[0] != drone_id}
             M.Drone.objects.filter(drone_id=drone_id).update(
                 source_clip=clip_id, altitude_m=altitude, hfov_deg=hfov)
             # a portrait clip covers a tall footprint, a landscape one a wide footprint

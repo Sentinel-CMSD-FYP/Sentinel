@@ -690,3 +690,16 @@ def test_a_clip_with_a_measured_scale_hands_it_to_risk(monkeypatch):
         "camera": {"scale_fits": fits} if clip_id == "real02" else None})
     assert E.clip_scale_fits("real02") == {"scale_fits": fits}
     assert E.clip_scale_fits("seq011") == {} and E.clip_scale_fits(None) == {}
+
+
+def test_cells_use_the_measured_ground_scale_of_the_footage(engine):
+    pytest.importorskip("sentinel_ml.features.units")
+    # 10 px per metre everywhere: a 120 x 120 px zone is 12 x 12 m = 144 m2 (not the 25 m2 of
+    # the assumed camera), so 5 people are 5 / 144 people per m2
+    fit = {"start": 0, "a": 10.0, "b": 0.0, "focal_px": 1000.0, "n": 30, "min_scale": 1.0}
+    for src in engine.fake.values():
+        src.camera = {"altitude_m": 60.0, "hfov_deg": 84.0, "altitude_source": "assumed",
+                      "scale_fits": [fit]}
+    out = run(engine, 33, risk=0.2)
+    cell = next(c for c in out["cells"] if c["observationState"] == C.OBSERVED)
+    assert cell["densityPerSqM"] == pytest.approx(5.0 / 144, abs=1e-3)

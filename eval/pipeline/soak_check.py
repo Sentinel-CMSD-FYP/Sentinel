@@ -10,7 +10,7 @@ so no password is needed. At the end it prints a verdict per criterion:
 * every drone stream running, no service or worker DEGRADED or OFFLINE in the health data;
 * GPU memory flat (growth after the first minute at most 5 %).
 
-Optional ``--assign D-03=seq023`` sets that drone's footage first (as an administrator) and
+Optional ``--assign D-03=seq023`` (several, comma separated) sets those drones' footage first (as an administrator) and
 ``--reset-after`` puts the seeded clip back at the end. It does not replace the Chrome run (console
 errors, the screens, a phone); it measures the numbers a browser cannot.
 
@@ -27,6 +27,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -176,18 +177,26 @@ async def run(a: argparse.Namespace) -> bool:
            "batch_gaps_s": [], "ages_ms": [], "drops": [], "latency_p95_ms": [],
            "latency_ms": [], "unhealthy": set(), "streams_not_running": set(),
            "poll_errors": [], "gpu": []}
-    assigned = None
-    if a.assign:
-        assigned, clip = a.assign.split("=")
-        api(a.base, "POST", f"/drones/{assigned}/source", a.admin, {"clipId": clip})
-        print(f"{assigned} now replays {clip}; waiting {a.settle} s for its stream", flush=True)
+    assigned = [pair.split("=") for pair in a.assign.split(",")] if a.assign else []
+    for drone, clip in assigned:
+        api(a.base, "POST", f"/drones/{drone}/source", a.admin, {"clipId": clip})
+        print(f"{drone} now replays {clip}", flush=True)
+    if assigned:
+        print(f"waiting {a.settle} s for the streams", flush=True)
         await asyncio.sleep(a.settle)
         log["start"] = time.time()
     until = time.time() + a.minutes * 60
     await asyncio.gather(watch_socket(a.base, a.user, until, log), poll(a.base, a.admin, until, log))
-    if assigned and a.reset_after:
-        api(a.base, "POST", f"/drones/{assigned}/source", a.admin, {"reset": True})
+    since = datetime.fromtimestamp(log["start"], UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    raised = api(a.base, "GET", f"/alerts?from={since}&pageSize=500", a.admin)
+    items = raised.get("items", []) if isinstance(raised, dict) else raised
+    log["alerts"] = [{k: x.get(k) for k in ("alertId", "zoneId", "cellId", "band", "score",
+                                            "raisedAt", "attribution")} for x in items]
+    if a.reset_after:
+        for drone, _ in assigned:
+            api(a.base, "POST", f"/drones/{drone}/source", a.admin, {"reset": True})
     lines, ok = verdict(log)
+    lines.append(f"alerts raised during the soak: {len(log['alerts'])}")
     print(f"\nsoak of {a.minutes:g} minutes on {a.base}")
     print("\n".join(lines))
     if a.out:
@@ -205,7 +214,8 @@ def main() -> None:
     p.add_argument("--minutes", type=float, default=10)
     p.add_argument("--user", default="a.rahman", help="a coordinator account for the socket")
     p.add_argument("--admin", default="s.iqbal", help="an administrator for health and footage")
-    p.add_argument("--assign", help="DRONE=CLIP_ID to replay during the soak, e.g. D-03=seq023")
+    p.add_argument("--assign", help="DRONE=CLIP_ID[,DRONE=CLIP_ID...] to replay during the soak, "
+                                    "e.g. D-01=real01,D-02=real02,D-03=real03,D-04=real04")
     p.add_argument("--settle", type=float, default=20, help="seconds for a new stream to start")
     p.add_argument("--reset-after", action="store_true")
     p.add_argument("--out", help="write the raw numbers as JSON")
