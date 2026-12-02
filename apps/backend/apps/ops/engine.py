@@ -73,6 +73,19 @@ def risk_rule() -> dict:
         return {"critical_per_m2": 4.0, "horizon_s": 10.0, "window": 10}
 
 
+def clip_frame_size(clip_id: str | None) -> tuple[int, int]:
+    """``(width, height)`` of a library clip's video; 1920 x 1080 when it is unknown."""
+    if clip_id:
+        from . import footage as F
+
+        try:
+            w, h = F.find(clip_id)["frameSize"]
+            return int(w), int(h)
+        except Exception:  # missing clip or a broken clip.json: keep the default shape
+            pass
+    return 1920, 1080
+
+
 @dataclass
 class CellLive:
     density: float | None = None
@@ -150,7 +163,8 @@ class Engine:
             for d in M.Drone.objects.filter(site=site):
                 if d.drone_id in self.drones:
                     continue
-                cols, rows = geometry.footprint_size(d.altitude_m, d.hfov_deg)
+                cols, rows = geometry.footprint_size(d.altitude_m, d.hfov_deg,
+                                                     clip_frame_size(d.source_clip))
                 fp = (geometry.Footprint(d.anchor_col, d.anchor_row, cols, rows)
                       if d.anchor_col is not None else None)
                 camera = {"altitude_m": d.altitude_m, "hfov_deg": d.hfov_deg,
@@ -426,9 +440,11 @@ class Engine:
             d.clip_id = clip_id
             M.Drone.objects.filter(drone_id=drone_id).update(
                 source_clip=clip_id, altitude_m=altitude, hfov_deg=hfov)
-            if (altitude, hfov) != (d.altitude_m, d.hfov_deg):
+            # a portrait clip covers a tall footprint, a landscape one a wide footprint
+            size = geometry.footprint_size(altitude, hfov, clip_frame_size(clip_id))
+            if (altitude, hfov) != (d.altitude_m, d.hfov_deg) or size != (d.cols, d.rows):
                 d.altitude_m, d.hfov_deg = altitude, hfov
-                d.cols, d.rows = geometry.footprint_size(altitude, hfov)
+                d.cols, d.rows = size
                 if d.assigned_zone_id:
                     return self.assign(drone_id, d.assigned_zone_id, now)
             return self.drone_wire(d, now, full=True)

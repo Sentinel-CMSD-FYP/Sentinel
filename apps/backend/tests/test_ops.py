@@ -580,7 +580,8 @@ def test_a_clip_with_a_camera_resizes_the_footprint_and_sends_the_drone_back(api
     r = api("post", "drones/D-01/source", user="s.iqbal", data={"clipId": "wide"})
     d = engine.drones["D-01"]
     assert (d.altitude_m, d.hfov_deg) == (120.0, 84.0)
-    assert (d.cols, d.rows) == geometry.footprint_size(120.0, 84.0) != before
+    # the test clip is 640 x 480, so the footprint has its 4:3 shape
+    assert (d.cols, d.rows) == geometry.footprint_size(120.0, 84.0, (640, 480)) != before
     assert r.json()["state"] == "TRANSIT" and r.json()["pose"]["altM"] == 120.0
     assert recorded[-1][2] == {"altitude_m": 120.0, "hfov_deg": 84.0,
                                "altitude_source": "stated"}
@@ -670,3 +671,11 @@ def test_footage_library_puts_real_footage_first():
     ids = ["live_demo48", "seq011", "real02", "live_20261112_081519_4c77", "upload_x", "real01"]
     assert sorted(ids, key=library_rank) == ["real02", "upload_x", "real01", "seq011",
                                              "live_demo48", "live_20261112_081519_4c77"]
+
+
+def test_a_portrait_clip_gets_a_tall_footprint():
+    from apps.ops import geometry
+
+    wide = geometry.footprint_size(60.0, 84.0, (1920, 1080))
+    tall = geometry.footprint_size(60.0, 84.0, (1080, 1920))
+    assert wide[0] == tall[0] and tall[1] > tall[0] and wide[1] < wide[0]
