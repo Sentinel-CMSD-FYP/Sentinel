@@ -37,17 +37,30 @@ class FarnebackConfig:
     # Fraction of the original resolution flow is computed at. 0.25 takes a
     # 1920x1080 DroneCrowd frame down to 480x270.
     downscale: float = 0.25
+    # Widest image flow is computed on, in pixels (None: only ``downscale`` applies). A 4K frame
+    # at downscale 0.5 is 1920 px wide and takes seconds on the CPU; the cap keeps the cost of
+    # one sample the same for every camera (decision 0036).
+    max_width: int | None = None
     params: FarnebackParams = field(default_factory=FarnebackParams)
 
     def __post_init__(self) -> None:
         if not 0.0 < self.downscale <= 1.0:
             raise ValueError(f"downscale must be in (0, 1], got {self.downscale}")
+        if self.max_width is not None and self.max_width < 16:
+            raise ValueError(f"max_width must be at least 16, got {self.max_width}")
+
+    def scale_for(self, width: int) -> float:
+        """The fraction of a frame of ``width`` px that flow is computed at."""
+        if self.max_width is None:
+            return self.downscale
+        return min(self.downscale, self.max_width / max(1, width))
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> FarnebackConfig:
         raw = yaml.safe_load(Path(path).read_text()) or {}
         params = FarnebackParams(**raw.get("params", {}))
-        return cls(downscale=raw.get("downscale", cls.downscale), params=params)
+        return cls(downscale=raw.get("downscale", cls.downscale),
+                   max_width=raw.get("max_width"), params=params)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -129,6 +142,7 @@ class FarnebackFlow:
     def __init__(self, config: FarnebackConfig | None = None) -> None:
         self.config = config or FarnebackConfig()
         self._prev: np.ndarray | None = None
+        self._scale = self.config.downscale
 
     def prepare(self, frame: np.ndarray) -> np.ndarray:
         """Convert a BGR or grayscale frame to downscaled grayscale."""
@@ -139,9 +153,10 @@ class FarnebackFlow:
         if frame.dtype != np.uint8:
             frame = cv2.normalize(frame, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
 
-        s = self.config.downscale
+        h, w = frame.shape
+        s = self.config.scale_for(w)
+        self._scale = s
         if s < 1.0:
-            h, w = frame.shape
             size = (max(1, round(w * s)), max(1, round(h * s)))
             frame = cv2.resize(frame, size, interpolation=cv2.INTER_AREA)
         return frame
@@ -173,5 +188,5 @@ class FarnebackFlow:
             p.pyr_scale, p.levels, p.winsize, p.iterations, p.poly_n, p.poly_sigma, p.flags,
         )
         # Rescale vectors from downscaled pixels back to original-frame pixels.
-        k = 1.0 / self.config.downscale
+        k = 1.0 / self._scale
         return FlowField(flow[..., 0] * k, flow[..., 1] * k)

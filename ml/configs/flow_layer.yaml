@@ -22,6 +22,7 @@ hfov_deg: null
 
 farneback:
   downscale: 0.5      # 1920x1080 -> 960x540 before computing flow
+  max_width: 960      # but never wider than 960 px: a 4K frame took 3 s per sample on the CPU (decision 0036)
   params:
     pyr_scale: 0.5
     levels: 3

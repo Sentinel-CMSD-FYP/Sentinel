@@ -63,3 +63,40 @@ capture; with four streams the GPU sits at 90 to 100 percent utilisation and den
 after capture. The delay is GPU throughput shared by four streams (flow costs about four times the
 density model), not queueing or the tick. The next lever is less GPU work per second (flow at a
 lower rate, or a smaller input), which changes risk inputs and needs an F1 check first; not done.
+
+## Latency, second round (2026.12.02 late night): flow width cap and a 2 Hz engine
+
+1. **Flow cost.** `eval/flow_downscale_check.py` (real01 to real04, first 20 s at 1 Hz, camera motion
+   removed, reference = the live setting, downscale 0.5, no cap). Flow time per sample, and agreement
+   of the cell velocities with the reference (correlation of u and v, mean absolute speed difference):
+
+   | clip (frame) | no cap | cap 960 px | cap 640 px | cap 480 px |
+   | --- | --- | --- | --- | --- |
+   | real01 (1920 x 1080) | 169 ms | 167 ms (1.00, 1.00, 0.000) | 106 ms (0.99, 0.96, 0.017) | 78 ms (0.97, 0.91, 0.028) |
+   | real02 (3840 x 2026) | 3228 ms | 1022 ms (1.00, 1.00, 0.013) | 727 ms (1.00, 1.00, 0.021) | 576 ms (0.99, 0.99, 0.034) |
+   | real03 (3840 x 2160) | 365 ms | 114 ms (1.00, 0.94, 0.117) | 74 ms (0.99, 0.82, 0.161) | 57 ms (0.99, 0.72, 0.185) |
+   | real04 (1080 x 1920) | 119 ms | 119 ms (same) | 119 ms (same) | 102 ms (1.00, 1.00, 0.002) |
+
+   `max_width: 960` is now in `flow_layer.yaml` (`FarnebackConfig.max_width`, test added): a 4K frame no
+   longer takes 3 s per sample. real03 loses some agreement in v (0.94), the price of the cap.
+   The soak did not move (end to end median 1416 ms before and after), so flow was not the limit
+   at four streams; it was a risk for 4K clips.
+2. **One stream is not faster.** One drone alone: end to end median 1171 ms, two drones 1122 ms, four
+   1416 ms. The floor is the 1 Hz sampling of the models plus the 1 Hz engine tick, not the GPU.
+3. **Engine at 2 Hz** (`TICK_S` 0.5): the engine reads the streams and publishes twice a second, so a
+   reading reaches the map up to half a second after it is ready instead of up to a second. History,
+   replay and the stored zone series stay at one summary per second (`RECORD_S`), as the SRS asks. The
+   latency figure now counts a reading once, when it first reaches the map.
+
+| run (four streams, 4 minutes) | sample age p95 | end to end p95 the server reports (median, worst) | newest frame max |
+| --- | --- | --- | --- |
+| 1 Hz engine | 1392 ms | 1416 ms, 1541 ms | 657 ms |
+| 2 Hz engine | 1364 ms | **1048 ms**, 1228 ms | 608 ms |
+
+The goal of 1000 ms is missed by 48 ms at the median of the p95 figures. A 4 Hz engine would pass but
+the map feed already carries every cell twice a second; the next lever is sending only changed cells.
+
+**F1 and count error are unchanged by these edits.** Only the flow resolution cap on 4K clips and the
+engine read rate changed; the density, points and risk models and thresholds are untouched, so the
+numbers stay: Model B points F1 at 10 px on DroneCrowd val 0.8715 (epoch 5), risk proxy zone tick F1
+val 0.866 and test 0.801 (decision 0034), A count error on real footage in section 8 of 0035.

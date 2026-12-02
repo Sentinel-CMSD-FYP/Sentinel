@@ -143,12 +143,13 @@ class Engine:
         self.rule = risk_rule()
         self.cells: dict[str, CellLive] = {}
         self.drones: dict[str, DroneLive] = {}
-        self.frames: deque = deque(maxlen=int(C.HISTORY_MS / 1000 / C.TICK_S))
+        self.frames: deque = deque(maxlen=int(C.HISTORY_MS / 1000 / C.RECORD_S))
         self.latencies: deque = deque(maxlen=120)
         self.zone_live: dict[str, dict] = {}
         self.below_since: dict[str, float] = {}
         self.health: dict = {}
         self.last_tick_ms: float | None = None
+        self.last_record_ms: float | None = None  # newest history frame (RECORD_S apart)
         self.last_health_ms = 0.0
         self.tick_errors = 0
         self._stop = threading.Event()
@@ -243,7 +244,10 @@ class Engine:
             batch = self._update_cells(now, seen)
             zones = self._update_zones(now)
             drones = [self.drone_wire(d, now) for d in self.drones.values()]
-            self._record_frame(now, zones, drones)
+            record = self.last_record_ms is None or now - self.last_record_ms >= C.RECORD_S * 900
+            if record:
+                self.last_record_ms = now
+                self._record_frame(now, zones, drones)
             self.last_tick_ms = now
             events = self._alerts(now)
             self._outcomes(now)
@@ -258,7 +262,7 @@ class Engine:
             self.last_health_ms = now
             self.health = self.compute_health(now)
             hub.publish("HEALTH", {"type": "health.update", "payload": self.health})
-        if self.persist:
+        if self.persist and record:
             self._persist_zones(now, zones)
         return {"cells": batch, "zones": zones, "drones": drones, "events": events}
 
@@ -287,8 +291,11 @@ class Engine:
                 d.link = C.ONLINE
             if d.state != C.OBSERVE or d.footprint is None or d.link != C.ONLINE:
                 continue
+            if d.last_capture_ms != dens.t_capture * 1000:
+                # capture to screen delay of a reading, counted once when it first reaches the
+                # map; a reading that waits for its successor is not another delay (0036)
+                self.latencies.append(age)
             d.last_capture_ms = dens.t_capture * 1000
-            self.latencies.append(age)
             flow = self._fresh(src.latest("flow"), now)
             risk = self._fresh(src.latest("risk"), now)
             self._write_frame(d, dens, flow, risk, seen)
@@ -394,7 +401,7 @@ class Engine:
                 if cell is None:
                     cell = self.cells[cid] = CellLive()
                 continuing = (cell.last_ms is not None and cell.dwell_start_ms is not None
-                              and now - cell.last_ms <= 2.5 * C.TICK_S * 1000
+                              and now - cell.last_ms <= 2.5 * C.RECORD_S * 1000
                               and cell.state in (C.OBSERVED, C.NOT_ENOUGH_DWELL))
                 if not continuing:
                     cell.dwell_start_ms = now

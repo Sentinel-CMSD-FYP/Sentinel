@@ -129,3 +129,24 @@ def test_camera_too_fast_gates_zoom_and_shift_and_can_be_turned_off():
     assert camera_too_fast(fast, 3840, 25.0, cfg) is None  # the same pixels are half as far in 4K
     off = FlowLayerConfig(max_zoom_percent_per_s=None, max_shift_widths_per_s=None)
     assert camera_too_fast({**zoom, **fast, "zoom_percent_per_s": 9.0}, 1920, 25.0, off) is None
+
+
+def test_max_width_caps_the_flow_image_and_rescales_vectors():
+    import numpy as np
+
+    from sentinel_ml.flow.farneback import FarnebackConfig, FarnebackFlow
+
+    cfg = FarnebackConfig(downscale=0.5, max_width=960)
+    assert cfg.scale_for(1920) == 0.5 and cfg.scale_for(3840) == 0.25
+    assert FarnebackConfig(downscale=0.5).scale_for(3840) == 0.5
+    with pytest.raises(ValueError):
+        FarnebackConfig(max_width=4)
+    rng = np.random.default_rng(0)
+    import cv2
+
+    a = cv2.GaussianBlur((rng.random((1080, 3840)) * 255).astype(np.uint8), (0, 0), 6)
+    a = cv2.normalize(a, None, 0, 255, cv2.NORM_MINMAX)
+    b = np.roll(a, 8, axis=1)
+    flow = FarnebackFlow(cfg).compute(a, b)
+    assert flow.u.shape == (270, 960)  # computed at 960 px wide
+    assert abs(float(np.median(flow.u)) - 8.0) < 3.0  # vectors are in original frame pixels

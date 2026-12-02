@@ -82,6 +82,7 @@ def load_flow_config(path: str | Path) -> tuple[FlowLayerConfig, FarnebackConfig
     raw = yaml.safe_load(Path(path).read_text()) or {}
     fb = raw.pop("farneback", None) or {}
     farneback = FarnebackConfig(downscale=fb.get("downscale", FarnebackConfig.downscale),
+                                max_width=fb.get("max_width"),
                                 params=FarnebackParams(**fb.get("params", {})))
     return FlowLayerConfig(**raw), farneback
 

@@ -11,7 +11,11 @@ CELL_AREA_M2 = CELL_SIZE_M * CELL_SIZE_M
 GRID_COLS = 60
 GRID_ROWS = 40
 
-TICK_S = 1.0  # one per cell summary per second (SRS 2.7, 1 Hz)
+# The engine reads and publishes twice a second so a reading that the models finish between two
+# whole seconds reaches the map sooner (decision 0036); history, replay and the stored zone series
+# stay at one summary per second (SRS 2.7, 1 Hz), see RECORD_S.
+TICK_S = 0.5
+RECORD_S = 1.0
 LATENCY_BUDGET_MS = 2000
 FRESH_MAX_AGE_MS = 2000  # a cell not seen for longer is STALE
 STALE_MAX_AGE_MS = 10_000  # and after this it is a GAP again
