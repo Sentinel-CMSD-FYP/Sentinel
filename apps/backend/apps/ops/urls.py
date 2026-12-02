@@ -28,6 +28,8 @@ urlpatterns = [
     path("cells/<str:cell_id>/history", views.cell_history),
     path("drones/<str:drone_id>", views.drone_detail),
     path("drones/<str:drone_id>/assignment", views.drone_assignment),
+    path("drones/<str:drone_id>/source", views.drone_source),
+    path("footage", views.footage),
     path("alerts", views.alerts),
     path("alerts/<str:alert_id>", views.alert_detail),
     path("alerts/<str:alert_id>/acknowledge", views.acknowledge),

@@ -8,6 +8,8 @@ import type {
   AnalyticsAlertsByZone,
   AnalyticsSummary,
   ZoneTarget,
+  FootageClip,
+  DroneSourceRequest,
   AuditEntry,
   AuditQuery,
   Cell,
@@ -378,6 +380,16 @@ export class MockSentinelClient implements SentinelClient {
       label: d.label,
       assignedZoneId: d.assignedZoneId,
     }))
+  }
+
+  /** The mock has no footage: replaying a video needs the real backend. */
+  async getFootage(): Promise<FootageClip[]> {
+    return []
+  }
+
+  async setDroneSource(droneId: string, request: DroneSourceRequest): Promise<Drone> {
+    void request
+    return this.apiError('NOT_FOUND', `The demo data cannot replay footage (drone ${droneId}).`, 'clipId')
   }
 
   async assignDrone(droneId: string, target: ZoneTarget): Promise<Drone> {

@@ -8,6 +8,7 @@ import type { CellObservation, Drone } from '@/domain/types'
 import { getSentinelClient, useCellsById, useConfigStore, useCurrentRole, useDrone } from '@/store'
 import { CAPABILITY, hasCapability } from '@/auth/permissions'
 import FootprintMap from './fleet/FootprintMap'
+import FootageSource from './fleet/FootageSource'
 import { footprintStats, formatDuration } from './fleet/droneStats'
 import AssignDrone from '@/dialogs/AssignDrone'
 import { NO_TELEMETRY, batteryLabel } from '@/components/telemetryLabels'
@@ -279,6 +280,7 @@ export default function S07PerDroneView() {
             </table>
           </div>
         </section>
+        {canAssign ? <FootageSource droneId={drone.droneId} /> : null}
       </div>
 
       <AssignDrone droneId={assigning ? drone.droneId : null} onClose={() => setAssigning(false)} />

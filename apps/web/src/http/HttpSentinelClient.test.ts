@@ -174,6 +174,36 @@ describe('HttpSentinelClient', () => {
     expect(makeClient([]).client.restoreSession()).toBeNull()
   })
 
+  it('sets a drone source as JSON for a clip and as a multipart form for an upload', async () => {
+    const { client, calls } = makeClient([
+      () => json(200, SESSION),
+      () => json(200, []),
+      () => json(200, {}),
+      () => json(200, {}),
+    ])
+    await client.login({ username: 's.iqbal', password: 'sentinel' })
+    await client.getFootage()
+    await client.setDroneSource('D-02', { clipId: 'plaza' })
+    const file = new File([new Uint8Array([1, 2, 3])], 'my clip.mp4', { type: 'video/mp4' })
+    await client.setDroneSource('D-02', { file, name: 'Plaza', altitudeM: 80, fovDeg: 70 })
+    const [, library, clip, upload] = calls
+    expect(library.url).toBe('https://gpu.example.org/api/v1/footage')
+    expect(clip.url).toBe('https://gpu.example.org/api/v1/drones/D-02/source')
+    expect(clip.init.method).toBe('POST')
+    expect(JSON.parse(String(clip.init.body))).toEqual({ clipId: 'plaza' })
+    // the browser sets the multipart boundary, so no content type may be forced
+    expect((upload.init.headers as Record<string, string>)['Content-Type']).toBeUndefined()
+    const form = upload.init.body as FormData
+    expect(form).toBeInstanceOf(FormData)
+    expect((form.get('file') as File).name).toBe('my clip.mp4')
+    expect([form.get('name'), form.get('altitude_m'), form.get('fov_deg'), form.get('altitude_source')]).toEqual([
+      'Plaza',
+      '80',
+      '70',
+      'stated',
+    ])
+  })
+
   it('maps the contract methods onto the SRS paths', async () => {
     const { client, calls } = makeClient([
       () => json(200, SESSION),

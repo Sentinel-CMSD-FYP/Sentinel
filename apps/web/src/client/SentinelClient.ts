@@ -4,6 +4,8 @@ import type {
   AnalyticsSummary,
   Alert,
   ZoneTarget,
+  FootageClip,
+  DroneSourceRequest,
   AuditEntry,
   AuditQuery,
   Cell,
@@ -65,6 +67,10 @@ export interface SentinelClient {
   getZoneHistory(siteId: string, range: TimeRange, stepMs?: number): Promise<ZoneSample[]>
   getDrones(siteId: string): Promise<Drone[]>
   assignDrone(droneId: string, target: ZoneTarget): Promise<Drone>
+  /** The footage library on the GPU machine (administrator and drone operator). */
+  getFootage(): Promise<FootageClip[]>
+  /** Set the video a drone replays; its stream restarts on the new source. */
+  setDroneSource(droneId: string, request: DroneSourceRequest): Promise<Drone>
   queryAlerts(query: AlertQuery): Promise<Page<Alert>>
   acknowledgeAlert(alertId: string): Promise<Alert>
   getSuggestions(alertId: string): Promise<SuggestionOption[]>

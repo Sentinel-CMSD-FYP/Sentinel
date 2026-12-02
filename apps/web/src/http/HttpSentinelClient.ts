@@ -42,6 +42,8 @@ import type {
   ZoneInput,
   ZoneSample,
   ZoneTarget,
+  FootageClip,
+  DroneSourceRequest,
 } from '@/domain/types'
 
 /** The SRS 3.4 error, as the backend sends it. */
@@ -105,6 +107,8 @@ const RECONNECT_MAX_MS = 10_000
 const DEAD_MS = 15_000
 /** No request may leave a button waiting for ever. */
 const REQUEST_TIMEOUT_MS = 30_000
+/** A video upload and its conversion on the server may take minutes. */
+const UPLOAD_TIMEOUT_MS = 600_000
 
 type Renewal = 'renewed' | 'refused' | 'unreachable'
 
@@ -177,13 +181,15 @@ export class HttpSentinelClient implements SentinelClient {
         // A free ngrok tunnel shows a warning page to browsers unless this header is sent.
         'ngrok-skip-browser-warning': '1',
       }
-      if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
+      // A form (an upload) gets its multipart boundary from the browser, so no content type here.
+      const isForm = opts.body instanceof FormData
+      if (opts.body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
       if (opts.auth !== false && this.session) headers.Authorization = `Bearer ${this.session.accessToken}`
       return this.fetchImpl(this.url(path, opts.query), {
         method,
         headers,
-        body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        body: opts.body === undefined ? undefined : isForm ? (opts.body as FormData) : JSON.stringify(opts.body),
+        signal: AbortSignal.timeout(isForm ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS),
       })
     }
     const attempt = () => send().catch(() => Promise.reject(unreachable()))
@@ -298,6 +304,22 @@ export class HttpSentinelClient implements SentinelClient {
 
   assignDrone(droneId: string, target: ZoneTarget): Promise<Drone> {
     return this.request('PATCH', `/drones/${encodeURIComponent(droneId)}/assignment`, { body: target })
+  }
+
+  getFootage(): Promise<FootageClip[]> {
+    return this.request('GET', '/footage')
+  }
+
+  setDroneSource(droneId: string, request: DroneSourceRequest): Promise<Drone> {
+    const path = `/drones/${encodeURIComponent(droneId)}/source`
+    if (!('file' in request)) return this.request('POST', path, { body: request })
+    const form = new FormData()
+    form.append('file', request.file)
+    if (request.name) form.append('name', request.name)
+    if (request.altitudeM !== undefined) form.append('altitude_m', String(request.altitudeM))
+    if (request.fovDeg !== undefined) form.append('fov_deg', String(request.fovDeg))
+    if (request.altitudeM !== undefined && request.fovDeg !== undefined) form.append('altitude_source', 'stated')
+    return this.request('POST', path, { body: form })
   }
 
   queryAlerts(query: AlertQuery): Promise<Page<Alert>> {

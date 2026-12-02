@@ -156,7 +156,36 @@ export interface Drone extends DroneUpdate {
    * given one. Not the zone it is currently over: that is computed from
    * its footprint and can differ at any moment. */
   assignedZoneId: string | null
+  /** The footage this drone replays (a library clip id). Absent from older backends. */
+  sourceClipId?: string
+  /** State of the drone's video source: starting, running or failed with a reason. */
+  source?: DroneSource
 }
+
+/** The status of a drone's video source, from the backend stream supervisor. */
+export interface DroneSource {
+  state: string | null
+  stage: string | null
+  error: string | null
+}
+
+/** One clip of the footage library on the GPU machine that a drone can replay. */
+export interface FootageClip {
+  clipId: string
+  name: string
+  fps: number
+  frameSize: [number, number]
+  frames: number
+  durationS: number | null
+  /** Null when the clip states no camera: the assumed 60 m and 84 degrees then apply. */
+  camera: { altitude_m: number; hfov_deg: number; altitude_source?: string } | null
+}
+
+/** What to set as a drone's source: a library clip, the seeded clip again, or a new video. */
+export type DroneSourceRequest =
+  | { clipId: string }
+  | { reset: true }
+  | { file: File; name?: string; altitudeM?: number; fovDeg?: number }
 
 export interface AlertAttribution {
   feature: RiskFeature

@@ -504,3 +504,161 @@ def test_a_silent_stream_worker_is_replaced_quickly(monkeypatch, silent_s, resta
     monkeypatch.setattr(source, "_start", lambda: started.append(True))
     source.poll()
     assert (bool(started), stopped) == (restarts, ["live_old"] if restarts else [])
+
+
+# ------------------------------------------------------------------ footage of a drone
+
+
+def library_clip(root, clip_id, camera=None, n_frames=250, fps=25.0, video=True):
+    folder = root / clip_id
+    (folder / "layers").mkdir(parents=True)
+    clip = {"schema_version": 1, "clip_id": clip_id, "name": f"Clip {clip_id}", "fps": fps,
+            "frame_size": [640, 480], "n_frames": n_frames, "layers": []}
+    if camera:
+        clip["camera"] = camera
+    (folder / "clip.json").write_text(json.dumps(clip))
+    if video:
+        (folder / "video.mp4").write_bytes(b"x" * 64)
+
+
+@pytest.fixture
+def footage_root(tmp_path, settings):
+    settings.CLIPS_ROOT = tmp_path
+    library_clip(tmp_path, "plaza")
+    library_clip(tmp_path, "wide", camera={"altitude_m": 120.0, "hfov_deg": 84.0,
+                                           "altitude_source": "stated"})
+    library_clip(tmp_path, "no_video", video=False)  # not offered: a drone cannot replay it
+    return tmp_path
+
+
+@pytest.fixture
+def recorded(engine):
+    """The (drone, clip, camera) of every source the engine builds from now on."""
+    calls, make = [], engine.source_factory
+
+    def factory(drone_id, clip, camera):
+        calls.append((drone_id, clip, camera))
+        return make(drone_id, clip, camera)
+
+    engine.source_factory = factory
+    return calls
+
+
+def test_footage_library_lists_clips_with_a_video_for_the_roles_that_assign(api, footage_root):
+    r = api("get", "footage", user="m.tariq")
+    assert r.status_code == 200
+    by_id = {c["clipId"]: c for c in r.json()}
+    assert set(by_id) == {"plaza", "wide"}
+    assert by_id["plaza"]["durationS"] == 10.0 and by_id["plaza"]["camera"] is None
+    assert by_id["wide"]["camera"]["altitude_m"] == 120.0
+    assert api("get", "footage", user="s.iqbal").status_code == 200
+    assert api("get", "footage", user="a.rahman").status_code == 403
+    assert api("get", "footage", user=None).status_code == 401
+
+
+def test_a_library_clip_becomes_the_drones_source_and_is_audited(api, engine, recorded,
+                                                                 footage_root):
+    old_stop = engine.drones["D-02"].source
+    r = api("post", "drones/D-02/source", user="m.tariq", data={"clipId": "plaza"})
+    assert r.status_code == 200
+    assert r.json()["sourceClipId"] == "plaza" and r.json()["source"]["state"] == "running"
+    assert old_stop.stopped and engine.drones["D-02"].source is not old_stop
+    assert recorded[-1][:2] == ("D-02", "plaza")
+    assert recorded[-1][2]["altitude_source"] == "assumed"  # no camera in that clip
+    assert M.Drone.objects.get(drone_id="D-02").source_clip == "plaza"
+    entry = M.AuditEntry.objects.get(action="SET_DRONE_SOURCE")
+    assert (entry.actor_id, entry.target_id) == ("m.tariq", "D-02")
+    assert entry.previous_value == {"clipId": "seq011"} and entry.new_value == {"clipId": "plaza"}
+    assert api("post", "drones/D-02/source", user="a.rahman",
+               data={"clipId": "plaza"}).status_code == 403
+
+
+def test_a_clip_with_a_camera_resizes_the_footprint_and_sends_the_drone_back(api, engine,
+                                                                            recorded,
+                                                                            footage_root):
+    before = (engine.drones["D-01"].cols, engine.drones["D-01"].rows)
+    r = api("post", "drones/D-01/source", user="s.iqbal", data={"clipId": "wide"})
+    d = engine.drones["D-01"]
+    assert (d.altitude_m, d.hfov_deg) == (120.0, 84.0)
+    assert (d.cols, d.rows) == geometry.footprint_size(120.0, 84.0) != before
+    assert r.json()["state"] == "TRANSIT" and r.json()["pose"]["altM"] == 120.0
+    assert recorded[-1][2] == {"altitude_m": 120.0, "hfov_deg": 84.0,
+                               "altitude_source": "stated"}
+    drone = M.Drone.objects.get(drone_id="D-01")
+    assert (drone.altitude_m, drone.hfov_deg) == (120.0, 84.0)
+
+
+def test_reset_restores_the_seeded_clip_and_bad_requests_are_refused(api, engine, recorded,
+                                                                     footage_root):
+    api("post", "drones/D-02/source", user="m.tariq", data={"clipId": "plaza"})
+    r = api("post", "drones/D-02/source", user="m.tariq", data={"reset": True})
+    assert r.status_code == 200 and r.json()["sourceClipId"] == "seq011"
+    assert api("post", "drones/D-02/source", user="m.tariq",
+               data={"clipId": "nobody"}).status_code == 404
+    assert api("post", "drones/D-02/source", user="m.tariq",
+               data={"clipId": "no_video"}).status_code == 404
+    assert api("post", "drones/D-02/source", user="m.tariq", data={}).status_code == 400
+    assert api("post", "drones/D-09/source", user="m.tariq",
+               data={"clipId": "plaza"}).status_code == 404
+
+
+def upload(client, drone, filename, content, user="m.tariq", **fields):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    tok = client.post("/api/v1/auth/login", json.dumps(
+        {"username": user, "password": seed.SEED_PASSWORD}),
+        content_type="application/json").json()["accessToken"]
+    return client.post(f"/api/v1/drones/{drone}/source",
+                       {"file": SimpleUploadedFile(filename, content), **fields},
+                       HTTP_AUTHORIZATION=f"Bearer {tok}")
+
+
+def small_video(path, frames=30):
+    import cv2
+    import numpy as np
+
+    out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 25.0, (64, 48))
+    for i in range(frames):
+        out.write(np.full((48, 64, 3), i * 5 % 255, np.uint8))
+    out.release()
+    return path.read_bytes()
+
+
+def test_an_uploaded_video_joins_the_library_and_becomes_the_source(client, api, engine,
+                                                                    recorded, footage_root,
+                                                                    tmp_path_factory):
+    pytest.importorskip("cv2")
+    from sentinel_ml.flow.export import find_ffmpeg
+    if find_ffmpeg() is None:
+        pytest.skip("no ffmpeg")
+    video = small_video(tmp_path_factory.mktemp("v") / "in.mp4")
+    r = upload(client, "D-03", "My drone clip.mp4", video, name="Plaza at noon",
+               altitude_m="80", fov_deg="70")
+    assert r.status_code == 200, r.content
+    out = r.json()
+    assert out["sourceClipId"] == "My_drone_clip"
+    assert (footage_root / "My_drone_clip" / "video.mp4").is_file()
+    entry = {c["clipId"]: c for c in api("get", "footage", user="m.tariq").json()}["My_drone_clip"]
+    assert entry["name"] == "Plaza at noon" and entry["camera"]["altitude_m"] == 80.0
+    assert recorded[-1][:2] == ("D-03", "My_drone_clip")
+    # the same file name again gets its own id; the first clip is kept
+    r2 = upload(client, "D-03", "My drone clip.mp4", video)
+    assert r2.json()["sourceClipId"] == "My_drone_clip_2"
+
+
+def test_unusable_uploads_are_refused_and_leave_nothing_behind(client, engine, recorded,
+                                                              footage_root, settings):
+    before = {p.name for p in footage_root.iterdir()}
+    for name, content, fields, code in (
+            ("notes.txt", b"hello", {}, 400),                       # not a video suffix
+            ("fake.mp4", b"not a video at all", {}, 400),           # unreadable
+            ("ok.mp4", b"x", {"altitude_m": "80"}, 400),            # altitude without field of view
+    ):
+        r = upload(client, "D-03", name, content, **fields)
+        assert r.status_code == code and r.json()["error"]["code"] == "VALIDATION", name
+    assert upload(client, "D-03", "a.mp4", b"x", user="a.rahman").status_code == 403
+    settings.MAX_UPLOAD_MB = 0
+    r = upload(client, "D-03", "big.mp4", b"x" * 10)
+    assert r.status_code == 413 and r.json()["error"]["code"] == "TOO_LARGE"
+    assert {p.name for p in footage_root.iterdir()} == before
+    assert recorded == [] and engine.drones["D-03"].clip_id == "seq071"

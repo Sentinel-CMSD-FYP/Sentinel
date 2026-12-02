@@ -102,6 +102,7 @@ class DroneLive:
     target: geometry.Footprint | None = None
     link: str = C.OFFLINE
     last_capture_ms: float | None = None
+    clip_id: str = ""  # the footage this drone replays
 
 
 class Engine:
@@ -157,7 +158,7 @@ class Engine:
                 self.drones[d.drone_id] = DroneLive(
                     d.drone_id, d.label, d.assigned_zone_id, d.altitude_m, d.hfov_deg, cols,
                     rows, fp, self.source_factory(d.drone_id, d.source_clip, camera),
-                    state=C.OBSERVE if fp else C.TRANSIT)
+                    state=C.OBSERVE if fp else C.TRANSIT, clip_id=d.source_clip)
 
     def threshold_of(self, zone_id: str) -> float:
         z = self.zones.get(zone_id, {})
@@ -394,8 +395,43 @@ class Engine:
                "footprintCells": fp.cells(self.grid_cols, self.grid_rows) if fp else [],
                "batteryPct": None, "registration": None}
         if full:
-            out.update(label=d.label, assignedZoneId=d.assigned_zone_id)
+            out.update(label=d.label, assignedZoneId=d.assigned_zone_id, sourceClipId=d.clip_id,
+                       source=self._source_status(d))
         return out
+
+    @staticmethod
+    def _source_status(d: DroneLive) -> dict:
+        try:
+            s = d.source.status()
+        except Exception:
+            return {"state": "failed", "error": "the source did not answer"}
+        return {"state": s.get("state"), "stage": s.get("stage"), "error": s.get("error")}
+
+    def set_source(self, drone_id: str, clip_id: str, camera: dict | None, now: float) -> dict:
+        """Make ``drone_id`` replay ``clip_id``: stop its stream, start one of the new footage.
+
+        ``camera`` (a clip.json camera block) replaces the drone's altitude and field of view,
+        and so the size of its footprint; the drone then flies to its zone again. Without it the
+        drone keeps its camera, which is flagged as assumed.
+        """
+        with self.lock:
+            d = self.drones[drone_id]
+            altitude, hfov = d.altitude_m, d.hfov_deg
+            if camera and camera.get("hfov_deg") is not None:
+                altitude, hfov = float(camera["altitude_m"]), float(camera["hfov_deg"])
+            d.source.stop()
+            used = {"altitude_m": altitude, "hfov_deg": hfov,
+                    "altitude_source": (camera or {}).get("altitude_source", "assumed")}
+            d.source = self.source_factory(drone_id, clip_id, used)
+            d.clip_id = clip_id
+            M.Drone.objects.filter(drone_id=drone_id).update(
+                source_clip=clip_id, altitude_m=altitude, hfov_deg=hfov)
+            if (altitude, hfov) != (d.altitude_m, d.hfov_deg):
+                d.altitude_m, d.hfov_deg = altitude, hfov
+                d.cols, d.rows = geometry.footprint_size(altitude, hfov)
+                if d.assigned_zone_id:
+                    return self.assign(drone_id, d.assigned_zone_id, now)
+            return self.drone_wire(d, now, full=True)
 
     def assign(self, drone_id: str, zone_id: str, now: float) -> dict:
         with self.lock:

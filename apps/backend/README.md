@@ -39,6 +39,21 @@ Then open http://127.0.0.1:8000/api/v1/clips.
 Layers are served as stored, so what a model writes is what the frontend gets. A layer is served only
 if `clip.json` declares it. Errors are JSON, `{"detail": "..."}`, with status 404 or 400.
 
+## Footage of a drone (site engine, `apps/ops/footage.py`, `views.py`)
+
+Both endpoints need a bearer token and the capability ASSIGN_DRONE (administrator and drone
+operator; 401 without a token, 403 for the other roles). The footage library is the clip library
+(`CLIPS_ROOT`, outside the repository on the PC for real footage): every clip that has a video.
+
+| method and path | returns |
+|---|---|
+| `GET /footage` | `[{clipId, name, fps, frameSize, frames, durationS, camera}]`, `camera` null when the clip states none |
+| `POST /drones/<id>/source` | sets the video one drone replays and restarts its stream on it; returns the drone (`sourceClipId`, `source` with `state`, `stage`, `error`). Body `{"clipId"}` (a library clip, 404 if unknown or without video), `{"reset": true}` (the seeded clip and the seed camera) or multipart `file` (video suffix, readable by ffmpeg, at most `MAX_UPLOAD_MB` and 10 minutes, optional `name`, `altitude_m` and `fov_deg` together, else the drone keeps its assumed camera); the upload is converted to H.264 and joins the library first. 400 bad file or camera, 404 unknown drone, 413 too big. One audit entry `SET_DRONE_SOURCE` with the previous and new clip. |
+
+The drone list (`GET /sites/<id>/drones`) carries `sourceClipId` and `source` for the Footage source
+panel of the per drone screen (`apps/web`). To add a clip from this PC without the browser, use
+`manage.py ingest_clip`.
+
 ## Live streams (`apps/pipeline/streams.py`, `ml/src/sentinel_ml/pipeline/live.py`)
 
 A stream runs the models on frames as they arrive and hands out each layer sample at once. For

@@ -18,6 +18,8 @@ from django.db import transaction
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
+from apps.clips.store import NotFound
+
 from . import constants as C
 from . import geometry
 from . import models as M
@@ -540,6 +542,101 @@ def drone_assignment(request, drone_id):
     record_audit(request.account.user_id, "REASSIGN_DRONE", "Drone", drone_id,
                  {"assignedZoneId": previous}, {"assignedZoneId": zone_id})
     return ok(out)
+
+
+@require(*CAP["ASSIGN_DRONE"])
+def footage(request):
+    """The footage library on this PC: clips with a video, to give a drone as its source."""
+    from . import footage as F
+
+    method(request, "GET")
+    return ok(F.library())
+
+
+@csrf_exempt
+@require(*CAP["ASSIGN_DRONE"])
+def drone_source(request, drone_id):
+    """Set the footage a drone replays: ``{"clipId"}`` of a library clip, ``{"reset": true}`` for
+    its own seeded clip, or a multipart ``file`` (a video, with optional ``name``, ``altitude_m``
+    and ``fov_deg``) that is added to the library first."""
+    from . import footage as F
+
+    method(request, "POST", "PUT", "PATCH")
+    engine = _drone_or_404(drone_id)
+    previous = engine.drones[drone_id].clip_id
+    camera = None
+    if request.FILES:
+        entry = _ingest_upload(request)
+        clip_id, camera = entry["clipId"], entry["camera"]
+    else:
+        data = body(request)
+        if data.get("reset"):
+            clip_id, camera = F.DEFAULT_SOURCE.get(drone_id, ""), F.seed_camera()
+        else:
+            clip_id = str(data.get("clipId") or "")
+            if not clip_id:
+                raise ApiError(400, "VALIDATION", "Give clipId, reset or a video file.", "clipId")
+            try:
+                camera = F.find(clip_id)["camera"]
+            except NotFound:
+                raise ApiError(404, "NOT_FOUND", f"No footage with id {clip_id}.",
+                               "clipId") from None
+        if not clip_id:
+            raise ApiError(400, "VALIDATION", "Give clipId, reset or a video file.", "clipId")
+    out = engine.set_source(drone_id, clip_id, camera, now_ms())
+    record_audit(request.account.user_id, "SET_DRONE_SOURCE", "Drone", drone_id,
+                 {"clipId": previous}, {"clipId": clip_id})
+    return ok(out)
+
+
+def _ingest_upload(request) -> dict:
+    """Turn the uploaded video into a library clip; ApiError for anything unusable."""
+    import tempfile
+    from pathlib import Path
+
+    from django.conf import settings
+
+    from apps.pipeline.camera import camera_from_form
+    from apps.pipeline.ingest import ingest_clip
+    from apps.pipeline.runner import RunError
+    from apps.pipeline.views import NAME_LENGTH, VIDEO_SUFFIXES, clip_id_for
+
+    from . import footage as F
+
+    limit = settings.MAX_UPLOAD_MB * 1024 * 1024
+    if int(request.META.get("CONTENT_LENGTH") or 0) > limit:
+        raise ApiError(413, "TOO_LARGE",
+                       f"The video is over the {settings.MAX_UPLOAD_MB} MB limit.", "file")
+    upload = request.FILES.get("file")
+    if upload is None:
+        raise ApiError(400, "VALIDATION", "Send the video as the form field 'file'.", "file")
+    suffix = Path(upload.name).suffix.lower()
+    if suffix not in VIDEO_SUFFIXES:
+        raise ApiError(400, "VALIDATION", f"Not a video file ({suffix or 'no extension'}); use "
+                       f"{', '.join(sorted(VIDEO_SUFFIXES))}.", "file")
+    try:
+        camera = camera_from_form(request.POST)
+    except ValueError as e:
+        raise ApiError(400, "VALIDATION", f"Camera: {e}", "camera") from None
+    name = (request.POST.get("name") or "").strip()[:NAME_LENGTH] or upload.name[:NAME_LENGTH]
+    root = F.store().root
+    root.mkdir(parents=True, exist_ok=True)
+    clip_id = clip_id_for(root, upload.name)
+    with tempfile.TemporaryDirectory(dir=root, prefix=".upload.") as tmp:
+        source = Path(tmp) / f"video{suffix}"
+        with source.open("wb") as f:
+            for chunk in upload.chunks():
+                f.write(chunk)
+        try:
+            clip = ingest_clip(root, source, clip_id, name=name, camera=camera)
+        except RunError as e:
+            raise ApiError(400, "VALIDATION", f"Could not read the video: {e}", "file") from None
+    if clip["n_frames"] / (clip["fps"] or 1) > F.MAX_DURATION_S:
+        import shutil
+        shutil.rmtree(root / clip_id, ignore_errors=True)
+        raise ApiError(400, "VALIDATION", f"The video is longer than {F.MAX_DURATION_S / 60:.0f} "
+                       "minutes.", "file")
+    return F.find(clip_id)
 
 
 # ------------------------------------------------------------------ alerts and suggestions
