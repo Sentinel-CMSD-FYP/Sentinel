@@ -47,6 +47,13 @@ class FlowLayerConfig:
     # Keep only cells whose centre is in the middle `centre_fraction` of the frame (1.0 = all).
     # Other cells are marked invalid. Useful where the fit is weakest, at the edges of a zoom.
     centre_fraction: float = 1.0
+    # Drone motion gate (decision 0035 section 9): a sample whose fitted camera motion is beyond
+    # what the fit removes well is withheld, like an unreliable one. Zoom and fast shifts leave
+    # parallax (hills, trees, people's height) that shows up as crowd flow. None turns a test off.
+    # On DroneCrowd the camera never exceeds 0.65 % zoom and 0.0036 frame widths per second.
+    # Off by default; the product turns it on in flow_layer.yaml (2.0 and 0.04). Needs the fps.
+    max_zoom_percent_per_s: float | None = None
+    max_shift_widths_per_s: float | None = None
     # With both set, flow is written in metres per second instead of pixels per frame, using
     # the ground sampling distance of a straight-down camera (see sentinel_ml.geometry). Neither
     # is known for DroneCrowd or YouTube clips, so these are assumptions the caller owns.
@@ -102,6 +109,18 @@ def cell_texture(gray: np.ndarray, rows: int, cols: int) -> np.ndarray:
     return out
 
 
+def camera_too_fast(info: dict, width: int, fps: float, cfg: FlowLayerConfig) -> str | None:
+    """Why a sample's camera motion is beyond the gate, or None. ``info`` is ``per_second``."""
+    zoom = abs(info["zoom_percent_per_s"])
+    if cfg.max_zoom_percent_per_s is not None and zoom > cfg.max_zoom_percent_per_s:
+        return f"zoom {zoom:.1f} % per s"
+    shift = float(np.hypot(info["shift_x_px_per_frame"], info["shift_y_px_per_frame"]))
+    shift *= fps / width
+    if cfg.max_shift_widths_per_s is not None and shift > cfg.max_shift_widths_per_s:
+        return f"shift {shift:.3f} frame widths per s"
+    return None
+
+
 class FlowModule:
     """Model D behind the common interface (``sentinel_ml.pipeline.Module``).
 
@@ -132,6 +151,7 @@ class FlowModule:
         self.flow_ms: list[float] = []
         self.speeds: list[float] = []
         self.speeds_raw: list[float] = []
+        self.gated: dict[str, str] = {}  # sample id -> why the drone motion gate withheld it
 
     @property
     def units(self) -> str:
@@ -180,6 +200,11 @@ class FlowModule:
             self.camera[at] = (cam, reliable)
             if not reliable:
                 return  # camera motion is ambiguous here; say nothing for this sample
+            why = None if self.fps is None else camera_too_fast(
+                cam.per_second(cfg.gap, self.fps), size[0], self.fps, cfg)
+            if why is not None:
+                self.gated[at] = why  # the drone moves too much; flow here would be its motion
+                return
 
         pooled = pool_regions(flow, cfg.rows, cfg.cols)
         valid = cell_texture(self.model.prepare(prev), cfg.rows, cfg.cols) >= cfg.min_texture

@@ -10,6 +10,11 @@ min_texture: 1.5      # cells with less image gradient are marked invalid (no re
 stabilise: true       # remove the camera's own shift, zoom and rotation
 min_inliers: 0.5      # drop a sample when less of the frame agrees on one camera motion
 centre_fraction: 1.0  # keep cells in the middle fraction of the frame (1.0 = all)
+# Drone motion gate (decision 0035 section 9), set on real01 and real02: withhold a sample whose
+# camera zooms faster than this or shifts more than this share of the frame width per second.
+# DroneCrowd hover maxima: 0.65 % per s and 0.0036 widths per s. null turns a test off.
+max_zoom_percent_per_s: 2.0
+max_shift_widths_per_s: 0.04
 # Both set: units m/s instead of px per frame (needs the clip's fps; wired in step 30).
 # DroneCrowd has neither, so they stay null.
 altitude_m: null

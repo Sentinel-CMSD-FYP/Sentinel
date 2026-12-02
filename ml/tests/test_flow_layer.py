@@ -114,3 +114,18 @@ def test_speed_var_is_zero_for_uniform_motion_and_scales_with_the_square_of_the_
     assert (var >= 0).all() and np.median(var[valid]) < 0.1     # the whole frame moves as one
     scale = NadirCamera(50, 80, 320).gsd * 25
     assert np.array(b["speed_var"]) == pytest.approx(var * scale ** 2, abs=1e-4)
+
+
+def test_camera_too_fast_gates_zoom_and_shift_and_can_be_turned_off():
+    from sentinel_ml.flow.layer import FlowLayerConfig, camera_too_fast
+
+    cfg = FlowLayerConfig(max_zoom_percent_per_s=2.0, max_shift_widths_per_s=0.04)
+    still = {"zoom_percent_per_s": 0.5, "shift_x_px_per_frame": 0.1, "shift_y_px_per_frame": 0.0}
+    assert camera_too_fast(still, 1920, 25.0, cfg) is None
+    zoom = {**still, "zoom_percent_per_s": -3.0}  # zooming out counts as much as zooming in
+    assert camera_too_fast(zoom, 1920, 25.0, cfg).startswith("zoom")
+    fast = {**still, "shift_x_px_per_frame": 4.0}  # 4 px x 25 fps / 1920 = 0.052 widths per s
+    assert camera_too_fast(fast, 1920, 25.0, cfg).startswith("shift")
+    assert camera_too_fast(fast, 3840, 25.0, cfg) is None  # the same pixels are half as far in 4K
+    off = FlowLayerConfig(max_zoom_percent_per_s=None, max_shift_widths_per_s=None)
+    assert camera_too_fast({**zoom, **fast, "zoom_percent_per_s": 9.0}, 1920, 25.0, off) is None

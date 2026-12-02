@@ -211,3 +211,38 @@ The labels are Claude's rough counts (repeat differences up to 8 percent), so di
 about 10 percent are not meaningful. Cost: A now runs two networks per sample (one at half size);
 real01, 75 samples, 5.2 s. Without the QNRF file the layer falls back to the DroneCrowd model and
 logs a warning. B is unchanged and still misses nearly everyone on real footage; that is next.
+
+## 9. Experiment 4h: drone motion gate for flow (frozen 2026.12.02)
+
+Problem (section 4, item 2): the camera fit never failed, so flow was shown on moving footage,
+where parallax from zoom and fast moves shows up as crowd flow.
+
+Hover envelope (`eval/camera_envelope.py`, all 82 DroneCrowd train and val clips, 984 samples,
+same flow settings as the product): camera shift at most 0.0036 frame widths per second, zoom at
+most 0.65 % per s, rotation at most 0.36 degrees per s; flow left after camera removal (median
+cell speed) p99 0.0019 widths per s.
+
+Gate (`FlowLayerConfig.max_zoom_percent_per_s` 2.0 and `max_shift_widths_per_s` 0.04, in
+`flow_layer.yaml`; off when unset or without an fps, so the export tool is unchanged): a sample
+whose fitted zoom or shift is above either value is withheld like an unreliable one. The camera
+fit itself stays available to the tracks. Set on real01 and real02, where the crowd is seated or
+slow, so flow left above twice the DroneCrowd p99 there is taken as camera artifact (a proxy, no
+labels):
+
+| clip | samples | withheld | proxy precision | proxy recall |
+|---|---|---|---|---|
+| real01 (dev) | 75 | 5 (the fast start, the turn at 175 to 250) | 5 of 5 | 5 of 6 |
+| real02 (dev) | 30 | 28 (all but two, zoom 2.5 to 12 % per s) | 26 of 28 | 26 of 26 |
+| dev together | 105 | 33 | 0.94 | 0.97 (F1 0.95) |
+| real03 (held out, once) | 11 | 0 | none withheld | 0 of 7 |
+| real04 (held out, once) | 66 | 6 (frames 200 to 325, a jolt) | 6 of 6 | 6 of 20 |
+
+On the held out clips the proxy is not valid: real03 is runners at a race start and real04 shoppers
+walking close to the camera, so fast flow there is mostly real crowd motion while the camera is
+nearly still (real03 zoom at most 0.33 % per s; real04 static). Held out proxy F1 0.36, precision
+1.0. What carries over: the gate withheld nothing wrongly. Logged in `held_out_scored.json`.
+
+Risk after sections 8 and 9: inputs on all four clips; no flag anywhere, maximum zone risk 0.06 on
+real04, which is a packed market street. The cause is the assumed camera (60 m, 84 degrees):
+these clips are filmed much lower, so each zone is given far too much ground and the people per
+m2 come out low. Open: a ground scale for footage without camera facts (section 10, next).

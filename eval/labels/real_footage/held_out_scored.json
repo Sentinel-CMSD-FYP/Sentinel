@@ -82,5 +82,42 @@
     }
    }
   }
+ },
+ {
+  "config": "D_gate_zoom2_shift0.04",
+  "date": "2026-12-02T13:14:06+00:00",
+  "proxy": "artifact = median residual flow above 2 x DroneCrowd p99 (0.0039 widths per s)",
+  "per_clip": {
+   "real03": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 7,
+    "tn": 4,
+    "gated": []
+   },
+   "real04": {
+    "tp": 6,
+    "fp": 0,
+    "fn": 14,
+    "tn": 32,
+    "gated": [
+     "200",
+     "225",
+     "250",
+     "275",
+     "300",
+     "325"
+    ]
+   }
+  },
+  "total": {
+   "tp": 6,
+   "fp": 0,
+   "fn": 21,
+   "tn": 36
+  },
+  "precision": 1.0,
+  "recall": 0.222,
+  "f1": 0.364
  }
 ]
