@@ -35,7 +35,9 @@ class PointsLayerConfig:
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> PointsLayerConfig:
-        return cls(**(yaml.safe_load(Path(path).read_text()) or {}))
+        raw = yaml.safe_load(Path(path).read_text()) or {}
+        raw.pop("fill", None)  # the density fill's settings, read by the registry's builder
+        return cls(**raw)
 
 
 class PointsModule:
@@ -46,9 +48,11 @@ class PointsModule:
 
     name = "points"
 
-    def __init__(self, detector: Detector, cfg: PointsLayerConfig | None = None) -> None:
+    def __init__(self, detector: Detector, cfg: PointsLayerConfig | None = None,
+                 fill=None) -> None:
         self.detector = detector
         self.cfg = cfg or PointsLayerConfig()
+        self.fill = fill  # optional DensityFill (localization/fill.py): A's peaks where B fails
         self._frame_size: list[int] | None = None
         self._frames: dict[str, list[list[float]]] = {}
 
@@ -72,6 +76,8 @@ class PointsModule:
         pts = np.asarray(self.detector(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)), np.float64)
         pts = pts.reshape(-1, 3)
         pts = pts[pts[:, 2] >= cfg.score_thr]
+        if self.fill is not None:
+            pts = self.fill(frame_id, frame, pts)
         # The contract wants 0 <= x < w; keep rounding from pushing a border point onto w.
         step = 10.0 ** -cfg.xy_decimals
         xy = np.clip(np.round(pts[:, :2], cfg.xy_decimals), 0.0, [w - step, h - step])

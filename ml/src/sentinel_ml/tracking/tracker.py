@@ -192,10 +192,24 @@ class PointTracker:
         return float(2 * (self.cfg.size_px // 2))
 
     def _similarity(self, dets: np.ndarray, trks: np.ndarray) -> np.ndarray:
-        """(N_det, N_trk) matrix of 1 - min(dist, gate) / gate; 0 means outside the gate."""
+        """(N_det, N_trk) matrix of 1 - min(dist, gate) / gate; 0 means outside the gate.
+
+        Only pairs within the gate can be non zero, so they are found with a KD tree and the
+        rest stay 0: the same matrix as the full distance table, without its cost when a frame
+        holds thousands of people (decision 0035 section 10; real01 went from 0.17 s per frame).
+        """
+        from scipy.spatial import cKDTree
+
         gate = self._gate()
-        dist = np.linalg.norm(dets[:, None, :] - trks[None, :, :], axis=-1)
-        return 1.0 - np.minimum(dist, gate) / gate
+        sim = np.zeros((len(dets), len(trks)))
+        pairs = cKDTree(dets).query_ball_tree(cKDTree(trks), r=gate)
+        d_idx = np.repeat(np.arange(len(dets)), [len(p) for p in pairs])
+        if len(d_idx) == 0:
+            return sim
+        t_idx = np.fromiter((k for p in pairs for k in p), int, len(d_idx))
+        dist = np.linalg.norm(dets[d_idx] - trks[t_idx], axis=-1)  # same formula as before
+        sim[d_idx, t_idx] = 1.0 - np.minimum(dist, gate) / gate
+        return sim
 
     def _skip(self, steps: int) -> None:
         """Move every track over ``steps`` intervals in which the detector did not run."""

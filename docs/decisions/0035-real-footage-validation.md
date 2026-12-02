@@ -246,3 +246,37 @@ Risk after sections 8 and 9: inputs on all four clips; no flag anywhere, maximum
 real04, which is a packed market street. The cause is the assumed camera (60 m, 84 degrees):
 these clips are filmed much lower, so each zone is given far too much ground and the people per
 m2 come out low. Open: a ground scale for footage without camera facts (section 10, next).
+
+## 10. Model B on real footage: density fill (frozen 2026.12.02)
+
+B misses about 96 % of the people on all four clips, at any input scale (section 6). Its points
+feed the tracks (E), stop and go and the points shown on the map. Density peaks of A place people
+less precisely (DroneCrowd val point F1 at 10 px: 0.55, recall 0.46, against B's 0.86; one peak per
+3 x 3 cell neighbourhood cannot split close neighbours), so they are used only where B clearly
+fails (`sentinel_ml/localization/fill.py`, `fill` in `points_layer.yaml`): every 25 frames, per
+9 x 16 zone, if A sees at least 3 people and B finds fewer than `ratio` times A's count, B's points
+there are replaced by A's `round(count)` strongest peaks, from whichever of A's two models gave the
+zone its count, until the next check. Filled points have score 0.5 (layer contract updated).
+
+Ratio chosen on DroneCrowd val and the dev crops (`eval/points_fill.py`):
+
+| ratio | DroneCrowd val F1 at 10 px (P, R) | real01 points MAE | real02 points MAE | dev MAE (bias) |
+|---|---|---|---|---|
+| B alone | 0.8638 (0.856, 0.871) | 736.1 | 309.9 | 523.0 (-523.0) |
+| 0.3 | 0.8583 (0.845, 0.872) | 91.0 | 60.5 | 75.8 (-41.5) |
+| 0.5 | 0.8529 (0.835, 0.872) | 92.6 | 60.5 | 76.6 (-29.7) |
+
+Frozen: 0.3, the largest ratio that keeps the DroneCrowd F1 within 0.01 of B alone (guard). Cost:
+while zones are filled, A's two networks also run on every frame.
+
+Held out clips, scored once with the frozen fill (config `B_fill_ratio0.3`): people from the
+points in the crop box, MAE 29.9, bias +0.9, mean relative error 9.8 % (real03 11.4 %, real04
+8.5 %), against 96 % missed by B alone.
+
+Time cost and the tracker: with about a thousand points per frame, tracking real01 took 611 s.
+The tracker built a full distance table between every point and every live track (2322 x 6198 on
+real01); pairs beyond the gate have similarity 0 anyway, so `_similarity` now finds only the
+pairs within the gate with a KD tree and computes their distances with the same formula. The
+output is identical (checked frame by frame on real01, real03, seq011 and seq070) and real01
+goes from 297 to 90 ms per frame (seq011 2.6 to 2.2 ms). Full rebuild times with the fill, before
+the tracker change: real01 points 318 s and tracks 611 s; real04 points 213 s and tracks 70 s.

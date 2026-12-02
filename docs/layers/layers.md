@@ -75,6 +75,10 @@ speed the units will change to "m_per_s", so always fill in "units".
 For detected head positions (localization). Each entry is a list of [x, y, score] rows.
 score is between 0 and 1.
 
+In the pipeline's points layer, a zone where Model B clearly misses people (footage filmed low or
+at an angle) is filled from Model A's density peaks (decision 0035 section 10). Those rows have
+score exactly 0.5 and are placed less precisely than B's own. The format does not change.
+
   {
     "schema_version": 1, "clip_id": "seq011", "layer": "points", "type": "points",
     "frame_size": [1920, 1080], "max_age_frames": 5,

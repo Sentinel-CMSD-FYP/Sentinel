@@ -114,8 +114,31 @@ def _points(device: str | None, **overrides) -> Module:
         cfg[key] = _from_repo(cfg[key])
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
     detector = DotDetector(cfg, device)
-    m = PointsModule(detector, PointsLayerConfig.from_yaml(CONFIGS / "points_layer.yaml"))
-    return _about(m, "uav-dot", m.cfg.every, detector.device, cfg["checkpoint"])
+    fill_cfg = (yaml.safe_load((CONFIGS / "points_layer.yaml").read_text()) or {}).get("fill")
+    layer_cfg = PointsLayerConfig.from_yaml(CONFIGS / "points_layer.yaml")
+    m = PointsModule(detector, layer_cfg, _density_fill(device, fill_cfg))
+    name = "uav-dot" + (" + density fill" if m.fill is not None else "")
+    return _about(m, name, m.cfg.every, detector.device, cfg["checkpoint"])
+
+
+def _density_fill(device: str | None, settings: dict | None):
+    """A's models for filling the zones B misses (points_layer.yaml ``fill``), or None."""
+    if not settings:
+        return None
+    from sentinel_ml.density import DensityLayerConfig, DMCount, DMCountConfig
+    from sentinel_ml.localization.fill import DensityFill, FillConfig
+
+    cfg = DMCountConfig.from_yaml(CONFIGS / "density_dmcount.yaml")
+    cfg = replace(cfg, device=device or cfg.device, weights=_from_repo(cfg.weights))
+    if not Path(cfg.weights).is_file():
+        logger.warning("points: %s missing, running B without the density fill", cfg.weights)
+        return None
+    layer_cfg = DensityLayerConfig.from_yaml(CONFIGS / "density_layer.yaml")
+    wide = None
+    if layer_cfg.wide_weights and Path(_from_repo(layer_cfg.wide_weights)).is_file():
+        wide = DMCount(replace(cfg, weights=_from_repo(layer_cfg.wide_weights)))
+    fill_cfg = FillConfig(rows=layer_cfg.rows, cols=layer_cfg.cols, **settings)
+    return DensityFill(DMCount(cfg), wide, layer_cfg.wide_scale, fill_cfg)
 
 
 def _risk(device: str | None, density: Module, flow: Module, points: Module | None = None,
