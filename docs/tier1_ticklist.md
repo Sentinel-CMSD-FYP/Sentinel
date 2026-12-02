@@ -165,3 +165,8 @@ Real footage, Model A (decision 0035 section 8, 2026.12.02): per zone max of `fi
 public QNRF weights at half size. Dev crops MAE 214.1 to 76.3; DroneCrowd val MAE 15.4 unchanged;
 held out real03 and real04, scored once: MAE 24.1, mean relative error 11.1%. B on real footage:
 still misses 96% (open).
+
+Live soak of the four real videos (2026.12.02, decision 0035 section 12): 10 min, WebSocket 0 drops,
+sample age p95 1328 ms (pass), end to end latency p95 median 1398 ms (target 1000, FAIL), GPU memory
+flat at 12173 MiB, 2 alerts raised (zone c A-1003, zone a A-1004). Upload of real04 through the
+tunnel: 38.8 MB in 38.4 s, scale measured (2 fits, 8.6 s).

@@ -356,3 +356,33 @@ cannot be measured on these clips; the checks above are of the scale and the den
 
 Cost: 1.5 to 6.5 s once per clip before the models run; risk itself is unchanged (0.2 to 0.9 s
 per clip). The replayed layers are now the clips' risk layers.
+
+## 12. Live run of the four real videos (2026.12.02 evening)
+
+Ten minute soak of the site backend on this PC through the tunnel, drones D-01 to D-04 replaying
+real01 to real04 (`data/outputs/real_footage/soak_real_four.json`, `eval/pipeline/soak_check.py`).
+
+| check | result |
+|---|---|
+| WebSocket | 1 connection, 0 drops, 0 silent stretches of 5 s: pass |
+| cell batches | 601, gaps 0.91 to 1.13 s: pass |
+| sample age | p50 604 ms, p95 1328 ms, max 1797 ms over 302836 readings (target 2000): pass |
+| end to end latency p95 | server median 1398 ms, worst 1613 ms, newest frame max 869 ms (target 1000): FAIL |
+| streams, services, health | all running and online, 0 health errors, 0 poll errors: pass |
+| GPU memory | 12173 MiB at start and end (+0.0 %), peak 12538 MiB: pass |
+| messages | 1803 zone.update, 2404 drone.update, 109 health.update, 2 alert.raised, 2 suggestion.created |
+
+Alerts: two were raised in the window, both CRITICAL and still OPEN: A-1003 in zone c (cell
+C-014-011, score 0.943, density 2.4 people/m2) and A-1004 in zone a (cell C-023-026, score 1.0,
+density feature value 0.166, so its score came from other terms). A-1004 looks high for its
+density and is the one to inspect. The soak script's own "alerts raised: 0" is a bug in its
+`/alerts?from=` query (the field is `items`, the filter or its time format does not match), not a
+product fault.
+
+Latency: the p95 target of 1000 ms is missed with four real streams on one GPU (median 1398 ms).
+The sample age target holds, so the map stays fresh; the delay is the pipeline depth of the
+frame to cell path. Known gap, not changed here.
+
+Upload through the tunnel (`eval/pipeline/upload_check.py`, real04, 38.8 MB): HTTP 200 in 38.4 s
+(1.01 MB/s through ngrok), no error, ground scale measured with 2 fits in 8.6 s. The clip was
+removed and D-04 was reset afterwards.
