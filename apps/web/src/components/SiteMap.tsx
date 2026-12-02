@@ -38,7 +38,7 @@ export default function SiteMap({ groundExtentM, children, className, focusBound
         maxBoundsViscosity={0.5}
         minZoom={15}
         maxZoom={22}
-        zoomSnap={0.25}
+        zoomSnap={0}
         attributionControl={false}
         className="size-full bg-surface-sunken"
       >

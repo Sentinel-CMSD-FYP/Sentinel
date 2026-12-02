@@ -65,7 +65,7 @@ export default function FootprintMap({
       <div className="relative w-full overflow-hidden bg-black" style={{ aspectRatio: `${w} / ${h}`, maxHeight: '70vh' }}>
         <SiteMap groundExtentM={site?.groundExtentM ?? SITE_EXTENT_M} focusBounds={footprintBounds(footprintCells, 0)} className="size-full">
           <FootageUnderlay clipId={clipId} bounds={footprintBounds(footprintCells, 0)} />
-          <CellLayer cells={cells} cellSizeM={CELL_SIZE_M} onCellClick={onCellClick} opacity={0.4} />
+          <CellLayer cells={cells} cellSizeM={CELL_SIZE_M} onCellClick={onCellClick} opacity={0.5} />
         </SiteMap>
       </div>
     )
