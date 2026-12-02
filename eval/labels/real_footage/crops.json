@@ -1,0 +1,389 @@
+{
+ "rule": "8 frames per clip at the middle of 8 equal parts of the clip (snapped to a density sample, every 25 frames). Even slots take the 960 x 540 window with the most people by Model A; odd slots take a window at a seeded random position. Only A's densest windows would avoid the places where A fails (near the camera), so half the crops are random.",
+ "crops": [
+  {
+   "crop_id": "real01_f100",
+   "clip_id": "real01",
+   "frame": 100,
+   "box": [
+    240,
+    480,
+    960,
+    540
+   ],
+   "chosen": "densest by A"
+  },
+  {
+   "crop_id": "real01_f325",
+   "clip_id": "real01",
+   "frame": 325,
+   "box": [
+    332,
+    485,
+    960,
+    540
+   ],
+   "chosen": "random"
+  },
+  {
+   "crop_id": "real01_f575",
+   "clip_id": "real01",
+   "frame": 575,
+   "box": [
+    720,
+    480,
+    960,
+    540
+   ],
+   "chosen": "densest by A"
+  },
+  {
+   "crop_id": "real01_f800",
+   "clip_id": "real01",
+   "frame": 800,
+   "box": [
+    389,
+    107,
+    960,
+    540
+   ],
+   "chosen": "random"
+  },
+  {
+   "crop_id": "real01_f1025",
+   "clip_id": "real01",
+   "frame": 1025,
+   "box": [
+    600,
+    420,
+    960,
+    540
+   ],
+   "chosen": "densest by A"
+  },
+  {
+   "crop_id": "real01_f1275",
+   "clip_id": "real01",
+   "frame": 1275,
+   "box": [
+    634,
+    231,
+    960,
+    540
+   ],
+   "chosen": "random"
+  },
+  {
+   "crop_id": "real01_f1500",
+   "clip_id": "real01",
+   "frame": 1500,
+   "box": [
+    600,
+    480,
+    960,
+    540
+   ],
+   "chosen": "densest by A"
+  },
+  {
+   "crop_id": "real01_f1725",
+   "clip_id": "real01",
+   "frame": 1725,
+   "box": [
+    401,
+    228,
+    960,
+    540
+   ],
+   "chosen": "random"
+  },
+  {
+   "crop_id": "real02_f25",
+   "clip_id": "real02",
+   "frame": 25,
+   "box": [
+    720,
+    900,
+    960,
+    540
+   ],
+   "chosen": "densest by A"
+  },
+  {
+   "crop_id": "real02_f125",
+   "clip_id": "real02",
+   "frame": 125,
+   "box": [
+    219,
+    277,
+    960,
+    540
+   ],
+   "chosen": "random"
+  },
+  {
+   "crop_id": "real02_f225",
+   "clip_id": "real02",
+   "frame": 225,
+   "box": [
+    1440,
+    680,
+    960,
+    540
+   ],
+   "chosen": "densest by A"
+  },
+  {
+   "crop_id": "real02_f325",
+   "clip_id": "real02",
+   "frame": 325,
+   "box": [
+    346,
+    1446,
+    960,
+    540
+   ],
+   "chosen": "random"
+  },
+  {
+   "crop_id": "real02_f400",
+   "clip_id": "real02",
+   "frame": 400,
+   "box": [
+    1680,
+    680,
+    960,
+    540
+   ],
+   "chosen": "densest by A"
+  },
+  {
+   "crop_id": "real02_f500",
+   "clip_id": "real02",
+   "frame": 500,
+   "box": [
+    1360,
+    999,
+    960,
+    540
+   ],
+   "chosen": "random"
+  },
+  {
+   "crop_id": "real02_f600",
+   "clip_id": "real02",
+   "frame": 600,
+   "box": [
+    1200,
+    680,
+    960,
+    540
+   ],
+   "chosen": "densest by A"
+  },
+  {
+   "crop_id": "real02_f675",
+   "clip_id": "real02",
+   "frame": 675,
+   "box": [
+    210,
+    153,
+    960,
+    540
+   ],
+   "chosen": "random"
+  },
+  {
+   "crop_id": "real03_f0",
+   "clip_id": "real03",
+   "frame": 0,
+   "box": [
+    1680,
+    0,
+    960,
+    540
+   ],
+   "chosen": "densest by A"
+  },
+  {
+   "crop_id": "real03_f50",
+   "clip_id": "real03",
+   "frame": 50,
+   "box": [
+    2109,
+    25,
+    960,
+    540
+   ],
+   "chosen": "random"
+  },
+  {
+   "crop_id": "real03_f75",
+   "clip_id": "real03",
+   "frame": 75,
+   "box": [
+    1680,
+    0,
+    960,
+    540
+   ],
+   "chosen": "densest by A"
+  },
+  {
+   "crop_id": "real03_f100",
+   "clip_id": "real03",
+   "frame": 100,
+   "box": [
+    114,
+    1308,
+    960,
+    540
+   ],
+   "chosen": "random"
+  },
+  {
+   "crop_id": "real03_f150",
+   "clip_id": "real03",
+   "frame": 150,
+   "box": [
+    1680,
+    0,
+    960,
+    540
+   ],
+   "chosen": "densest by A"
+  },
+  {
+   "crop_id": "real03_f175",
+   "clip_id": "real03",
+   "frame": 175,
+   "box": [
+    2705,
+    913,
+    960,
+    540
+   ],
+   "chosen": "random"
+  },
+  {
+   "crop_id": "real03_f200",
+   "clip_id": "real03",
+   "frame": 200,
+   "box": [
+    1680,
+    240,
+    960,
+    540
+   ],
+   "chosen": "densest by A"
+  },
+  {
+   "crop_id": "real03_f250",
+   "clip_id": "real03",
+   "frame": 250,
+   "box": [
+    1145,
+    1061,
+    960,
+    540
+   ],
+   "chosen": "random"
+  },
+  {
+   "crop_id": "real04_f75",
+   "clip_id": "real04",
+   "frame": 75,
+   "box": [
+    120,
+    440,
+    960,
+    540
+   ],
+   "chosen": "densest by A"
+  },
+  {
+   "crop_id": "real04_f225",
+   "clip_id": "real04",
+   "frame": 225,
+   "box": [
+    69,
+    464,
+    960,
+    540
+   ],
+   "chosen": "random"
+  },
+  {
+   "crop_id": "real04_f400",
+   "clip_id": "real04",
+   "frame": 400,
+   "box": [
+    120,
+    740,
+    960,
+    540
+   ],
+   "chosen": "densest by A"
+  },
+  {
+   "crop_id": "real04_f550",
+   "clip_id": "real04",
+   "frame": 550,
+   "box": [
+    108,
+    827,
+    960,
+    540
+   ],
+   "chosen": "random"
+  },
+  {
+   "crop_id": "real04_f725",
+   "clip_id": "real04",
+   "frame": 725,
+   "box": [
+    120,
+    740,
+    960,
+    540
+   ],
+   "chosen": "densest by A"
+  },
+  {
+   "crop_id": "real04_f875",
+   "clip_id": "real04",
+   "frame": 875,
+   "box": [
+    72,
+    717,
+    960,
+    540
+   ],
+   "chosen": "random"
+  },
+  {
+   "crop_id": "real04_f1050",
+   "clip_id": "real04",
+   "frame": 1050,
+   "box": [
+    120,
+    740,
+    960,
+    540
+   ],
+   "chosen": "densest by A"
+  },
+  {
+   "crop_id": "real04_f1200",
+   "clip_id": "real04",
+   "frame": 1200,
+   "box": [
+    92,
+    786,
+    960,
+    540
+   ],
+   "chosen": "random"
+  }
+ ]
+}

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sentinel: head points on real footage crops</title>
+<style>
+  body { margin: 0; font: 14px system-ui, sans-serif; background: #1b1d22; color: #e6e6e6; display: flex; height: 100vh; }
+  #side { width: 270px; overflow-y: auto; border-right: 1px solid #333; padding: 8px; box-sizing: border-box; }
+  #side h1 { font-size: 15px; margin: 4px 0 8px; }
+  .crop { padding: 6px; border-radius: 4px; cursor: pointer; margin-bottom: 2px; display: flex; justify-content: space-between; }
+  .crop:hover { background: #2a2d34; }
+  .crop.on { background: #34507a; }
+  .st_done { color: #7fd18b; } .st_partial { color: #e8c15a; } .st_new { color: #9aa0a6; }
+  #main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  #bar { padding: 8px; border-bottom: 1px solid #333; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  #bar button, #bar select { background: #2a2d34; color: #e6e6e6; border: 1px solid #444; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+  #bar button.primary { background: #2f6f3e; border-color: #3d8a50; }
+  #count { font-size: 18px; font-weight: bold; }
+  #help { padding: 4px 8px; color: #9aa0a6; font-size: 13px; }
+  #wrap { flex: 1; overflow: auto; }
+  canvas { display: block; cursor: crosshair; }
+  #note { width: 260px; background: #2a2d34; color: #e6e6e6; border: 1px solid #444; border-radius: 4px; padding: 4px; }
+  #msg { color: #9aa0a6; }
+</style>
+</head>
+<body>
+<div id="side"><h1>Crops (8 per clip)</h1><div id="list"></div></div>
+<div id="main">
+  <div id="bar">
+    <span id="title">loading</span>
+    <span>People: <span id="count">0</span></span>
+    <label>Zoom <select id="zoom"><option value="1">1x</option><option value="1.5">1.5x</option><option value="2" selected>2x</option><option value="3">3x</option></select></label>
+    <button id="undo" title="Z">Undo</button>
+    <button id="hide" title="H">Hide points</button>
+    <input id="note" placeholder="Note (optional), for example: heads hidden under umbrellas">
+    <button id="save">Save</button>
+    <button id="done" class="primary">Save as done</button>
+    <span id="msg"></span>
+  </div>
+  <div id="help">Click a head to add a point. Click a point to remove it. One point per person, on the head; include people cut by the edge if their head is inside. The points you see first come from Model B and may be wrong or missing. Keys: Z undo, H hide points, N next crop, P previous crop. Work is saved by itself every few seconds.</div>
+  <div id="wrap"><canvas id="cv"></canvas></div>
+</div>
+<script>
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+let crops = [], cur = -1, img = null, pts = [], history = [], hidden = false, dirty = false, status = "new", startedFrom = "";
+let timer = null;
+
+function zoom() { return parseFloat(document.getElementById("zoom").value); }
+
+async function loadList() {
+  crops = await (await fetch("/api/crops")).json();
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  crops.forEach((c, i) => {
+    const row = document.createElement("div");
+    row.className = "crop" + (i === cur ? " on" : "");
+    const n = c.count === null ? "pre " + c.prefill : c.count;
+    row.innerHTML = `<span>${c.crop_id}</span><span class="st_${c.status}">${c.status} ${n}</span>`;
+    row.title = c.chosen;
+    row.onclick = () => open(i);
+    list.appendChild(row);
+  });
+}
+
+async function open(i) {
+  if (dirty) await save(status === "done" ? "done" : "partial");
+  cur = i;
+  const c = crops[i];
+  const lab = await (await fetch("/api/labels/" + c.crop_id)).json();
+  pts = lab.points.map(p => [p[0], p[1]]);
+  status = lab.status; startedFrom = lab.started_from || "";
+  document.getElementById("note").value = lab.note || "";
+  history = []; dirty = false;
+  img = new Image();
+  img.onload = () => { draw(); };
+  img.src = "/images/" + c.crop_id + ".png";
+  document.getElementById("title").textContent = `${c.crop_id} (frame ${c.frame}, ${c.chosen})`;
+  msg(lab.status === "new" ? "started from the Model B pre fill" : "status " + lab.status);
+  loadList();
+}
+
+function draw() {
+  if (!img) return;
+  const z = zoom();
+  cv.width = img.width * z; cv.height = img.height * z;
+  ctx.imageSmoothingEnabled = z < 2;
+  ctx.drawImage(img, 0, 0, cv.width, cv.height);
+  if (!hidden) {
+    for (const [x, y] of pts) {
+      ctx.beginPath(); ctx.arc(x * z, y * z, 4, 0, 2 * Math.PI);
+      ctx.fillStyle = "#ff2bd6"; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = "#000"; ctx.stroke();
+    }
+  }
+  document.getElementById("count").textContent = pts.length;
+}
+
+function msg(t) { document.getElementById("msg").textContent = t; }
+
+function changed() {
+  dirty = true; draw(); msg("not saved yet");
+  clearTimeout(timer);
+  timer = setTimeout(() => save(status === "done" ? "done" : "partial"), 3000);
+}
+
+cv.addEventListener("click", e => {
+  if (!img) return;
+  const r = cv.getBoundingClientRect(), z = zoom();
+  const x = (e.clientX - r.left) / z, y = (e.clientY - r.top) / z;
+  if (x < 0 || y < 0 || x >= img.width || y >= img.height) return;
+  history.push(pts.map(p => p.slice()));
+  const near = pts.findIndex(([px, py]) => Math.hypot(px - x, py - y) * z <= 6);
+  if (near >= 0 && !hidden) pts.splice(near, 1); else pts.push([x, y]);
+  changed();
+});
+
+async function save(st) {
+  if (cur < 0) return;
+  clearTimeout(timer);
+  const c = crops[cur];
+  const body = { points: pts, status: st, note: document.getElementById("note").value, started_from: startedFrom };
+  const res = await fetch("/api/labels/" + c.crop_id, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const out = await res.json();
+  if (res.ok) { dirty = false; status = st; msg(`saved ${out.saved} points (${st})`); loadList(); }
+  else msg("not saved: " + out.error);
+}
+
+function undo() { if (history.length) { pts = history.pop(); changed(); } }
+document.getElementById("undo").onclick = undo;
+document.getElementById("hide").onclick = () => { hidden = !hidden; draw(); };
+document.getElementById("zoom").onchange = draw;
+document.getElementById("save").onclick = () => save(status === "done" ? "done" : "partial");
+document.getElementById("done").onclick = () => save("done");
+document.getElementById("note").oninput = () => { dirty = true; };
+document.addEventListener("keydown", e => {
+  if (e.target.id === "note") return;
+  if (e.key === "z" || e.key === "Z") undo();
+  else if (e.key === "h" || e.key === "H") { hidden = !hidden; draw(); }
+  else if ((e.key === "n" || e.key === "N") && cur < crops.length - 1) open(cur + 1);
+  else if ((e.key === "p" || e.key === "P") && cur > 0) open(cur - 1);
+});
+loadList().then(() => { if (crops.length) open(0); });
+</script>
+</body>
+</html>
