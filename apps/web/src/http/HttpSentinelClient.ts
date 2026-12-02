@@ -316,7 +316,7 @@ export class HttpSentinelClient implements SentinelClient {
     const response = await this.fetchImpl(this.url(`/footage/${encodeURIComponent(clipId)}/video`), { headers }).catch(
       () => Promise.reject(unreachable()),
     )
-    if (!response.ok) throw new SentinelHttpError(response.status, 'NOT_FOUND', 'The footage could not be loaded.')
+    if (!response.ok) throw new SentinelHttpError(response.status, 'NOT_FOUND', 'The footage could not be loaded.', 'clipId')
     return response.blob()
   }
 
