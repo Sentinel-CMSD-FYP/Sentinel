@@ -108,8 +108,9 @@ def _risk(device: str | None, density: Module, flow: Module, points: Module | No
           **overrides) -> Module:
     """Tier 2 risk layer (decisions 0022, 0023): reads the layers that run, builds no model.
 
-    Density and flow are required. Points and tracks are read only when they are in the set
-    being built (``OPTIONAL_READS``), so the live site engine runs it on density and flow alone.
+    Density and flow are required. Points and tracks are read when they are in the set being
+    built; live (``LIVE_NEEDS``, ``OPTIONAL_READS``) they are optional, so the site engine runs it
+    on density and flow alone.
     """
     from sentinel_ml.features import FeatureConfig
     from sentinel_ml.risk import RuleConfig, ScorerConfig, build_scorer
@@ -146,9 +147,12 @@ BUILDERS: dict[str, Callable[..., Module]] = {
     "tracks": _tracks,
 }
 # passed to the builder by name
-NEEDS: dict[str, tuple[str, ...]] = {"tracks": ("points",), "risk": ("density", "flow")}
-# Read only when they are among the requested modules, and built first then (a derived module
-# that runs in its own thread live; it scores with what runs and says so in its layer).
+NEEDS: dict[str, tuple[str, ...]] = {"tracks": ("points",),
+                                     "risk": ("density", "flow", "points", "tracks")}
+# Live (``build_modules(live=True)``) risk needs only these two, so the site engine can run it
+# without B and E. It reads the optional ones only when they are among the requested modules,
+# and then they are built first. Its layer says what it was scored with (``count_rule``).
+LIVE_NEEDS: dict[str, tuple[str, ...]] = {"risk": ("density", "flow")}
 OPTIONAL_READS: dict[str, tuple[str, ...]] = {"risk": ("points", "tracks")}
 USES_FPS = {"flow", "risk", "tracks"}  # builders that take the clip's fps
 USES_CAMERA = {"flow", "risk"}  # builders that take the clip.json "camera" block (altitude, FOV)
@@ -165,14 +169,15 @@ def available() -> list[str]:
 
 def build_modules(names: list[str], device: str | None = None, fps: float | None = None,
                   errors: dict[str, str] | None = None,
-                  camera: dict | None = None) -> list[Module]:
+                  camera: dict | None = None, live: bool = False) -> list[Module]:
     """The modules called ``names`` plus the ones they need, each built once.
 
     A needed module comes before the module that needs it (``run_clip`` checks this), and is
     added even if not asked for, so asking for ``tracks`` also gives the ``points`` layer, and
-    ``risk`` gives ``density`` and ``flow``. A module in ``OPTIONAL_READS`` is passed only the
-    optional modules that were asked for (``risk`` with ``points`` and ``tracks`` scores with B
-    and stop and go, without them it counts with A alone).
+    ``risk`` gives the whole chain (density, flow, points, tracks). With ``live`` a module in
+    ``LIVE_NEEDS`` needs only those and reads the ``OPTIONAL_READS`` that were asked for: live
+    ``risk`` on density and flow counts with A alone, with ``points`` and ``tracks`` named too it
+    scores with B and stop and go.
     ``fps`` is the clip's frame rate, passed to the builders in ``USES_FPS``, and ``camera``
     the clip.json ``camera`` block (``altitude_m``, ``hfov_deg``), passed to ``USES_CAMERA``.
 
@@ -188,7 +193,7 @@ def build_modules(names: list[str], device: str | None = None, fps: float | None
             return
         if name not in BUILDERS:
             raise KeyError(f"unknown module {name!r}; available: {', '.join(available())}")
-        needs = NEEDS.get(name, ())
+        needs = (LIVE_NEEDS if live and name in LIVE_NEEDS else NEEDS).get(name, ())
         for dep in needs:
             add(dep)
         lost = [dep for dep in needs if dep in failed]
@@ -196,7 +201,7 @@ def build_modules(names: list[str], device: str | None = None, fps: float | None
             failed[name] = f"needs {lost}, which failed"
             return
         kwargs = {dep: built[dep] for dep in needs}
-        optional = OPTIONAL_READS.get(name, ())
+        optional = OPTIONAL_READS.get(name, ()) if live else ()
         for dep in optional:  # the ones asked for are built before this module
             if dep in names:
                 add(dep)

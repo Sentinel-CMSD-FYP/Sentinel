@@ -104,4 +104,4 @@ def test_calm_scene_is_never_flagged_and_unscored_values_are_zero():
 
 def test_registered_and_runs_live_after_its_inputs():
     assert "risk" in available() and OFFLINE_ONLY == set()
-    assert NEEDS["risk"] == ("density", "flow")  # points and tracks are optional reads
+    assert NEEDS["risk"] == ("density", "flow", "points", "tracks")  # offline: the whole chain

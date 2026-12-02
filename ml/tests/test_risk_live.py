@@ -218,23 +218,28 @@ class Dummy:
     def layer(self, c): return {}
 
 
-def test_registry_builds_risk_on_density_and_flow_and_adds_the_optional_inputs_asked_for(
-        monkeypatch):
+def test_registry_offline_builds_the_whole_chain_and_live_only_density_and_flow(monkeypatch):
     for n in ("density", "points"):
         monkeypatch.setitem(registry.BUILDERS, n, lambda device, n=n, **kw: Dummy(n))
     monkeypatch.setitem(registry.BUILDERS, "tracks",
                         lambda device, points, **kw: Dummy("tracks"))
-    only = registry.build_modules(["risk"], fps=25.0)
-    assert [m.name for m in only] == ["density", "flow", "risk"]
-    assert only[-1].points is None and only[-1].tracks is None
-    assert only[-1].produced_by["model"].startswith("risk") and only[-1].default_visible is False
-    full = registry.build_modules(["risk", "tracks"], fps=25.0)  # risk listed first on purpose
-    names = [m.name for m in full]
-    assert names[-1] == "risk" and {"points", "tracks"} <= set(names)
-    assert full[-1].points is not None and full[-1].tracks is not None
+    offline = registry.build_modules(["risk"], fps=25.0)
+    assert [m.name for m in offline] == ["density", "flow", "points", "tracks", "risk"]
+    assert offline[-1].points is not None and offline[-1].tracks is not None
+    assert offline[-1].produced_by["model"].startswith("risk")
+    assert offline[-1].default_visible is False
+
+    live = registry.build_modules(["risk"], fps=25.0, live=True)
+    assert [m.name for m in live] == ["density", "flow", "risk"]
+    assert live[-1].points is None and live[-1].tracks is None
+
+    both = registry.build_modules(["risk", "tracks"], fps=25.0, live=True)  # risk listed first
+    assert [m.name for m in both][-1] == "risk" and {"points", "tracks"} <= {m.name for m in both}
+    assert both[-1].points is not None and both[-1].tracks is not None
 
 
 def test_risk_has_no_needs_so_the_live_scheduler_gives_it_its_own_thread():
     risk = RiskModule(*density_flow(1.0), cfg=CFG, fps=25.0)
-    assert not hasattr(risk, "needs") and registry.NEEDS["risk"] == ("density", "flow")
+    assert not hasattr(risk, "needs")
+    assert registry.LIVE_NEEDS["risk"] == ("density", "flow")
     assert registry.OFFLINE_ONLY == set()

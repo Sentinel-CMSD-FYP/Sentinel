@@ -15,9 +15,10 @@ Decision, one module, Ahmed's as the base:
   were placeholders). Decision 0008 is marked superseded.
 * Kept from ours, adapted: (1) the live path. The module has no `needs`, so the live scheduler gives
   it its own thread; it waits up to `wait_s` for the slower models' samples, copies the sample
-  dicts before reading them (another thread appends to them), and scores with what exists. Points
-  and tracks are optional reads. Without points the counts come from A and the layer says
-  `count_rule: a_only`. This is what lets the live site engine (density and flow, under 3 s) run
+  dicts before reading them (another thread appends to them), and scores with what exists. Offline it
+  needs the whole chain as before; live (`build_modules(live=True)`, used by the live streams)
+  it needs only density and flow, and points and tracks are optional reads. Without points the
+  counts come from A and the layer says `count_rule: a_only`. This is what lets the live site engine (density and flow, under 3 s) run
   risk; `OFFLINE_ONLY` is empty. (2) The scorer slot with its feature order check (p8a), now over
   `FEATURE_NAMES` and configured in `risk_scorer.yaml`. (3) The `history` field for the grey
   "not enough history" display. (4) Our trend projection, as the option `horizon_s` of the rule

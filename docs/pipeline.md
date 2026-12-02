@@ -43,9 +43,10 @@ sample as soon as it arrives. See "Live streams" in `apps/backend/README.md` and
 the Tier 2 `risk` layer (grid of risk, flag, history, count source, one `why_` field per feature;
 see `docs/layers/layers.md` and decisions 0022 and 0023).
 
-`risk` runs no model of its own. It needs `density` and `flow` (`NEEDS` in the registry) and
-reads `points` and `tracks` as well when they are among the requested modules (`OPTIONAL_READS`);
-it is built after them and runs last, or in its own thread when live. With density and flow only
+`risk` runs no model of its own. Offline it needs the whole chain, `density`, `flow`, `points` and
+`tracks` (`NEEDS` in the registry), and runs last. Live (`build_modules(live=True)`) it needs only
+`density` and `flow` (`LIVE_NEEDS`) and reads `points` and `tracks` as well when they are among
+the requested modules (`OPTIONAL_READS`); it runs in its own thread. With density and flow only
 (the live site engine) the zone counts come from A (`count_rule` `a_only` in the layer header)
 and stop and go is invalid. It scores each one second tick 5 frames late (`tick_offset`), and
 live it waits up to `wait_s` (3 s) for a slower model's sample before it scores with what exists.

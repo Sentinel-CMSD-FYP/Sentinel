@@ -47,18 +47,20 @@ def layer_tool() -> ModuleType:
 
 
 def build_modules(names: list[str], device: str | None = None, fps: float | None = None,
-                  errors: dict[str, str] | None = None, camera: dict | None = None) -> list:
+                  errors: dict[str, str] | None = None, camera: dict | None = None,
+                  live: bool = False) -> list:
     """The asked modules plus the ones they need (tracks needs points), each built once.
 
     ``["all"]`` means every registered module. ``fps`` is the clip's frame rate from clip.json
     (tracks turns its 3 s miss limit into frames), ``camera`` its ``camera`` block (flow in m/s
     when it is there). With ``errors``, a module that cannot be
     built (missing weights or package) is left out and noted there instead of stopping the
-    others; an unknown name is always refused.
+    others; an unknown name is always refused. With ``live`` the risk layer needs only density
+    and flow (it counts with A alone unless points and tracks are asked for as well).
     """
     from sentinel_ml.pipeline import build_modules as build
 
-    return build(module_names(names), device, fps, errors, camera)
+    return build(module_names(names, live), device, fps, errors, camera, live)
 
 
 def module_names(names: list[str], live: bool = False) -> list[str]:

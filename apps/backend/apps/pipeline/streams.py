@@ -301,7 +301,7 @@ def execute(stream_id: str) -> dict:
         errors: dict[str, str] = {}
         camera = job.status.get("camera")
         modules = build_modules(job.status["modules"], settings.PIPELINE_DEVICE, fps, errors,
-                                camera)
+                                camera, live=True)
         if not modules:
             raise RunError(f"no module could be built: {errors}")
 
