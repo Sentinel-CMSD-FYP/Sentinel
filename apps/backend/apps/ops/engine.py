@@ -394,11 +394,15 @@ class Engine:
                     cell.history.clear()
                 cell.last_ms = now
                 cell.capture_ms = min(o[4] for o in obs)
-                cell.density = sum(o[1] for o in obs) / len(obs)
+                scored = [o for o in obs if o[3] is not None]
+                # Where drones overlap, the scored reading and its density come from the same
+                # drone, so a cell never shows a risk of 1.0 beside the density of another drone.
+                lead = max(scored, key=lambda o: o[3]) if scored else None
+                cell.density = lead[1] if lead else sum(o[1] for o in obs) / len(obs)
                 flows = [o[2] for o in obs if o[2] is not None]
-                cell.flow = flows[0] if flows else None
-                risks = [o[3] for o in obs if o[3] is not None]
-                cell.risk = max(risks) if risks else None
+                cell.flow = (lead[2] if lead and lead[2] is not None else
+                             (flows[0] if flows else None))
+                cell.risk = lead[3] if lead else None
                 cell.observed_by = sorted({o[0] for o in obs})
                 cell.history.append((now, cell.density))
                 dwell = now - cell.dwell_start_ms

@@ -725,3 +725,11 @@ def test_footage_video_is_served_to_any_signed_in_role(api, footage_root, monkey
     assert r.status_code == 200
     assert api("get", "footage/nobody/video", user="a.rahman").status_code == 404
     assert api("get", "footage/no_video/video", user="a.rahman").status_code == 404
+
+
+def test_overlapping_drones_give_the_density_of_the_scored_reading(engine):
+    cid = engine.ids[0]
+    seen = {cid: [("D-01", 0.1, None, 0.2, 1000.0), ("D-02", 2.4, None, 0.9, 1000.0)]}
+    engine._update_cells(2000.0, seen)
+    cell = engine.cells[cid]
+    assert cell.risk == 0.9 and cell.density == 2.4
