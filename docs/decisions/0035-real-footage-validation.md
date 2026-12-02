@@ -386,3 +386,12 @@ frame to cell path. Known gap, not changed here.
 Upload through the tunnel (`eval/pipeline/upload_check.py`, real04, 38.8 MB): HTTP 200 in 38.4 s
 (1.01 MB/s through ngrok), no error, ground scale measured with 2 fits in 8.6 s. The clip was
 removed and D-04 was reset afterwards.
+
+## 13. People figure on the drone page (2026.12.02 night)
+
+The drone page showed estimated people as density times 25 m2 over the cells of the drone's site
+footprint. The footprint is placed with the assumed 57 m camera while the densities use the
+measured ground scale, so real04 read 22,266 people. The page now shows the density model's count
+over the whole frame (`peopleInFrame` in the drones payload): real04 about 800, real02 760 to 1500,
+real03 950 to 1250, real01 2300 to 2400. These are model counts, not labelled truth; the held out
+count error of A is 11.1 % (section 8). The site map cells keep the assumed footprint placement.
