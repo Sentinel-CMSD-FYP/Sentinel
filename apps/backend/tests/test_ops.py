@@ -662,3 +662,11 @@ def test_unusable_uploads_are_refused_and_leave_nothing_behind(client, engine, r
     assert r.status_code == 413 and r.json()["error"]["code"] == "TOO_LARGE"
     assert {p.name for p in footage_root.iterdir()} == before
     assert recorded == [] and engine.drones["D-03"].clip_id == "seq071"
+
+
+def test_footage_library_puts_real_footage_first():
+    from apps.ops.footage import library_rank
+
+    ids = ["live_demo48", "seq011", "real02", "live_20261112_081519_4c77", "upload_x", "real01"]
+    assert sorted(ids, key=library_rank) == ["real02", "upload_x", "real01", "seq011",
+                                             "live_demo48", "live_20261112_081519_4c77"]

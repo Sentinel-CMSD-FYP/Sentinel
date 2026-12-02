@@ -33,8 +33,17 @@ def store() -> ClipStore:
     return ClipStore(Path(settings.CLIPS_ROOT))
 
 
+def library_rank(clip_id: str) -> int:
+    """Where a clip goes in the library: real or imported footage first (what an operator will
+    pick), then the DroneCrowd samples (``seq...``), then live sources and recordings
+    (``live_...``)."""
+    if clip_id.startswith("live_"):
+        return 2
+    return 1 if clip_id.startswith("seq") else 0
+
+
 def library() -> list[dict]:
-    """Every clip with a video, as the API shows it."""
+    """Every clip with a video, as the API shows it, in ``library_rank`` order."""
     s = store()
     out = []
     for c in s.list_clips():
@@ -49,7 +58,7 @@ def library() -> list[dict]:
                     "fps": fps, "frameSize": clip["frame_size"], "frames": clip["n_frames"],
                     "durationS": round(clip["n_frames"] / fps, 1) if fps else None,
                     "camera": clip.get("camera")})
-    return out
+    return sorted(out, key=lambda e: library_rank(e["clipId"]))  # stable: names stay in order
 
 
 def find(clip_id: str) -> dict:
