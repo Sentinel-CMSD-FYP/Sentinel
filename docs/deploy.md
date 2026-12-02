@@ -122,7 +122,8 @@ What production changes:
 * The demo account list is not shown on a built site (only in dev, the mock demo, or with
   `VITE_SHOW_DEMO_ACCOUNTS=true`).
 * `VITE_ACCOUNT_PICKER=true` (set on the Vercel project for the demo) turns the username field into
-  a dropdown of the five accounts with their roles. It fills in no password: each person types it.
+  a dropdown of the four active accounts with their roles (a deactivated account is not offered). It
+  fills in no password: each person types it.
 
 ### 2. The tunnel (ngrok)
 
