@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
 import { useSessionStore } from '@/store'
 import { landingRouteForRole } from '@/auth/permissions'
-import { DEACTIVATED_ACCOUNT, DEMO_ACCOUNTS, DEMO_PASSWORD } from './demoAccounts'
+import { DEACTIVATED_ACCOUNT, DEMO_ACCOUNTS, DEMO_PASSWORD, PICKER_ACCOUNTS } from './demoAccounts'
 
 /**
  * Two real-world crowd-disaster case studies, shown below the fold on the
@@ -33,6 +33,9 @@ const SHOW_DEMO_ACCOUNTS =
   import.meta.env.DEV ||
   import.meta.env.VITE_BACKEND === 'mock' ||
   import.meta.env.VITE_SHOW_DEMO_ACCOUNTS === 'true'
+
+/** The demo site offers its accounts in a username dropdown; the password is still typed. */
+const accountPickerOn = () => import.meta.env.VITE_ACCOUNT_PICKER === 'true'
 
 function signInError(err: unknown): string {
   const status = (err as { status?: unknown } | null)?.status
@@ -107,17 +110,36 @@ export default function S01Login() {
           <label htmlFor="username" className="mb-1 block text-sm font-medium">
             Username
           </label>
-          <input
-            id="username"
-            name="username"
-            type="text"
-            autoComplete="username"
-            autoFocus
-            required
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
-            className="mb-4 w-full rounded border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-accent"
-          />
+          {accountPickerOn() ? (
+            <select
+              id="username"
+              name="username"
+              autoFocus
+              required
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              className="mb-4 w-full rounded border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+            >
+              <option value="">Select an account</option>
+              {PICKER_ACCOUNTS.map((account) => (
+                <option key={account.username} value={account.username}>
+                  {account.label}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              id="username"
+              name="username"
+              type="text"
+              autoComplete="username"
+              autoFocus
+              required
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              className="mb-4 w-full rounded border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+            />
+          )}
 
           <label htmlFor="password" className="mb-1 block text-sm font-medium">
             Password

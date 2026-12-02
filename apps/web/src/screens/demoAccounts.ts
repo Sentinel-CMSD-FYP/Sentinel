@@ -29,3 +29,13 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
  * its audit history remains intact, which is FR10.5's acceptance criterion
  * made demonstrable rather than merely asserted. */
 export const DEACTIVATED_ACCOUNT: DemoAccount = { username: 'k.javed', role: 'Coordinator' }
+
+/**
+ * The accounts offered by the login screen's username dropdown (`VITE_ACCOUNT_PICKER=true`, set on
+ * the demo site). Only the username is chosen there: every password is typed by the person
+ * signing in. The deactivated account is included so the defence can show it being refused.
+ */
+export const PICKER_ACCOUNTS: { username: string; label: string }[] = [
+  ...DEMO_ACCOUNTS.map((a) => ({ username: a.username, label: `${a.username} (${a.role})` })),
+  { username: DEACTIVATED_ACCOUNT.username, label: `${DEACTIVATED_ACCOUNT.username} (${DEACTIVATED_ACCOUNT.role}, deactivated)` },
+]

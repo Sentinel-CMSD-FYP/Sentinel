@@ -67,6 +67,44 @@ def test_set_passwords_refuses_a_file_inside_the_repository(site, tmp_path, sett
         call_command("set_passwords", "--out", str(tmp_path / "pw.txt"))
 
 
+def test_set_passwords_from_a_file_uses_the_last_line_per_account_and_prints_no_password(
+        client, site, tmp_path, settings, capsys):
+    settings.REPO_ROOT = tmp_path / "repo"
+    f = tmp_path / "secrets" / "pw.txt"
+    f.parent.mkdir()
+    f.write_text("a.rahman coordinator oldpassword1\ns.iqbal administrator keepme-123\n\n"
+                 "some note about the new passwords we chose\n"
+                 "a.rahman coordinator Newer-pass-15\nk.javed coordinator Another-pass-9\n")
+    call_command("set_passwords", "--from", str(f))
+    out = capsys.readouterr().out
+    assert "a.rahman" in out and "3 passwords set" in out and "other lines ignored: 1" in out \
+        and "unchanged: m.tariq, n.hassan" in out
+    for secret in ("oldpassword1", "keepme-123", "Newer-pass-15", "Another-pass-9"):
+        assert secret not in out
+    assert login(client, "a.rahman", "oldpassword1").status_code == 401
+    assert login(client, "a.rahman", "Newer-pass-15").status_code == 200
+    assert login(client, "s.iqbal", "keepme-123").status_code == 200
+    assert login(client, "m.tariq", seed.SEED_PASSWORD).status_code == 200  # not in the file
+
+
+def test_set_passwords_from_a_file_refuses_short_passwords_and_a_bad_call(site, tmp_path,
+                                                                           settings):
+    settings.REPO_ROOT = tmp_path / "repo"
+    f = tmp_path / "pw.txt"
+    f.write_text("a.rahman coordinator short\nn.hassan it long-enough-1\n")
+    with pytest.raises(CommandError, match="under 8 characters for: a.rahman"):
+        call_command("set_passwords", "--from", str(f))
+    assert M.Account.objects.get(username="n.hassan").password != ""
+    f.write_text("just notes\n")
+    with pytest.raises(CommandError, match="no line of the form"):
+        call_command("set_passwords", "--from", str(f))
+    with pytest.raises(CommandError, match="exactly one"):
+        call_command("set_passwords", "--from", str(f), "--out", str(tmp_path / "o.txt"))
+    settings.REPO_ROOT = tmp_path
+    with pytest.raises(CommandError, match="inside the repository"):
+        call_command("set_passwords", "--from", str(f))
+
+
 def test_check_production_lists_every_local_setting(site, settings):
     settings.DEBUG, settings.TIER1_API = True, True
     settings.SECRET_KEY = "dev-only-insecure-key"

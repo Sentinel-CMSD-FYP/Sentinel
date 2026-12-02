@@ -82,6 +82,14 @@ PYTHONPATH=../../ml/src ../../../.venv/bin/python manage.py set_passwords --out 
 
 Hand each person their own line. An administrator can change any password later in Accounts.
 
+For a demo, passwords the owner chose (easy to remember) can be set instead. Put lines of the form
+`username role password` in the file (other lines are ignored, a later line for the same account
+wins, at least 8 characters) and run it with `--from`; it prints only the usernames:
+
+```
+PYTHONPATH=../../ml/src ../../../.venv/bin/python manage.py set_passwords --from ~/.sentinel/site_passwords.txt
+```
+
 Keep the production settings in a file outside the repository, for example
 `~/.sentinel/site.env` (mode 600):
 
@@ -113,6 +121,8 @@ What production changes:
   or 20 from one address (the login screen says so).
 * The demo account list is not shown on a built site (only in dev, the mock demo, or with
   `VITE_SHOW_DEMO_ACCOUNTS=true`).
+* `VITE_ACCOUNT_PICKER=true` (set on the Vercel project for the demo) turns the username field into
+  a dropdown of the five accounts with their roles. It fills in no password: each person types it.
 
 ### 2. The tunnel (ngrok)
 

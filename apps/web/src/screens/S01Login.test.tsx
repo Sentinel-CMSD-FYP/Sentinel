@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import S01Login from './S01Login'
@@ -131,5 +131,43 @@ describe('S01 Login', () => {
 
     expect(username.value).toBe('')
     expect(password.value).toBe('')
+  })
+})
+
+describe('S01 Login account picker (the demo site)', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_ACCOUNT_PICKER', 'true')
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('offers all five accounts with their role in a dropdown and leaves the password to be typed', () => {
+    renderLogin()
+    const select = screen.getByLabelText(/username/i) as HTMLSelectElement
+    expect(select.tagName).toBe('SELECT')
+    const labels = Array.from(select.options).map((o) => o.textContent)
+    expect(labels).toEqual([
+      'Select an account',
+      'a.rahman (Coordinator)',
+      's.iqbal (Administrator)',
+      'm.tariq (Drone operator)',
+      'n.hassan (IT)',
+      'k.javed (Coordinator, deactivated)',
+    ])
+    expect((screen.getByLabelText(/password/i) as HTMLInputElement).value).toBe('')
+  })
+
+  it('signs in with the chosen account and the typed password', async () => {
+    const login = vi.fn().mockResolvedValue({
+      accessToken: 't',
+      user: { id: 'u', username: 'm.tariq', displayName: 'M Tariq', role: ROLE.DRONE_OPERATOR },
+    } as unknown as Session)
+    setSentinelClient(fakeClient(login))
+    renderLogin()
+    fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'm.tariq' } })
+    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'typed by hand' } })
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
+    await waitFor(() => expect(login).toHaveBeenCalledWith({ username: 'm.tariq', password: 'typed by hand' }))
   })
 })
