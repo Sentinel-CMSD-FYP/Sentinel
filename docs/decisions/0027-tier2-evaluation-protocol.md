@@ -175,7 +175,7 @@ simulation targets. Its protocol is added here after availability and licence ar
 |---|---|---|
 | Ahmed | | |
 | Mahid | | |
-| Ahmar | | |
+| Ahmar | I agreed on 2nd December, 2026| No changes wanted as per this particular version, as of 2nd December, 2026 |
 
 Alternatives & why not: zone-tick F1 as the headline (long events dominate it and it rewards late
 warnings); counting current-density detections as hits (that restates the label); splitting by
