@@ -37,7 +37,7 @@ from pathlib import Path
 import numpy as np
 
 from . import constants as C
-from . import geometry, ranker
+from . import geometry, ranker, sources
 from . import models as M
 from .hub import hub
 
@@ -188,8 +188,15 @@ class Engine:
                           "altitude_source": "assumed", **clip_scale_fits(d.source_clip)}
                 self.drones[d.drone_id] = DroneLive(
                     d.drone_id, d.label, d.assigned_zone_id, d.altitude_m, d.hfov_deg, cols,
-                    rows, fp, self.source_factory(d.drone_id, d.source_clip, camera),
-                    state=C.OBSERVE if fp else C.TRANSIT, clip_id=d.source_clip)
+                    rows, fp, self._make_source(d.drone_id, d.source_clip, camera),
+                    state=C.OBSERVE if fp or not d.source_clip else C.TRANSIT,
+                    clip_id=d.source_clip)
+
+    def _make_source(self, drone_id: str, clip_id: str, camera: dict):
+        """The stream of a drone's footage, or an idle source when it has none."""
+        if not clip_id:
+            return sources.IdleSource()
+        return self.source_factory(drone_id, clip_id, camera)
 
     def threshold_of(self, zone_id: str) -> float:
         z = self.zones.get(zone_id, {})
@@ -494,33 +501,106 @@ class Engine:
     def set_source(self, drone_id: str, clip_id: str, camera: dict | None, now: float) -> dict:
         """Make ``drone_id`` replay ``clip_id``: stop its stream, start one of the new footage.
 
-        ``camera`` (a clip.json camera block) replaces the drone's altitude and field of view,
-        and so the size of its footprint; the drone then flies to its zone again. Without it the
-        drone keeps its camera, which is flagged as assumed.
+        The ground the clip covers becomes the drone's zone (``_derive_zone``). ``camera`` (a
+        clip.json camera block) replaces the drone's altitude and field of view, and so the size
+        of that ground. Without it the drone keeps its camera, which is flagged as assumed. An
+        empty ``clip_id`` clears the drone: no source, no zone (decision 0036).
         """
         with self.lock:
             d = self.drones[drone_id]
+            d.source.stop()
+            if not clip_id:
+                return self._clear_source(d, now)
             altitude, hfov = d.altitude_m, d.hfov_deg
             if camera and camera.get("hfov_deg") is not None:
                 altitude, hfov = float(camera["altitude_m"]), float(camera["hfov_deg"])
-            d.source.stop()
             used = {"altitude_m": altitude, "hfov_deg": hfov,
                     "altitude_source": (camera or {}).get("altitude_source", "assumed")}
             if used["altitude_source"] == "assumed":
                 used.update(clip_scale_fits(clip_id))
-            d.source = self.source_factory(drone_id, clip_id, used)
+            d.source = self._make_source(drone_id, clip_id, used)
             d.clip_id = clip_id
+            d.people_in_frame = None
             self._grounds = {k: v for k, v in self._grounds.items() if k[0] != drone_id}
             M.Drone.objects.filter(drone_id=drone_id).update(
                 source_clip=clip_id, altitude_m=altitude, hfov_deg=hfov)
+            d.altitude_m, d.hfov_deg = altitude, hfov
             # a portrait clip covers a tall footprint, a landscape one a wide footprint
-            size = geometry.footprint_size(altitude, hfov, clip_frame_size(clip_id))
-            if (altitude, hfov) != (d.altitude_m, d.hfov_deg) or size != (d.cols, d.rows):
-                d.altitude_m, d.hfov_deg = altitude, hfov
-                d.cols, d.rows = size
-                if d.assigned_zone_id:
-                    return self.assign(drone_id, d.assigned_zone_id, now)
-            return self.drone_wire(d, now, full=True)
+            d.cols, d.rows = geometry.footprint_size(altitude, hfov, clip_frame_size(clip_id))
+            return self._derive_zone(d, clip_id, now)
+
+    def _footprints_of_others(self, d: DroneLive) -> set[str]:
+        taken: set[str] = set()
+        for o in self.drones.values():
+            fp = o.footprint or o.target
+            if o is not d and fp is not None:
+                taken.update(fp.cells(self.grid_cols, self.grid_rows))
+        return taken
+
+    def _derive_zone(self, d: DroneLive, clip_id: str, now: float) -> dict:
+        """The zone of a drone is the ground its footage covers: a footprint of the grid that no
+        other drone holds, named after the clip. The drone starts observing it at once."""
+        zone_id = f"zone-{d.drone_id.lower()}"
+        taken = self._footprints_of_others(d)
+        fp = None
+        for row0 in range(max(1, self.grid_rows - d.rows + 1)):
+            for col0 in range(max(1, self.grid_cols - d.cols + 1)):
+                cand = geometry.Footprint(col0, row0, d.cols, d.rows)
+                if not taken.intersection(cand.cells(self.grid_cols, self.grid_rows)):
+                    fp = cand
+                    break
+            if fp:
+                break
+        if fp is None:  # the grid is full: share the middle with the others
+            fp = geometry.footprint_at(self.grid_cols / 2, self.grid_rows / 2, d.cols, d.rows,
+                                       self.grid_cols, self.grid_rows)
+        try:
+            from . import footage as F
+            name = str(F.find(clip_id)["name"])
+        except Exception:
+            name = clip_id
+        old = self.zones.get(zone_id)
+        for cid in (old["cellIds"] if old else []):
+            self.cells.pop(cid, None)
+        M.Zone.objects.update_or_create(
+            site=self.site, zone_id=zone_id,
+            defaults={"name": name, "cell_ids": fp.cells(self.grid_cols, self.grid_rows)})
+        if not M.ThresholdSet.objects.filter(site=self.site, zone_id=zone_id).exists():
+            M.ThresholdSet.objects.create(
+                site=self.site, zone_id=zone_id, risk_threshold=C.DEFAULT_ALERT_THRESHOLD,
+                density_threshold=C.DEFAULT_DENSITY_THRESHOLD, version=1, changed_by="system",
+                changed_at=datetime.fromtimestamp(now / 1000, timezone.utc))
+        d.assigned_zone_id, d.footprint, d.target, d.state = zone_id, fp, None, C.OBSERVE
+        M.Drone.objects.filter(drone_id=d.drone_id).update(
+            assigned_zone_id=zone_id, anchor_col=fp.col0, anchor_row=fp.row0)
+        self.load_config()
+        return self.drone_wire(d, now, full=True)
+
+    def _clear_source(self, d: DroneLive, now: float) -> dict:
+        """No footage: close the drone's alerts, remove its derived zone and leave it idle."""
+        zone_id = d.assigned_zone_id
+        events: list[dict] = []
+        if zone_id and zone_id in self.zones:
+            when = datetime.fromtimestamp(now / 1000, timezone.utc)
+            for alert in M.Alert.objects.filter(site_id=self.site_id, zone_id=zone_id,
+                                                status__in=("OPEN", "ACKNOWLEDGED")):
+                events += self._clear(alert, when)
+            for cid in self.zones[zone_id]["cellIds"]:
+                self.cells.pop(cid, None)
+            self.zone_live.pop(zone_id, None)
+            self.below_since.pop(zone_id, None)
+            M.Zone.objects.filter(site=self.site, zone_id=zone_id).delete()
+            M.ThresholdSet.objects.filter(site=self.site, zone_id=zone_id).delete()
+        d.source, d.clip_id, d.people_in_frame = sources.IdleSource(), "", None
+        d.assigned_zone_id, d.footprint, d.target, d.state = None, None, None, C.OBSERVE
+        d.link, d.last_capture_ms = C.OFFLINE, None
+        self._grounds = {k: v for k, v in self._grounds.items() if k[0] != d.drone_id}
+        M.Drone.objects.filter(drone_id=d.drone_id).update(
+            source_clip="", assigned_zone_id=None, anchor_col=None, anchor_row=None)
+        self.load_config()
+        for msg in events:
+            hub.publish(msg.pop("_channel"), msg)
+        return self.drone_wire(d, now, full=True)
 
     def assign(self, drone_id: str, zone_id: str, now: float) -> dict:
         with self.lock:

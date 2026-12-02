@@ -7,7 +7,7 @@ type Outcome = { droneId: string; clipId: string; error: string | null }
 
 /**
  * One click for the demo: the four real drone videos on drones D-01 to D-04, or every drone back
- * on its seeded clip. Each drone is set through the same request as its own Footage source panel,
+ * to no footage. Each drone is set through the same request as its own Footage source panel,
  * so each change gets its own audit entry. Only roles that may assign a drone see it.
  */
 export default function FootagePreset({ droneIds }: { droneIds: readonly string[] }) {
@@ -36,7 +36,7 @@ export default function FootagePreset({ droneIds }: { droneIds: readonly string[
     setBusy(kind)
     setOutcome(null)
     const steps =
-      kind === 'real' ? plan : droneIds.map((droneId) => ({ droneId, clipId: 'its own clip' }))
+      kind === 'real' ? plan : droneIds.map((droneId) => ({ droneId, clipId: 'no footage' }))
     const results: Outcome[] = []
     // One drone at a time: each restart frees its stream before the next one starts.
     for (const step of steps) {
@@ -63,11 +63,11 @@ export default function FootagePreset({ droneIds }: { droneIds: readonly string[
   return (
     <section aria-labelledby="preset-heading" className="mt-3 rounded border border-border p-3">
       <h2 id="preset-heading" className="text-sm font-semibold">
-        Footage preset
+        Sample videos
       </h2>
       <p className="mt-1 text-xs text-ink-muted">
-        Replays the four real drone videos on D-01 to D-04 (real01 to real04), or puts every drone
-        back on its own clip. Each drone restarts its stream and flies to its zone again.
+        Runs the four sample videos on D-01 to D-04 (real01 to real04), or stops the footage of every
+        drone. Each running video covers its own zone of the site.
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button
@@ -76,7 +76,7 @@ export default function FootagePreset({ droneIds }: { droneIds: readonly string[
           disabled={busy !== null || plan.length === 0}
           onClick={() => void apply('real')}
         >
-          {busy === 'real' ? 'Starting the four videos' : 'Run the four real videos'}
+          {busy === 'real' ? 'Starting the four videos' : 'Run the four sample videos'}
         </button>
         <button
           type="button"

@@ -179,6 +179,8 @@ export interface FootageClip {
   frameSize: [number, number]
   frames: number
   durationS: number | null
+  /** True for the four sample videos the product offers before anything is imported. */
+  sample?: boolean
   /**
    * Null when the clip states no camera: the assumed 60 m and 84 degrees then apply. A clip
    * without a stated altitude may carry only scaleFits: the ground scale measured from people and
@@ -192,7 +194,7 @@ export interface FootageClip {
   } | null
 }
 
-/** What to set as a drone's source: a library clip, the seeded clip again, or a new video. */
+/** What to set as a drone's source: a library clip, no footage again, or a new video. */
 export type DroneSourceRequest =
   | { clipId: string }
   | { reset: true }

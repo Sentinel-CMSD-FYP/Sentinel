@@ -15,6 +15,7 @@ import {
   useZones,
 } from '@/store'
 import AlertRail from './live/AlertRail'
+import LiveEmptyState from './live/LiveEmptyState'
 import DroneMarkers from './live/DroneMarkers'
 import ZoneStrip from './live/ZoneStrip'
 import { summariseZones } from './live/zoneSummary'
@@ -93,6 +94,10 @@ export default function S02LiveMap() {
 
   const canOpenZoneDetail = hasCapability(role, CAPABILITY.VIEW_HISTORY_AND_REPLAY)
   const openAlertCount = alerts.length
+  const canAssign = hasCapability(role, CAPABILITY.ASSIGN_DRONE)
+  // Nothing exists on the map until a video runs: a drone with a footprint is one that has footage.
+  const running = drones.some((d) => d.footprintCells.length > 0)
+  const idleDroneId = [...drones].sort((a, b) => a.droneId.localeCompare(b.droneId)).find((d) => d.footprintCells.length === 0)?.droneId ?? null
 
   const rail = (
     <AlertRail
@@ -139,6 +144,8 @@ export default function S02LiveMap() {
               ) : null}
             </SiteMap>
 
+            {!running ? <LiveEmptyState canAssign={canAssign} droneId={idleDroneId} /> : null}
+
             <div className="absolute top-2 right-2 z-[400]">
               <button
                 type="button"
@@ -155,7 +162,7 @@ export default function S02LiveMap() {
                   <div className="mb-1 flex items-center justify-between">
                     <span className="font-semibold text-ink-muted uppercase">Layers</span>
                     <InfoPopover label="What the layer toggles do">
-                      Turning the overlay off shows the satellite imagery alone. It does not pause the feed: values keep
+                      Turning the overlay off shows the bare ground grid. It does not pause the feed: values keep
                       updating underneath and reappear unchanged when it is switched back on. Zone boundaries are the
                       named parts the environment is divided into.
                     </InfoPopover>

@@ -11,7 +11,7 @@ import { SEED_SITE_ID } from '@/mock/seed'
 import { HttpSentinelClient } from '@/http/HttpSentinelClient'
 import { resolveBackendConfig } from '@/http/backendConfig'
 import { getSentinelClient, setSentinelClient } from '@/store/clientRegistry'
-import { connectLiveStore, resetLiveState, setConnectionState } from '@/store/liveStore'
+import { connectLiveStore, onCoverageChange, resetLiveState, setConnectionState } from '@/store/liveStore'
 import { useConfigStore } from '@/store/configStore'
 import { useSessionStore } from '@/store/sessionStore'
 import { setDemoHarness } from '@/demo/harness'
@@ -75,6 +75,10 @@ function bootstrapHttpBackend(apiBase: string, siteId: string): void {
   setSentinelClient(client)
   // The backend ages cells while it can speak; this covers a dropped or silent feed.
   connectLiveStore({ ageSilentFeed: true })
+  // Zones come from the footage that runs, so the configuration is read again when coverage changes.
+  onCoverageChange(() => {
+    if (useSessionStore.getState().status === 'authenticated') hydrateConfig(siteId)
+  })
   // The backend answers only a signed in user, so the configuration is read after sign in.
   useSessionStore.subscribe((state, previous) => {
     if (state.status === 'authenticated' && previous.status !== 'authenticated') hydrateConfig(siteId)

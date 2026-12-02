@@ -52,7 +52,7 @@ describe('cameraLabel with a measured ground scale', () => {
 describe('FootagePreset', () => {
   it('sets each drone to its real video, one request per drone', async () => {
     const setDroneSource = setup(REAL)
-    const run = await screen.findByRole('button', { name: 'Run the four real videos' })
+    const run = await screen.findByRole('button', { name: 'Run the four sample videos' })
     await waitFor(() => expect(run).toBeEnabled())
     fireEvent.click(run)
     await screen.findByText('D-04: now replaying real04')

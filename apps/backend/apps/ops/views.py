@@ -579,8 +579,8 @@ def footage_video(request, clip_id):
 @csrf_exempt
 @require(*CAP["ASSIGN_DRONE"])
 def drone_source(request, drone_id):
-    """Set the footage a drone replays: ``{"clipId"}`` of a library clip, ``{"reset": true}`` for
-    its own seeded clip, or a multipart ``file`` (a video, with optional ``name``, ``altitude_m``
+    """Set the footage a drone replays: ``{"clipId"}`` of a library clip, ``{"reset": true}`` to
+    clear it (the drone then has no source and no zone), or a multipart ``file`` (a video, with optional ``name``, ``altitude_m``
     and ``fov_deg``) that is added to the library first."""
     from . import footage as F
 
@@ -594,11 +594,7 @@ def drone_source(request, drone_id):
     else:
         data = body(request)
         if data.get("reset"):
-            clip_id = F.DEFAULT_SOURCE.get(drone_id, "")
-            try:
-                camera = F.find(clip_id)["camera"] or F.seed_camera()
-            except NotFound:
-                camera = F.seed_camera()
+            clip_id, camera = "", None  # back to no footage: the drone and its zone are cleared
         else:
             clip_id = str(data.get("clipId") or "")
             if not clip_id:
@@ -608,8 +604,6 @@ def drone_source(request, drone_id):
             except NotFound:
                 raise ApiError(404, "NOT_FOUND", f"No footage with id {clip_id}.",
                                "clipId") from None
-        if not clip_id:
-            raise ApiError(400, "VALIDATION", "Give clipId, reset or a video file.", "clipId")
     out = engine.set_source(drone_id, clip_id, camera, now_ms())
     record_audit(request.account.user_id, "SET_DRONE_SOURCE", "Drone", drone_id,
                  {"clipId": previous}, {"clipId": clip_id})

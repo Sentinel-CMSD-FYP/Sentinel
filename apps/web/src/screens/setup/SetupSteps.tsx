@@ -47,7 +47,7 @@ export function PlanStep() {
     <div>
       <h3 className="text-base font-semibold">Site plan</h3>
       <p className="mt-1 text-sm text-ink-muted">
-        The environment is anchored to real ground. Its origin and extent are what every cell identifier is measured
+        The environment is a grid of ground cells. Its origin and extent are what every cell identifier is measured
         from, so a cell means the same square of ground on every screen and in every recorded sample.
       </p>
 
@@ -69,9 +69,8 @@ export function PlanStep() {
       </div>
 
       <Note>
-        Imagery comes from Esri World Imagery, which needs no API key and no account, so nothing here asks for payment
-        details. It is fetched at run time: with no connection the imagery does not arrive and the map reads as empty,
-        while the cell grid over it stays live.
+        Replayed footage has no position on Earth, so the grid sits at the origin of a local metre frame and no map
+        imagery is drawn under it. The zones are the ground each running video covers.
       </Note>
     </div>
   )

@@ -2,7 +2,7 @@
 API with its role checks, and the WebSocket."""
 
 import json
-from datetime import UTC
+from datetime import UTC, datetime
 
 import pytest
 
@@ -26,9 +26,55 @@ def grid(value, rows=9, cols=16):
     return [[value] * cols for _ in range(rows)]
 
 
+def rect(col_min, col_max, row_min, row_max):
+    return [C.cell_id(c, r) for r in range(row_min, row_max + 1)
+            for c in range(col_min, col_max + 1)]
+
+
+TEST_ZONES = [
+    ("zone-a", "Test zone A", rect(0, 29, 20, 39) + rect(40, 49, 20, 39)),
+    ("zone-b", "Test zone B", rect(30, 59, 0, 19) + rect(30, 39, 20, 39)),
+    ("zone-c", "Test zone C", rect(0, 29, 0, 19)),
+]
+TEST_EXITS = [("E1", rect(0, 7, 39, 39), 1200, "Exit W1"), ("E2", rect(54, 59, 0, 0), 900, "Exit E2")]
+TEST_DRONES = {"D-01": "zone-b", "D-02": "zone-a", "D-03": "zone-c", "D-04": "zone-a"}
+
+
+def install_test_venue(site):
+    """A fixed three zone venue with two exits and the four drones placed on it, for the tests
+    that need a configured site. The product seed has none of this (decision 0036): a zone is
+    derived from running footage."""
+    now = datetime.now(UTC)
+    for zone_id, name, cells in TEST_ZONES:
+        M.Zone.objects.create(site=site, zone_id=zone_id, name=name, cell_ids=cells)
+        M.ThresholdSet.objects.create(
+            site=site, zone_id=zone_id, risk_threshold=C.DEFAULT_ALERT_THRESHOLD,
+            density_threshold=C.DEFAULT_DENSITY_THRESHOLD, version=1, changed_by="system",
+            changed_at=now)
+    exit_cells = set()
+    for exit_id, cells, capacity, label in TEST_EXITS:
+        M.Exit.objects.create(site=site, exit_id=exit_id, cell_ids=cells,
+                              capacity_per_min=capacity, label=label)
+        exit_cells.update(cells)
+    M.CellAttr.objects.filter(site=site, cell_id__in=exit_cells).update(is_exit=True)
+    zone_cells = {z: cells for z, _, cells in TEST_ZONES}
+    for drone_id, zone_id in TEST_DRONES.items():
+        cols, rows = geometry.footprint_size(M.Drone.objects.get(drone_id=drone_id).altitude_m,
+                                             M.Drone.objects.get(drone_id=drone_id).hfov_deg)
+        cx, cy = geometry.zone_centre(zone_cells[zone_id])
+        if drone_id == "D-04":
+            cx, cy = geometry.zone_centre(rect(40, 49, 20, 39))
+        fp = geometry.footprint_at(cx, cy, cols, rows)
+        M.Drone.objects.filter(drone_id=drone_id).update(
+            assigned_zone_id=zone_id, anchor_col=fp.col0, anchor_row=fp.row0,
+            source_clip="real0" + drone_id[-1])
+
+
 @pytest.fixture
 def site():
-    return seed.seed(reset=True)
+    site = seed.seed(reset=True)
+    install_test_venue(site)
+    return site
 
 
 @pytest.fixture
@@ -73,13 +119,46 @@ def states(batch):
     return Counter(c["observationState"] for c in batch)
 
 
-def test_seed_matches_the_frontend_dataset(site):
-    zones = {z.zone_id: z for z in M.Zone.objects.filter(site=site)}
-    assert {k: len(z.cell_ids) for k, z in zones.items()} == {"zone-a": 800, "zone-b": 800,
-                                                               "zone-c": 600}
+def test_seed_holds_no_venue_data():
+    """Decision 0036: the seed is a neutral grid, four idle drones and accounts."""
+    site = seed.seed(reset=True)
+    assert site.name == "Sentinel site" and (site.origin_lat, site.origin_lon) == (0.0, 0.0)
+    assert not M.Zone.objects.exists() and not M.Exit.objects.exists()
+    assert not M.Alert.objects.exists() and not M.ThresholdSet.objects.exists()
     assert M.CellAttr.objects.filter(site=site).count() == 2400
-    assert M.CellAttr.objects.filter(site=site, is_exit=True).count() == 14
+    assert not M.CellAttr.objects.filter(site=site, is_exit=True).exists()
     assert M.Drone.objects.count() == 4
+    assert all(d.source_clip == "" and d.assigned_zone_id is None for d in M.Drone.objects.all())
+
+
+def test_a_legacy_venue_is_replaced_and_accounts_are_kept():
+    site = seed.seed(reset=True)
+    site.name = "Mina, Jamarat Bridge"
+    site.save()
+    M.Zone.objects.create(site=site, zone_id="zone-a", name="x", cell_ids=["c-0-0"])
+    again = seed.seed()
+    assert again.name == "Sentinel site" and not M.Zone.objects.exists()
+    assert M.Account.objects.filter(user_id="a.rahman").exists()
+
+
+def test_a_zone_is_derived_from_the_footage_and_cleared_on_reset():
+    site = seed.seed(reset=True)
+    eng = E.Engine(seed.SITE_ID, lambda drone_id, clip, camera: FakeSource(), persist=True)
+    assert eng.zones == {}
+    out = eng.set_source("D-01", "real01", None, 1_000_000.0)
+    assert out["assignedZoneId"] == "zone-d-01" and out["sourceClipId"] == "real01"
+    assert set(eng.zones) == {"zone-d-01"}
+    d = eng.drones["D-01"]
+    assert d.state == C.OBSERVE and eng.zones["zone-d-01"]["cellIds"] == d.footprint.cells()
+    eng.set_source("D-02", "real02", None, 1_000_000.0)
+    first = set(eng.zones["zone-d-01"]["cellIds"])
+    assert not first & set(eng.zones["zone-d-02"]["cellIds"])
+    out = eng.set_source("D-01", "", None, 1_000_001.0)
+    assert out["assignedZoneId"] is None and out["sourceClipId"] == ""
+    assert set(eng.zones) == {"zone-d-02"} and eng.drones["D-01"].footprint is None
+    assert M.Drone.objects.get(drone_id="D-01").source_clip == ""
+    eng.tick(1_000_002_000.0)  # an idle drone and one running drone tick without error
+    assert site.name
     # the seed camera makes every 120 px zone of the frame one 5 m cell
     d = M.Drone.objects.first()
     assert geometry.footprint_size(d.altitude_m, d.hfov_deg) == (16, 9)
@@ -582,18 +661,19 @@ def test_a_clip_with_a_camera_resizes_the_footprint_and_sends_the_drone_back(api
     assert (d.altitude_m, d.hfov_deg) == (120.0, 84.0)
     # the test clip is 640 x 480, so the footprint has its 4:3 shape
     assert (d.cols, d.rows) == geometry.footprint_size(120.0, 84.0, (640, 480)) != before
-    assert r.json()["state"] == "TRANSIT" and r.json()["pose"]["altM"] == 120.0
+    assert r.json()["state"] == "OBSERVE" and r.json()["pose"]["altM"] == 120.0
+    assert r.json()["assignedZoneId"] == "zone-d-01"  # its zone is the ground the clip covers
     assert recorded[-1][2] == {"altitude_m": 120.0, "hfov_deg": 84.0,
                                "altitude_source": "stated"}
     drone = M.Drone.objects.get(drone_id="D-01")
     assert (drone.altitude_m, drone.hfov_deg) == (120.0, 84.0)
 
 
-def test_reset_restores_the_seeded_clip_and_bad_requests_are_refused(api, engine, recorded,
+def test_reset_clears_the_source_and_bad_requests_are_refused(api, engine, recorded,
                                                                      footage_root):
     api("post", "drones/D-02/source", user="m.tariq", data={"clipId": "plaza"})
     r = api("post", "drones/D-02/source", user="m.tariq", data={"reset": True})
-    assert r.status_code == 200 and r.json()["sourceClipId"] == "real02"
+    assert r.status_code == 200 and r.json()["sourceClipId"] == "" and r.json()["assignedZoneId"] is None
     assert api("post", "drones/D-02/source", user="m.tariq",
                data={"clipId": "nobody"}).status_code == 404
     assert api("post", "drones/D-02/source", user="m.tariq",
@@ -712,9 +792,7 @@ def test_demo_clips_are_not_product_footage(monkeypatch):
     assert not F.is_demo_clip("real01") and not F.is_demo_clip("upload_x")
     monkeypatch.setenv("SHOW_DEMO_CLIPS", "1")
     assert not F.is_demo_clip("seq011")
-    from apps.ops.seed import DRONES
-
-    assert [c for _d, _l, _z, c in DRONES] == ["real01", "real02", "real03", "real04"]
+    assert F.SAMPLE_CLIPS == ("real01", "real02", "real03", "real04")
 
 
 def test_footage_video_is_served_to_any_signed_in_role(api, footage_root, monkeypatch):

@@ -228,3 +228,21 @@ export function useAlerts(): Alert[] {
 export function useSuggestions(): SuggestionOption[] {
   return useLiveStoreInternal(useShallow((s) => Object.values(s.suggestions)))
 }
+
+/**
+ * Calls `listener` when the set of drones that cover ground changes, that is when footage starts
+ * or stops on a drone. Zones are derived from the footage a drone runs (decision 0036), so the
+ * site configuration is read again then.
+ */
+export function onCoverageChange(listener: () => void): () => void {
+  let last = ''
+  return useLiveStoreInternal.subscribe((state) => {
+    const signature = Object.values(state.drones)
+      .map((d) => `${d.droneId}:${d.footprintCells.length > 0 ? 1 : 0}`)
+      .sort()
+      .join('|')
+    if (signature === last) return
+    last = signature
+    listener()
+  })
+}

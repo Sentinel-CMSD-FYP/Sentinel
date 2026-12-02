@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react'
 import type { LatLngBoundsLiteral } from 'leaflet'
-import { MapContainer, TileLayer } from 'react-leaflet'
+import { MapContainer } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { siteBounds, type GroundExtentM } from './siteGrid'
 
@@ -19,27 +19,13 @@ export interface SiteMapProps {
   focusBounds?: LatLngBoundsLiteral
 }
 
-/** Esri World Imagery. Free to use and needs no API key and no account, so
- * it satisfies NFR8's requirement that no dependency ask for payment
- * details. Attribution is required and is rendered on the map. */
-const IMAGERY_URL =
-  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-const IMAGERY_ATTRIBUTION =
-  'Imagery: Esri, Maxar, Earthstar Geographics and the GIS User Community'
-
 /**
- * design.md C01. Satellite imagery of the monitored environment, with the
- * cell grid and every other layer drawn over real coordinates.
+ * design.md C01. The ground the system reasons about: the cell grid and every other layer drawn in
+ * a local metre frame, on a plain background.
  *
- * The map projects in Leaflet's default web mercator rather than the flat
- * `CRS.Simple` space an uploaded plan image used, because tiles are
- * georeferenced and the grid has to land on the actual ground. Everything
- * still converts through `siteGrid`, so no layer derives its own mapping.
- *
- * Imagery is fetched at run time. With no connection the tiles do not
- * arrive and the map reads as empty behind the overlay, which is honest:
- * the cell data is still live and still drawn, and nothing pretends to be
- * ground that could not be loaded.
+ * Replayed footage has no position on Earth, so no satellite imagery or place name is drawn
+ * (decision 0036). Leaflet still projects the grid, so cell, zone and drone layers keep one
+ * shared mapping through `siteGrid`.
  */
 export default function SiteMap({ groundExtentM, children, className, focusBounds }: SiteMapProps) {
   const bounds = siteBounds(groundExtentM)
@@ -53,9 +39,9 @@ export default function SiteMap({ groundExtentM, children, className, focusBound
         minZoom={15}
         maxZoom={19}
         zoomSnap={0.25}
+        attributionControl={false}
         className="size-full bg-surface-sunken"
       >
-        <TileLayer url={IMAGERY_URL} attribution={IMAGERY_ATTRIBUTION} maxNativeZoom={19} maxZoom={19} />
         {children}
       </MapContainer>
     </div>

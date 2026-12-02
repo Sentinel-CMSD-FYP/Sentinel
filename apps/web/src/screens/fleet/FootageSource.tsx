@@ -231,9 +231,9 @@ export default function FootageSource({ droneId }: { droneId: string }) {
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
-        <p className="text-xs text-ink-muted">Reset puts back the clip this drone was seeded with.</p>
+        <p className="text-xs text-ink-muted">Reset stops this drone's footage. The drone then has no video and no zone.</p>
         <button type="button" className={button} disabled={busy !== null} onClick={() => void reset()}>
-          {busy === 'reset' ? 'Resetting...' : 'Reset to the seeded clip'}
+          {busy === 'reset' ? 'Resetting...' : 'Reset to no footage'}
         </button>
       </div>
 

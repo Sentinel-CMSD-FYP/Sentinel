@@ -101,7 +101,7 @@ describe('FootageSource panel', () => {
     try {
       setup()
       await screen.findByRole('option', { name: /Plaza at noon/ })
-      fireEvent.click(screen.getByRole('button', { name: 'Reset to the seeded clip' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Reset to no footage' }))
       expect(await screen.findByText(/starting its stream/)).toBeInTheDocument()
       await vi.advanceTimersByTimeAsync(3500)
       await waitFor(() => expect(screen.queryByText(/starting its stream/)).not.toBeInTheDocument())
@@ -110,9 +110,9 @@ describe('FootageSource panel', () => {
     }
   })
 
-  it('resets to the seeded clip', async () => {
+  it('resets to no footage', async () => {
     const { setDroneSource } = setup()
-    fireEvent.click(screen.getByRole('button', { name: 'Reset to the seeded clip' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to no footage' }))
     await waitFor(() => expect(setDroneSource).toHaveBeenCalledWith('D-02', { reset: true }))
   })
 
@@ -122,7 +122,7 @@ describe('FootageSource panel', () => {
         throw new Error('The video is longer than 10 minutes.')
       },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Reset to the seeded clip' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to no footage' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('The video is longer than 10 minutes.')
   })
 

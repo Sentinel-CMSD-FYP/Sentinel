@@ -32,14 +32,11 @@ describe('grid to real coordinates', () => {
     expect(widthM).toBeCloseTo(SITE_EXTENT_M.width, 0)
   })
 
-  it('accounts for longitude shrinking with latitude', () => {
-    // At Mina a degree of longitude is about seven percent shorter than at
-    // the equator. Ignoring that would stretch the grid roughly 20 metres
-    // across the site, which a 5 metre cell cannot absorb.
+  it('uses the metres per degree of longitude at the origin latitude', () => {
+    // The origin is a local frame on the equator (decision 0036), where a degree of longitude
+    // is 111,320 metres. The conversion still scales with the cosine of the origin latitude.
     const [, lonE] = groundToLatLon(1000, 0)
-    const degreesFor1000m = lonE - SITE_ORIGIN_LAT_LON.lon
-    const naiveDegrees = 1000 / 111_320
-    expect(degreesFor1000m).toBeGreaterThan(naiveDegrees)
+    expect(lonE - SITE_ORIGIN_LAT_LON.lon).toBeCloseTo(1000 / 111_320, 9)
   })
 
   it('gives each cell the ground size the parameters state', () => {
@@ -71,14 +68,13 @@ describe('grid to real coordinates', () => {
     }
   })
 
-  it('puts the site over Mina, not somewhere else in Mecca', () => {
-    // The origin was previously 39.8262 E, which is Masjid al-Haram, about
-    // five kilometres west. Over a drawn plan that error was invisible.
+  it('puts the grid at the local origin, claiming no place on Earth', () => {
+    expect(SITE_ORIGIN_LAT_LON).toEqual({ lat: 0, lon: 0 })
     const [lat, lon] = groundToLatLon(SITE_EXTENT_M.width / 2, SITE_EXTENT_M.height / 2)
-    expect(lat).toBeGreaterThan(21.41)
-    expect(lat).toBeLessThan(21.43)
-    expect(lon).toBeGreaterThan(39.865)
-    expect(lon).toBeLessThan(39.882)
+    expect(lat).toBeGreaterThan(0)
+    expect(lat).toBeLessThan(0.01)
+    expect(lon).toBeGreaterThan(0)
+    expect(lon).toBeLessThan(0.01)
   })
 })
 

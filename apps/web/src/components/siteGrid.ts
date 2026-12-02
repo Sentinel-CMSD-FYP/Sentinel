@@ -15,22 +15,22 @@ export interface GroundExtentM {
 }
 
 /**
- * South-west corner of the monitored environment: the Jamarat Bridge
- * complex in Mina.
+ * South-west corner of the monitored ground: the origin of a local frame.
  *
- * Approximate to a few metres, which is the right precision for a proof of
- * concept. A real deployment sets this during venue setup by placing the
- * grid over the imagery, which is what FR9.1 and FR9.2 describe.
+ * Replayed footage has no flight log and so no position on Earth. The grid therefore sits at the
+ * origin of the coordinate system (decision 0036), and no map imagery is drawn under it: nothing
+ * claims a place that was not measured. A deployment that has real positions sets the origin
+ * during venue setup (FR9.1 and FR9.2).
  */
-export const SITE_ORIGIN_LAT_LON = { lat: 21.4196, lon: 39.8718 }
+export const SITE_ORIGIN_LAT_LON = { lat: 0, lon: 0 }
 
 /** Metres per degree of latitude. Constant enough at any one site. */
 const METRES_PER_DEGREE_LAT = 110_574
 
 /** Metres per degree of longitude shrinks with latitude, so it is computed
- * at the site rather than assumed. At Mina the difference from the equator
- * is about seven percent, which over 300 metres is 20 metres of error, far
- * more than a 5 metre cell can absorb. */
+ * at the site rather than assumed. Away from the equator the difference
+ * is several percent, which over 300 metres is metres of error, more than a 5 metre cell
+ * can absorb. */
 function metresPerDegreeLon(lat: number): number {
   return 111_320 * Math.cos((lat * Math.PI) / 180)
 }

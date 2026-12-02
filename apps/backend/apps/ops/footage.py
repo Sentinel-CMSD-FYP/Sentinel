@@ -13,15 +13,15 @@ from django.conf import settings
 
 from apps.clips.store import ClipStore, NotFound
 
-from .seed import DRONES
-
-DEFAULT_SOURCE = {drone_id: clip for drone_id, _label, _zone, clip in DRONES}  # for Reset
+# The four sample videos the product offers to run before anything is imported (real drone
+# footage of crowds; decision 0036). Reset sends a drone back to no source.
+SAMPLE_CLIPS = ("real01", "real02", "real03", "real04")
 
 MAX_DURATION_S = 600.0  # a drone replays at most ten minutes of footage (it loops)
 
 
 def seed_camera() -> dict:
-    """The assumed camera of the seeded drones (site geometry, see ``seed.py``); used by Reset."""
+    """The assumed camera of a drone that has no stated one (site geometry, see ``seed.py``)."""
     from . import geometry
     from .seed import FOOTPRINT_WIDTH_M, HFOV_DEG
 
@@ -70,7 +70,7 @@ def library() -> list[dict]:
         out.append({"clipId": clip["clip_id"], "name": clip.get("name", clip["clip_id"]),
                     "fps": fps, "frameSize": clip["frame_size"], "frames": clip["n_frames"],
                     "durationS": round(clip["n_frames"] / fps, 1) if fps else None,
-                    "camera": clip.get("camera")})
+                    "camera": clip.get("camera"), "sample": clip["clip_id"] in SAMPLE_CLIPS})
     return sorted(out, key=lambda e: library_rank(e["clipId"]))  # stable: names stay in order
 
 

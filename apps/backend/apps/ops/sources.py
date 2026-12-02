@@ -63,6 +63,24 @@ class FakeSource:
         self.stopped = True
 
 
+class IdleSource:
+    """The source of a drone that has no footage: it never has a reading."""
+
+    camera: dict = {}
+
+    def poll(self) -> None:
+        pass
+
+    def latest(self, layer: str) -> Sample | None:
+        return None
+
+    def status(self) -> dict:
+        return {"state": "idle", "late_s": 0.0, "error": None, "stage": None, "stream_id": None}
+
+    def stop(self) -> None:
+        pass
+
+
 def _silent_s(status: dict) -> float:
     """Seconds since the worker last wrote its status (0 when it carries no time)."""
     updated = status.get("updated")
