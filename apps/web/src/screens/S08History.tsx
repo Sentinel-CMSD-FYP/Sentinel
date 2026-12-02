@@ -237,25 +237,25 @@ export default function S08History() {
               <table className="w-full min-w-[44rem] text-left">
                 <thead className="bg-surface-raised text-xs text-ink-muted">
                   <tr className="border-b border-border">
-                    <th scope="col" className="py-1.5 pl-3 font-medium">Time</th>
-                    <th scope="col" className="py-1.5 font-medium">Type</th>
-                    <th scope="col" className="py-1.5 font-medium">Zone</th>
-                    <th scope="col" className="py-1.5 font-medium">Summary</th>
-                    <th scope="col" className="py-1.5 pr-3 font-medium">Actions</th>
+                    <th scope="col" className="py-1.5 pl-3 pr-2 font-medium">Time</th>
+                    <th scope="col" className="py-1.5 px-2 font-medium">Type</th>
+                    <th scope="col" className="py-1.5 px-2 font-medium">Zone</th>
+                    <th scope="col" className="py-1.5 px-2 font-medium">Summary</th>
+                    <th scope="col" className="py-1.5 pl-2 pr-3 font-medium">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {load.events.map((event) => (
                     <tr key={event.eventId} className="border-b border-border last:border-b-0">
-                      <td className="py-1.5 pl-3 font-mono text-xs whitespace-nowrap">
+                      <td className="py-1.5 pl-3 pr-2 font-mono text-xs whitespace-nowrap">
                         {new Date(event.ts).toLocaleString()}
                       </td>
-                      <td className="py-1.5 text-xs">{TYPE_LABEL[event.type]}</td>
-                      <td className="py-1.5 text-xs">
+                      <td className="py-1.5 px-2 text-xs">{TYPE_LABEL[event.type]}</td>
+                      <td className="py-1.5 px-2 text-xs">
                         {event.zoneId ? zones.find((z) => z.zoneId === event.zoneId)?.name ?? event.zoneId : '-'}
                       </td>
-                      <td className="py-1.5 text-xs">{event.summary}</td>
-                      <td className="py-1.5 pr-3 text-xs whitespace-nowrap">
+                      <td className="py-1.5 px-2 text-xs">{event.summary}</td>
+                      <td className="py-1.5 pl-2 pr-3 text-xs whitespace-nowrap">
                         <Link to={`/history/${event.eventId}`} className="underline">
                           Open
                         </Link>
