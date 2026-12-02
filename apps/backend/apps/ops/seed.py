@@ -66,6 +66,8 @@ def seed(reset: bool = False) -> M.Site:
     site = M.Site.objects.filter(site_id=SITE_ID).first()
     if site and site.name in LEGACY_SITE_NAMES:  # an older seed: replace its venue, keep accounts
         site.delete()
+        M.HistoryEvent.objects.all().delete()  # the old venue's history, not tied to the site row
+        M.ZoneSample.objects.all().delete()
         site = None
     if site:
         return site

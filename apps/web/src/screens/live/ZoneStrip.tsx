@@ -93,7 +93,7 @@ export default function ZoneStrip({ zones, linkToDetail }: ZoneStripProps) {
   if (zones.length === 0) {
     return (
       <p className="px-3 py-2 text-xs text-ink-muted">
-        No zones are configured for this site yet. An administrator defines them in venue setup.
+        No zones yet. A zone appears here for each video that runs.
       </p>
     )
   }

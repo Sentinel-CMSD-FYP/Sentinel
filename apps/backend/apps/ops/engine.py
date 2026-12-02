@@ -543,13 +543,15 @@ class Engine:
         zone_id = f"zone-{d.drone_id.lower()}"
         taken = self._footprints_of_others(d)
         fp = None
-        for row0 in range(max(1, self.grid_rows - d.rows + 1)):
-            for col0 in range(max(1, self.grid_cols - d.cols + 1)):
-                cand = geometry.Footprint(col0, row0, d.cols, d.rows)
-                if not taken.intersection(cand.cells(self.grid_cols, self.grid_rows)):
-                    fp = cand
-                    break
-            if fp:
+        mid_c, mid_r = self.grid_cols / 2, self.grid_rows / 2
+        spots = sorted(((c, r) for r in range(max(1, self.grid_rows - d.rows + 1))
+                        for c in range(max(1, self.grid_cols - d.cols + 1))),
+                       key=lambda p: (p[0] + d.cols / 2 - mid_c) ** 2
+                       + (p[1] + d.rows / 2 - mid_r) ** 2)
+        for col0, row0 in spots:  # the free spot nearest the middle of the grid
+            cand = geometry.Footprint(col0, row0, d.cols, d.rows)
+            if not taken.intersection(cand.cells(self.grid_cols, self.grid_rows)):
+                fp = cand
                 break
         if fp is None:  # the grid is full: share the middle with the others
             fp = geometry.footprint_at(self.grid_cols / 2, self.grid_rows / 2, d.cols, d.rows,
