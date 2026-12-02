@@ -1,4 +1,4 @@
-# Data contracts (Tier 1) — Models B and E
+# Data contracts (Tier 1): Models B and E
 
 > STATUS: **FINAL, v1.0** (team agreed, reported by Ahmed 2026-10-14). Don't change without Ahmed's approval.
 > Sample files: `docs/samples/clip_011_points.json`, `docs/samples/clip_011_tracks.json` (built from ground truth, not model output).
@@ -61,6 +61,6 @@ Loader returns `(image, points)` where `points` is an `(N, 2)` array of `(x, y)`
 
 ## Changes
 - **v1.0 FINAL (2026-10-14, approved by Ahmed, team agreed):** added `schema_version`, `fps`, `frame_stride`, `altitude_source`; `altitude_m` now also in the points file; wrote down the "original pixels, not padded or resized" rule. Nothing removed or renamed.
-- `altitude_m = 60.0` is an assumption (midpoint of the 40–80 m range; DroneCrowd files carry no altitude). Replace it when real values exist.
+- `altitude_m = 60.0` is an assumption (midpoint of the range of 40 to 80 m; DroneCrowd files carry no altitude). Replace it when real values exist.
 - `fps = 25` is the published DroneCrowd value (Wen et al., arXiv 2105.02440, p.3: "recorded at 25 frames per seconds (FPS) with a resolution of 1920×1080"). It is not stored in the dataset files.
 - Possible later addition: per-frame altitude from telemetry, as a new optional field.

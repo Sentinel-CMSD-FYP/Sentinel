@@ -88,16 +88,16 @@ function OptionRow({ item }: { item: SuggestionListItem }) {
 
       <p className="mt-2 text-xs text-ink-muted">
         Phrasing source: {item.textSource === TEXT_SOURCE.MODEL ? 'model' : 'template'}
-        {item.confirmedBy ? ` - confirmed by ${item.confirmedBy}` : ''}
+        {item.confirmedBy ? `, confirmed by ${item.confirmedBy}` : ''}
         {item.confirmedAt ? ` at ${new Date(item.confirmedAt).toLocaleTimeString()}` : ''}
-        {item.dismissedBy ? ` - dismissed by ${item.dismissedBy}` : ''}
+        {item.dismissedBy ? `, dismissed by ${item.dismissedBy}` : ''}
         {item.dismissedAt ? ` at ${new Date(item.dismissedAt).toLocaleTimeString()}` : ''}
       </p>
 
       {rejected ? (
         <p className="mt-2 rounded border border-border bg-surface-sunken p-2 text-xs">
           Rejected by a safeguard: {failed ? SAFEGUARD_CHECK_LABEL[failed.check] : 'a safeguard did not pass'}
-          {failed?.reason ? ` - ${failed.reason}` : ''}. There is nothing to confirm on a rejected option.
+          {failed?.reason ? `: ${failed.reason}` : ''}. There is nothing to confirm on a rejected option.
         </p>
       ) : (
         <p className="mt-2 text-xs text-ink-muted">

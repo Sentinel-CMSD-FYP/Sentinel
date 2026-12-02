@@ -114,15 +114,15 @@ function SuggestionPanel({ suggestions }: { suggestions: SuggestionOption[] }) {
                 <p className="mt-1 text-xs text-ink-muted">{option.rationale}</p>
                 <p className="mt-1 text-xs text-ink-muted">
                   Phrasing source: {option.textSource === TEXT_SOURCE.MODEL ? 'model' : 'template'}
-                  {option.confirmedBy ? ` - confirmed by ${option.confirmedBy}` : ''}
+                  {option.confirmedBy ? `, confirmed by ${option.confirmedBy}` : ''}
                   {option.confirmedAt ? ` at ${new Date(option.confirmedAt).toLocaleString()}` : ''}
-                  {option.dismissedBy ? ` - dismissed by ${option.dismissedBy}` : ''}
+                  {option.dismissedBy ? `, dismissed by ${option.dismissedBy}` : ''}
                   {option.dismissedAt ? ` at ${new Date(option.dismissedAt).toLocaleString()}` : ''}
                 </p>
                 {option.status === SUGGESTION_STATUS.REJECTED ? (
                   <p className="mt-2 rounded border border-border bg-surface-sunken p-2 text-xs">
                     Rejected: {failed ? SAFEGUARD_CHECK_LABEL[failed.check] : 'a safeguard did not pass'}
-                    {failed?.reason ? ` - ${failed.reason}` : ''}
+                    {failed?.reason ? `: ${failed.reason}` : ''}
                   </p>
                 ) : null}
               </li>
@@ -227,7 +227,8 @@ export default function S09EventDetail() {
         <h1 className="text-xl font-semibold">{event.summary}</h1>
         <p className="mt-1 text-xs text-ink-muted">
           {new Date(event.ts).toLocaleString()}
-          {zoneName ? ` - ${zoneName}` : ''} - <Link to="/history" className="underline">back to history</Link>
+          {zoneName ? `, ${zoneName}. ` : '. '}
+          <Link to="/history" className="underline">Back to history</Link>
         </p>
       </header>
 

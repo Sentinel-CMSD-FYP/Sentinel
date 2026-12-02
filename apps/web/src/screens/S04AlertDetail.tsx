@@ -143,7 +143,7 @@ export default function S04AlertDetail() {
           <div>
             <h1 className="text-xl font-semibold">{zoneName}</h1>
             <p className="font-mono text-xs text-ink-muted">
-              {alert.cellId} - {alert.alertId}
+              {alert.cellId}, {alert.alertId}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

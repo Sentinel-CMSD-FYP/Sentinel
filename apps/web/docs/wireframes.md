@@ -109,7 +109,7 @@ data layer from this table.
 
 | Field | Value |
 | - | - |
-| Site | Mina - Jamarat Bridge, central deck section |
+| Site | Mina, Jamarat Bridge, central deck section |
 | Extent | 300 m by 200 m |
 | Cell size | 5 m by 5 m, 25 square metres |
 | Grid | 60 columns by 40 rows, 2400 cells |

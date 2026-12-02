@@ -38,8 +38,8 @@ export default function DroneMarkers({ drones, onSelect }: DroneMarkersProps) {
             >
               <Tooltip direction="top" offset={[0, -8]}>
                 <span className="text-xs">
-                  {drone.droneId} - {transiting ? 'in transit, density only' : 'observing'} - battery{' '}
-                  {drone.batteryPct === null ? 'not reported' : `${drone.batteryPct} percent`} - link {drone.link.toLowerCase()}
+                  {drone.droneId}: {transiting ? 'in transit, density only' : 'observing'}, battery{' '}
+                  {drone.batteryPct === null ? 'not reported' : `${drone.batteryPct} percent`}, link {drone.link.toLowerCase()}
                 </span>
               </Tooltip>
             </CircleMarker>

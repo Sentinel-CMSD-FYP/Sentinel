@@ -28,4 +28,4 @@ if [ "${DJANGO_DEBUG:-1}" = "0" ]; then
   "$PY" manage.py check_production || exit 1
 fi
 exec "$REPO/infra/pc/gpu-job.sh" "$PY" -m uvicorn config.asgi:application \
-    --host 127.0.0.1 --port "$PORT" --ws websockets --proxy-headers
+    --host 127.0.0.1 --port "$PORT" --ws websockets-sansio --proxy-headers

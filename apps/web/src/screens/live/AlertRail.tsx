@@ -57,7 +57,7 @@ function AlertCard({
             </Link>
           </h3>
           <p className="font-mono text-xs text-ink-muted">
-            {alert.cellId} - {alert.alertId}
+            {alert.cellId}, {alert.alertId}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">

@@ -139,7 +139,7 @@ export default function S07PerDroneView() {
           <div>
             <h1 className="text-xl font-semibold">{drone.droneId}</h1>
             <p className="text-xs text-ink-muted">
-              {identity?.label ?? 'Drone'} - <Link to="/fleet" className="underline">back to the fleet</Link>
+              {identity?.label ?? 'Drone'}. <Link to="/fleet" className="underline">Back to the fleet</Link>
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
