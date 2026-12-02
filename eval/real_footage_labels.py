@@ -29,9 +29,10 @@ import argparse
 import json
 import os
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import ClassVar
 
 import numpy as np
 
@@ -146,7 +147,6 @@ def on_canvas(crop: np.ndarray, scale: float) -> tuple[np.ndarray, float, float]
 
 def cmd_prefill(a: argparse.Namespace) -> None:
     import cv2
-
     from sentinel_ml.pipeline.registry import BUILDERS
 
     module = BUILDERS["points"](a.device)
@@ -165,7 +165,7 @@ def cmd_prefill(a: argparse.Namespace) -> None:
             keep = (xy[:, 0] < w) & (xy[:, 1] < h)
             tried[round(s, 3)] = np.round(xy[keep], 1).tolist()
         best = max(tried, key=lambda s: len(tried[s]))
-        out[c["crop_id"]] = {"source": "Model B released, score at least %.2f" % thr,
+        out[c["crop_id"]] = {"source": f"Model B released, score at least {thr:.2f}",
                              "scale": best, "counts_by_scale": {str(s): len(p) for s, p in tried.items()},
                              "points": tried[best]}
         print(c["crop_id"], {s: len(p) for s, p in tried.items()}, "kept", best)
@@ -183,7 +183,7 @@ def check_label(doc: dict, crop: dict) -> dict:
     w, h = crop["box"][2], crop["box"][3]
     pts = doc.get("points")
     if not isinstance(pts, list):
-        raise ValueError("points must be a list")
+        raise TypeError("points must be a list")
     clean = []
     for p in pts:
         if not (isinstance(p, list) and len(p) == 2 and all(isinstance(v, (int, float)) for v in p)):
@@ -198,12 +198,12 @@ def check_label(doc: dict, crop: dict) -> dict:
             "box": crop["box"], "status": status, "annotator": "owner",
             "started_from": doc.get("started_from", "Model B pre fill"),
             "note": str(doc.get("note", ""))[:500], "count": len(clean), "points": clean,
-            "updated": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+            "updated": datetime.now(UTC).isoformat(timespec="seconds")}
 
 
 class Handler(BaseHTTPRequestHandler):
-    manifest: dict = {}
-    prefill: dict = {}
+    manifest: ClassVar[dict] = {}
+    prefill: ClassVar[dict] = {}
 
     def log_message(self, *args) -> None:  # keep the terminal quiet
         pass
@@ -258,7 +258,7 @@ class Handler(BaseHTTPRequestHandler):
             if size > 2_000_000:
                 raise ValueError("too large")
             doc = check_label(json.loads(self.rfile.read(size)), crop)
-        except (ValueError, json.JSONDecodeError) as e:
+        except (ValueError, TypeError) as e:  # JSONDecodeError is a ValueError
             return self.send_json(400, {"error": str(e)})
         path = label_path(crop["crop_id"])
         tmp = path.with_suffix(".tmp")
