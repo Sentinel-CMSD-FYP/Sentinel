@@ -149,3 +149,14 @@ rejected for plain dense error 11.1% against 7.7%. Details: `docs/decisions/0026
   0.737 to 0.850. No zone reaches the real critical 5 per m2.
 * A against B: where they disagree the annotation sides with B, so the 0022 check is not built.
 
+
+## Added 2026.12.02: real drone footage, phase 1 (decision 0035)
+
+* Four owner supplied clips (real01 to real04, no labels, assumed camera) ingested and run through
+  A, B (released and epoch 5), flow, tracks, risk and C. No accuracy score is possible yet: no
+  labels. Counts disagree sharply: A over B median 4.5, 51, 16 and 251. By eye B misses the dense
+  crowds where people are larger than in DroneCrowd and A undercounts near the camera.
+* Flow withheld on 0 of 168 samples, including the moving clips (real02 zoom median 7.6 % per s):
+  there is no gate on measured camera motion yet. real03 pans steadily, so it is not static.
+* Offline speed: B about 90 ms per frame at any source size; A 56 ms (1080p) to 236 ms (4K) per
+  sample; flow 108 to 364 ms per sample. Risk flagged no zone on any clip.

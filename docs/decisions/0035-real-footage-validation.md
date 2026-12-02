@@ -1,0 +1,134 @@
+# 0035 Real drone footage: validation, test and optimization (phase 1: first run and failure list)
+Date: 2026-12-02   Owner: Ahmar
+Context: the owner supplied four real drone videos of crowds (workspace folder
+`drone-footage-videos/`, not in git, never downloaded by us). The plan is the roadmap section "Plan
+from 2026.12.02 night". This record grows phase by phase; this first part holds phase 1: ingest,
+one GPU run of every model on every clip, and the failure list. The clips have no labels, so
+nothing below is an accuracy score. Counts are what the models report; where a judgement is made
+it comes from looking at frames with the model output drawn on them, and it says so.
+
+Numbers come from `manage.py ingest_clip`, `manage.py run_models <clip> --modules
+risk,infrastructure` (density A, flow D, points B released, tracks E, risk, infrastructure C) and
+`eval/real_footage.py` (B epoch 5 counts, camera motion per flow sample, the summary). Saved files:
+`data/outputs/real_footage/` (not in git); the layers are in the clip library (`data/samples/real0x`).
+
+## 1. Split (fixed before any number was looked at)
+
+Counts: development real01 and real02, held out real03 and real04. Flow: real04 (static drone) is a
+held out evaluation, the motion gate is tuned on real01 and real02. Default chosen by Claude on
+2026.12.02; the owner may change it before phase 2.
+
+## 2. Ingest (CPU, H.264 at CRF 18, size and frame rate kept)
+
+| clip | name in the library | pixels | fps | frames | ingest time | clip size |
+|---|---|---|---|---|---|---|
+| real01 | Real 01: slightly dense crowd, rising camera | 1920 x 1080 | 23.98 | 1859 | 25 s | 285 MB |
+| real02 | Real 02: dense crowd, hilly ground, fast drone | 3840 x 2026 | 23.98 | 743 | 33 s | 189 MB |
+| real03 | Real 03: dense event crowd | 3840 x 2160 | 29.97 | 269 | 11 s | 53 MB |
+| real04 | Real 04: narrow street, static drone | 1080 x 1920 | 59.94 | 1303 | 11 s | 48 MB |
+
+Frame counts equal the source files. No camera block: every clip runs with the assumed camera.
+
+## 3. First run (GPU window 16:21 to 16:35, site backend stopped by PID, team lock held)
+
+| clip | A people per sample, mean (min to max) | B released points per frame, mean | B epoch 5, mean | A over B released (median) | B jitter in 1 s, released |
+|---|---|---|---|---|---|
+| real01 | 1703 (622 to 2452) | 375.6 | 450.1 | 4.5 | 20.2 |
+| real02 | 764 (387 to 1065) | 17.4 | 10.5 | 51 | 4.6 |
+| real03 | 896 (579 to 1078) | 56.2 | 38.4 | 16 | 10.4 |
+| real04 | 505 (448 to 583) | 2.0 | 0.9 | 251 | 1.2 |
+
+On DroneCrowd A and B agree to within tens of percent; here they differ by a factor of 4 to 251.
+
+| clip | A ms per sample | B ms per frame | flow ms per sample | C ms per sample | all modules, share of real time |
+|---|---|---|---|---|---|
+| real01 (1080p) | 56 | 90 | 111 | 53 | 0.42 x |
+| real02 (4K) | 217 | 93 | 337 | 67 | 0.36 x |
+| real03 (4K) | 236 | 94 | 364 | 133 | 0.28 x |
+| real04 (portrait, 60 fps) | 57 | 91 | 108 | 73 | 0.17 x |
+
+B runs on every frame and takes about 90 ms whatever the source size (it resizes to 1920 x 1088), so
+offline B is the bottleneck: about 11 frames per second. The live site chain (A, flow, risk) does
+not run B. GPU memory: B peak 453 MiB allocated (torch); the whole run never showed more than 785
+MiB in `nvidia-smi` sampled once per second (A's short 4K peaks may fall between samples).
+
+Camera motion per flow sample (fit of shift, zoom and rotation over the whole frame):
+
+| clip | shift px per frame, median (max) | zoom % per s, median | share of samples with shift above 1 px per frame | inlier share, median | flow samples withheld |
+|---|---|---|---|---|---|
+| real01 | 0.65 (9.88) | 0.61 | 0.20 | 0.88 | 0 of 75 |
+| real02 | 3.77 (6.29) | 7.64 | 0.90 | 0.81 | 0 of 30 |
+| real03 | 3.39 (3.54) | 0.13 | 1.00 | 0.86 | 0 of 11 |
+| real04 | 0.06 (1.68) | 0.04 | 0.08 | 0.78 | 0 of 52 |
+
+Risk (rule scorer): no zone flagged on any clip; highest zone risk 0.25, 0.44, 0.25 and 0.05.
+
+## 4. Failure list per clip (phase 1)
+
+All clips:
+1. **B fails on large people.** B was trained on DroneCrowd, where a person is a few pixels wide
+   seen from above. In these clips people are several times larger (lower altitude, oblique view),
+   and B finds almost nobody in the dense parts. A sees where the crowd is but undercounts where
+   people are large (near the camera). Both point to the input scale: phase 4a (shrink the frame so
+   people reach DroneCrowd size) is now the main experiment, and it needs the phase 3 labels to be
+   judged.
+2. **No gate for a moving drone.** The flow layer removes the fitted camera motion and withholds a
+   sample only when less than 0.5 of the frame agrees with the fit. That never happened (inlier
+   share 0.67 or more everywhere), so flow is shown on all moving footage. The live TRANSIT state is
+   the simulated drone flying to its zone, not something read from the video. A gate on measured
+   camera motion (shift and zoom) has to be built (phase 4h), tuned on real01 and real02.
+3. **Sampling counts frames, not seconds.** Density and flow sample every 25 frames and the flow pair
+   is 5 frames apart, whatever the frame rate: at 60 fps that is 2.4 samples per second with a pair
+   83 ms apart, at 24 fps about 1 per second and 208 ms.
+4. **Risk shows nothing.** With A undercounting and the assumed camera, no zone gets near the flag
+   level, even on real04, which looks very dense. Without event labels this is a plausibility
+   finding, not a score.
+
+real01 (development; 1080p, the camera climbs):
+* Low part (frame 100): A gives 0 in the top two rows of zones, which hold a packed crowd; B finds
+  16 people in a frame of well over a thousand.
+* After the climb (frame 1200, top down, people small as in DroneCrowd): B 511, A 2320, both
+  plausible in layout. So this clip covers the altitude range by itself, useful for 4a.
+* B puts many points on the red and green plastic chairs; it misses the densest core.
+* A gives 0 on the car park (correct); C counts cars and tents as obstructions (426 in 15 samples).
+* Camera: a fast move in the first second (9.9 px per frame), then slow drift with zoom between
+  minus 1.7 and plus 0.9 % per s. Flow kept everywhere.
+
+real02 (development; 4K, hilly, fast drone):
+* Oblique view of a very large crowd. B finds 3 to 49 points per frame; A about 764, which looks
+  far too low by eye (estimate, no label).
+* Camera: zoom builds to 12 % per s, shift up to 6.3 px per frame. After motion removal the median
+  cell speed is still 2.2 px per frame, about 17 times real04's: hills and trees move differently
+  from the ground (parallax), so drone motion shows as crowd flow. This is the case the gate must
+  catch.
+
+real03 (held out for counts; 4K, event, 9 s):
+* Not static: a steady pan of 3.4 px per frame on every sample. It counts as a moving clip for flow.
+* B finds 25 to 107 points, nearly all on the sparse plaza at the right edge; none inside the
+  packed runners. A undercounts near the camera (zones with about 40 visible runners get 11 or 12).
+
+real04 (held out for counts and the flow evaluation clip; portrait, 60 fps, static):
+* Static as stated: shift median 0.06 px per frame; one short move near frames 200 to 300 (up to
+  1.7 px per frame). Median cell speed 0.13 px per frame.
+* B finds 0 to 8 people in a street of thousands. B also stretches the portrait frame to
+  1920 x 1088, a 3.1 times aspect distortion, on top of the scale problem.
+* A about 505, clearly too low by eye; near rows of zones get 1 to 5 where 5 to 15 large people
+  stand.
+* Tracks: 3 identities in 22 s, so tracks and stop and go features are empty here.
+* Site: the drone footprint is always laid out as 16:9 landscape (`geometry.footprint_size` is
+  called without the clip's frame size), while zone area uses the real aspect. A portrait clip on
+  the site map is therefore drawn with the wrong shape. To fix in phase 5.
+
+Operations:
+* Stopping the backend with SIGTERM did not write the stream stop files; the four workers would end
+  on their own after the 30 s reader timeout. Procedure for a GPU window: stop the backend PID, wait
+  35 s, check `nvidia-smi`, then take the lock.
+
+## 5. What this changes in the plan
+
+* Phase 3 (labels) comes before phase 2's comparisons matter: without counts on crops, the scale
+  experiment cannot choose. A count per crop is enough for MAE; points give F1.
+* Phase 4a moves to the front, with "shrink to people size" as the first variant for A and B.
+* Phase 4h is building a gate, not tuning one.
+* Model B epoch 5 is not a fix here: higher than released on real01 (1.2 times the points), lower on
+  the other three.
