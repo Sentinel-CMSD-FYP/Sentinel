@@ -17,3 +17,5 @@ Date: 2026-12-03   Owner: Ahmar   Status: accepted. Follows 0038 (G and F built,
   "Rule, G, F" side by side, so a model can be watched without turning it on.
 * Frontend: the "Risk model" selector on the Live map and the Alerts tab; G and F are marked
   experimental and the text says they have not matched the rule on accuracy yet.
+
+Scope note (Ahmar, 2026.12.03): the simulated dataset (0027 Part A) will not be built for Tier 2. Remaining work: improve G and F, and A and B on sparse and moderate crowds.

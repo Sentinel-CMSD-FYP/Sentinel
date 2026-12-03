@@ -8,7 +8,7 @@ anything physical.
 
 This is our Final Year Project at FAST NUCES Islamabad.
 
-Note: everything here is tested on public datasets (mainly DroneCrowd) and on simulation. It has not
+Note: everything here is tested on public datasets (mainly DroneCrowd). It has not
 been tested on real Hajj operations data.
 
 ## Contents
@@ -408,7 +408,6 @@ at once. When a stream ends, it is saved as a normal clip, so it can be replayed
 | `docs/layers` | The layer format, its JSON schemas, and the tools that check and add layers |
 | `data` | Datasets, weights, clips and outputs. Not in git, except `data/manifests/` (dataset splits) |
 | `infra` | Docker Compose files for Postgres and Redis |
-| `simulation` | Planned: Gazebo, PX4 and pedsim crowd simulation |
 
 ## 8. Tests
 
