@@ -16,6 +16,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5", "jsonschema>=4.20"]  # jsonschema: docs/layers/validate.py in the tests
+# Tier 2 crowd simulator (decision 0040); the engine edits this version's state arrays
+sim = ["pysocialforce==1.1.2", "scipy>=1.11"]
 eval = ["matplotlib>=3.8", "scipy>=1.11"]  # eval/ scripts: threshold-sweep plot (matplotlib), DroneCrowd .mat annotations (scipy)
 export = ["imageio-ffmpeg>=0.5"]  # H.264 video for the viewer; without it the video won't play
 # Locally install the CPU wheel first: pip install torch --index-url https://download.pytorch.org/whl/cpu
