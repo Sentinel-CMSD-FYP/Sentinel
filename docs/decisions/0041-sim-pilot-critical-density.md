@@ -23,3 +23,17 @@ Step 1 is the finding that matters: without a contact force the simulator reache
 - Yield is low. Options if the validation runs show the same: more compressed families (bottleneck, funnel, merging only), narrower doors, longer runs. Changing a family after validation numbers exist is not allowed, so any such change is made now, before train and validation are generated, and recorded here.
 - The contact is a position projection, not a force; crowds under it do not show pressure waves. Nothing here says anything about real crushes.
 - The same pilot, at 4 runs per family, cannot show whether the three families differ in yield.
+
+## Yield pilot and the locked design (2026-12-04, before train and validation were generated)
+Question left open above: can the yield be raised? One more variant, **narrower doors** (bottleneck 1.2 to 3.0 m, merging passage 2 to 4 m, funnel bridge 1.5 to 3.0 m; they were 1.2 to 5, 2 to 6 and 2 to 5), pilot of **8 runs per family** (seeds 9000 to 9007, 40 runs, `data/outputs/sim/pilot/`, report `pilot_report.json`):
+
+| family | runs reaching 5 /m2 | admissible events at 5 | events at 4 |
+|---|---|---|---|
+| bottleneck | 4 of 8 | 0 | 2 |
+| counter_flow | 0 | 0 | 0 |
+| merging | 2 | 2 | 2 |
+| funnel | 4 | 5 | 6 |
+| panic | 2 | 0 | 0 |
+
+**0.175 admissible events per run (7 in 40)**, against 0.15 (3 in 20) before: no real gain, so tuning stops here and the design is **locked** (any later change would be after data exists). Notes: events come from funnel and merging; the bottleneck and panic runs reach 5 /m2 but not for three ticks in a row; counter flow never gets there. The held-out pillar layout is the bottleneck with a wall, so it will probably give almost no events: it is reported with its counts and no target is judged on it.
+Sizes fixed from this: **52 runs per family** in train, validation and test (about 260 runs each; 30 events x 1.5 margin / 0.175 = 258) and **12 pillar runs** in test. At 0.175 events per run the expected count in validation is about 45, so the 30-event rule can still fail by chance; if it does, runs are added with new seeds before test is generated.

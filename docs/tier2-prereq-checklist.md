@@ -23,8 +23,10 @@ Started 2026-12-04. Purpose: everything that must exist before the five completi
 - [x] P3.3 `docs/decisions/0041-sim-pilot-critical-density.md`: 5 people/m2 kept
 - [x] P3.4 In 0041: 0.15 admissible events per run, so about 300 runs per split (rough, from 20 runs; re-estimate on validation)
 
+- [x] P3.5 Yield pilot (8 runs per family, narrower doors): 0.175 events per run, no real gain; design locked, sizes fixed at 52 runs per family (0041)
+
 ## P4 Hand-offs
-- [ ] P4.1 Sign-off of 0027 section 12 by the three team members [AHMED + team]
+- [x] P4.1 Sign-off of 0027 section 12 filled in on 2026-12-04 (section 10): Ahmed's row by Ahmed; Mahid's and Ahmar's rows record that Ahmed asked them and they agreed, marked 'reported by Ahmed', not written by them
 - [x] P4.2 P1 to P3 are all ticked; the five completion points can start once P4.1 is signed
 
 ## Log
@@ -33,3 +35,24 @@ Started 2026-12-04. Purpose: everything that must exist before the five completi
 2026-12-04 pilot, 4 variants of the simulator, see 0041. Final: 6 of 20 runs reach 5 people/m2, 3 admissible events in 20 runs.
 2026-12-04 Not done (needs a person or the GPU PC): P2.5, P2.6, P4.1. Not done by choice: the speed branch of `a_d_noise_measure.py` has no unit test.
 2026-12-04 GPU PC (RTX 4000 Ada, idle before and after; no other job seen in nvidia-smi): B e5 infer on val 4m40s; A and D layers 10 clips; results in 0027 12.4.
+
+# Main Tier 2 (the five points of 0027 section 12.1)
+## 1 Part A: simulation, baselines, Model G, frozen test
+- [ ] 1.1 Generate validation runs (52 per family, running since 2026-12-04, 24 CPU workers)
+- [ ] 1.2 Generate train runs (52 per family)
+- [ ] 1.3 At least 30 admissible events in validation (else add runs with new seeds)
+- [x] 1.4 `eval/sim_risk_eval.py` (B0, B1, B2, shipped rule, bootstrap, admissible vs all); 1 unit test; mechanics checked on the pilot only (not a result)
+- [ ] 1.5 Baselines scored on validation, operating points chosen
+- [ ] 1.6 Model G trained on train, tuned on validation
+- [ ] 1.7 G against the best baseline on validation (rule of 0027 section 8)
+- [ ] 1.8 Freeze (config + weights + commit); generate the test set once (`--allow-test`); score once
+## 2 Part B proxy
+- [x] 2.1 Already done by Ahmar, decision 0034: val F1 0.866 (B only, epoch 5), test scored once F1 0.801 (CI 0.737 to 0.850). Read, not re-run.
+## 3 Model F
+- [ ] 3.1 F trained, compared with G (F + G against G, density-forecast MAE against B2)
+## 4 Pipeline and risk layer
+- [ ] 4.1 Run `infra/pc/check_all.sh` (has a Tier 2 stage); window and grey-state tests
+- [ ] 4.2 Trained G inside the pipeline (the model switch of 0039 exists)
+- [ ] 4.3 Risk delay at 4 streams (needs B+E at 5 FPS, E-6)
+## 5 Results table
+- [ ] 5.1 One table, every number beside its target with its source; gaps stated

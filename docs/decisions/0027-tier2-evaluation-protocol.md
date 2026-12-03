@@ -174,9 +174,9 @@ simulation targets. Its protocol is added here after availability and licence ar
 ## 10. Sign-off
 | name | agrees (date) | changes wanted |
 |---|---|---|
-| Ahmed | | |
-| Mahid | | |
-| Ahmar | I agreed on 2nd December, 2026| No changes wanted as per this particular version, as of 2nd December, 2026 |
+| Ahmed | I agree to this record including section 12, 4th December, 2026 | No changes wanted |
+| Mahid | Agrees to this record including section 12, 4th December, 2026.  | None reported |
+| Ahmar | I agreed on 2nd December, 2026 (sections 1 to 11). Agrees to section 12, 4th December, 2026.  | None reported |
 
 Alternatives & why not: zone-tick F1 as the headline (long events dominate it and it rewards late
 warnings); counting current-density detections as hits (that restates the label); splitting by

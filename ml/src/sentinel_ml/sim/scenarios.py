@@ -81,7 +81,7 @@ def _exit() -> Gate:
 
 
 def bottleneck(rng: np.random.Generator) -> Scenario:
-    width, x = float(rng.uniform(1.2, 5.0)), 48.0
+    width, x = float(rng.uniform(1.2, 3.0)), 48.0
     top, bottom = MID - 12.0, MID + 12.0
     walls = [(18.0, x, top, top), (18.0, x, bottom, bottom),
              *_wall_with_door(x, width, top, bottom)]
@@ -103,7 +103,7 @@ def counter_flow(rng: np.random.Generator) -> Scenario:
 
 
 def merging(rng: np.random.Generator) -> Scenario:
-    width, x = float(rng.uniform(2.0, 6.0)), 44.0
+    width, x = float(rng.uniform(2.0, 4.0)), 44.0
     top, bottom = MID - 16.0, MID + 16.0
     walls = [*_wall_with_door(x, width, top, bottom),
              (x, x + 16.0, MID - width / 2, MID - width / 2),
@@ -121,7 +121,7 @@ def merging(rng: np.random.Generator) -> Scenario:
 
 
 def funnel(rng: np.random.Generator) -> Scenario:
-    width = float(rng.uniform(2.0, 5.0))  # the bridge
+    width = float(rng.uniform(1.5, 3.0))  # the bridge
     top, bottom, mouth, end = MID - 12.0, MID + 12.0, 46.0, 62.0
     low, high = MID - width / 2, MID + width / 2
     walls = ((22.0, mouth, top, low), (22.0, mouth, bottom, high),

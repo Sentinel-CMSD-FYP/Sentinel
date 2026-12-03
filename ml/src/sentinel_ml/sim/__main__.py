@@ -35,8 +35,11 @@ def plan(cfg: dict, split: str) -> list[tuple[str, int]]:
         for b in names[i + 1:]:
             if set(ranges[a]) & set(ranges[b]):
                 raise ValueError(f"splits {a} and {b} share seeds")
-    families = list(FAMILIES) + (list(HELD_OUT) if split == "test" else [])
-    return [(f, seed) for f in families for seed in ranges[split]]
+    runs = [(f, seed) for f in FAMILIES for seed in ranges[split]]
+    if split == "test":  # the held-out layout has its own, smaller number of runs
+        n = cfg["splits"]["test"].get("held_out_runs", cfg["splits"]["test"]["runs_per_family"])
+        runs += [(f, seed) for f in HELD_OUT for seed in list(ranges[split])[:n]]
+    return runs
 
 
 def one(job: tuple) -> dict:

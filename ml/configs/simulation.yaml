@@ -3,7 +3,7 @@ seconds: 90
 tracker_config: ml/configs/tracker_e2_candidate.yaml   # Model E, run on the simulated points
 out_dir: data/outputs/sim
 splits:            # families x runs_per_family runs; seeds never overlap
-  pilot: {first_seed: 9000, runs_per_family: 4}    # to check the scenarios; never used for results
-  train: {first_seed: 1000, runs_per_family: 24}
-  val:   {first_seed: 3000, runs_per_family: 8}
-  test:  {first_seed: 5000, runs_per_family: 8}    # plus the held-out layout "pillar"
+  pilot: {first_seed: 9000, runs_per_family: 8}    # to check the scenarios; never used for results
+  train: {first_seed: 1000, runs_per_family: 52}   # sizes from the pilot yield, decision 0041
+  val:   {first_seed: 3000, runs_per_family: 52}
+  test:  {first_seed: 5000, runs_per_family: 52, held_out_runs: 12}  # plus the held-out layout "pillar"
