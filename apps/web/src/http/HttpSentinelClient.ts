@@ -33,6 +33,8 @@ import type {
   SuggestionOption,
   SuggestionQuery,
   SystemHealth,
+  RiskModelId,
+  RiskModelState,
   ThresholdSet,
   TimeRange,
   Unsubscribe,
@@ -411,6 +413,14 @@ export class HttpSentinelClient implements SentinelClient {
 
   getExits(siteId: string): Promise<Exit[]> {
     return this.request('GET', `/sites/${this.site(siteId)}/exits`)
+  }
+
+  getRiskModel(siteId: string): Promise<RiskModelState> {
+    return this.request('GET', `/sites/${this.site(siteId)}/risk-model`)
+  }
+
+  setRiskModel(siteId: string, model: RiskModelId): Promise<RiskModelState> {
+    return this.request('PUT', `/sites/${this.site(siteId)}/risk-model`, { body: { model } })
   }
 
   getThresholds(siteId: string): Promise<ThresholdSet[]> {

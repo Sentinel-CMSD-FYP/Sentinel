@@ -43,6 +43,7 @@ class Site(models.Model):
     origin_lon = models.FloatField()
     cols = models.IntegerField(default=C.GRID_COLS)
     rows = models.IntegerField(default=C.GRID_ROWS)
+    risk_scorer = models.CharField(max_length=8, default="rule")  # rule, g or f (decision 0039)
 
     def wire(self) -> dict:
         return {"id": self.site_id, "name": self.name, "planImageUrl": self.plan_image_url,
@@ -193,6 +194,7 @@ class Alert(models.Model):
     acknowledged_by = models.CharField(max_length=80, null=True)
     acknowledged_at = models.DateTimeField(null=True)
     cleared_at = models.DateTimeField(null=True)
+    risk_model = models.CharField(max_length=8, default="rule")  # the scorer that raised it
 
     def wire(self) -> dict:
         return {"alertId": self.alert_id, "raisedAt": iso(self.raised_at),
@@ -200,7 +202,7 @@ class Alert(models.Model):
                 "score": self.score, "threshold": self.threshold, "band": self.band,
                 "status": self.status, "attribution": self.attribution,
                 "acknowledgedBy": self.acknowledged_by,
-                "acknowledgedAt": iso(self.acknowledged_at)}
+                "acknowledgedAt": iso(self.acknowledged_at), "riskModel": self.risk_model}
 
 
 class Suggestion(models.Model):

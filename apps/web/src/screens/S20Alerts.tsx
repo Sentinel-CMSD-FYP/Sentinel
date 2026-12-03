@@ -6,6 +6,7 @@ import { CAPABILITY, hasCapability } from '@/auth/permissions'
 import AlertRail from './live/AlertRail'
 import ZoneStrip from './live/ZoneStrip'
 import { summariseZones } from './live/zoneSummary'
+import RiskModelSelector from '@/components/RiskModelSelector'
 import ConfirmSuggestion from '@/dialogs/ConfirmSuggestion'
 import DismissSuggestion from '@/dialogs/DismissSuggestion'
 
@@ -41,6 +42,7 @@ export default function S20Alerts() {
       <header className="border-b border-border px-4 py-3">
         <h1 className="text-xl font-semibold">Alerts</h1>
       </header>
+      <RiskModelSelector className="m-3" />
       <ZoneStrip zones={zoneSummaries} linkToDetail={canOpenZoneDetail} />
       <h2 className="border-y border-border px-3 py-2 text-xs font-semibold tracking-wide uppercase">
         Alerts ({alerts.length})

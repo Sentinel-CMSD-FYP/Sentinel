@@ -22,6 +22,7 @@ urlpatterns = [
     path(f"{S}/setup/proposals/<str:proposal_id>/<str:decision>", views.resolve_proposal),
     path(f"{S}/exits", views.exits),
     path(f"{S}/thresholds", views.thresholds),
+    path(f"{S}/risk-model", views.risk_model),
     path(f"{S}/drones", views.drones),
     path(f"{S}/replay", views.replay),
     path(f"{S}/analytics", views.analytics),

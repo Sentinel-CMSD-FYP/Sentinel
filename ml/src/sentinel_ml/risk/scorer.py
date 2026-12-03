@@ -42,8 +42,9 @@ class ModelScorer:
     lags = 0  # a forecaster (ForecastScorer) reads this many recent ticks of density
 
     def __init__(self, model, feature_order: list[str], name: str = "G", scaled=(),
-                 optional=(), critical: float = 1.0) -> None:
+                 optional=(), critical: float = 1.0, explain: bool = True) -> None:
         self.model, self.feature_order, self.name = model, list(feature_order), name
+        self.explain = explain  # attribution costs 30 ms of XGBoost; live extras skip it
         self.scaled, self.optional, self.critical = set(scaled), set(optional), float(critical)
 
     def _columns(self, values, valid, size: int) -> tuple[np.ndarray, np.ndarray]:
@@ -74,7 +75,7 @@ class ModelScorer:
         parts = {n: np.full(len(X), np.nan) for n in self.feature_order}
         if ok.any():
             risk[ok] = np.clip(np.asarray(self.model.predict(X[ok]), dtype=float), 0.0, 1.0)
-            contrib = getattr(self.model, "contributions", None)
+            contrib = getattr(self.model, "contributions", None) if self.explain else None
             if contrib is not None and len(names) == len(self.feature_order):
                 c = np.abs(np.asarray(contrib(X[ok]), dtype=float))  # SHAP is in log odds
                 share = c / np.maximum(c.sum(axis=1, keepdims=True), 1e-12)
@@ -101,8 +102,8 @@ class ForecastScorer(ModelScorer):
     """
 
     def __init__(self, model, feature_order, name="F", scaled=(), optional=(), critical=1.0,
-                 lags: int = 3) -> None:
-        super().__init__(model, feature_order, name, scaled, optional, critical)
+                 lags: int = 3, explain: bool = True) -> None:
+        super().__init__(model, feature_order, name, scaled, optional, critical, explain)
         self.lags = int(lags)
 
     @property
@@ -135,9 +136,10 @@ class XGBModel:
         self.xgb = xgb
         self.booster = xgb.Booster()
         self.booster.load_model(str(path))
+        self.booster.set_param({"nthread": 1})  # 144 rows: threads cost more than they save
 
     def predict(self, X: np.ndarray) -> np.ndarray:
-        return self.booster.predict(self.xgb.DMatrix(X))
+        return self.booster.inplace_predict(np.ascontiguousarray(X, dtype=np.float32))
 
     def contributions(self, X: np.ndarray) -> np.ndarray:
         return self.booster.predict(self.xgb.DMatrix(X), pred_contribs=True)[:, :-1]
@@ -190,7 +192,7 @@ class ScorerConfig:
 
 
 def build_scorer(cfg: ScorerConfig, features: tuple[str, ...] | list[str] = FEATURE_NAMES,
-                 resolve=Path, critical: float = 1.0) -> ModelScorer | None:
+                 resolve=Path, critical: float = 1.0, explain: bool = True) -> ModelScorer | None:
     """The trained scorer named by ``cfg``, or None for the rule.
 
     ``resolve`` turns a config path into a real one (the registry resolves against the repo).
@@ -216,5 +218,6 @@ def build_scorer(cfg: ScorerConfig, features: tuple[str, ...] | list[str] = FEAT
         raise ValueError(f"scaled or optional names {unknown} are not in the feature order")
     model = MODEL_KINDS[cfg.kind](weights)
     if cfg.kind == "xgb_forecast":
-        return ForecastScorer(model, order, cfg.name, cfg.scaled, cfg.optional, critical, cfg.lags)
-    return ModelScorer(model, order, cfg.name, cfg.scaled, cfg.optional, critical)
+        return ForecastScorer(model, order, cfg.name, cfg.scaled, cfg.optional, critical,
+                              cfg.lags, explain)
+    return ModelScorer(model, order, cfg.name, cfg.scaled, cfg.optional, critical, explain)

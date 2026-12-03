@@ -49,7 +49,8 @@ class RiskModule:
 
     def __init__(self, density, flow, points=None, tracks=None, cfg: FeatureConfig | None = None,
                  rule: RuleConfig | None = None, fps: float | None = None,
-                 camera: dict | None = None, scorer=None, wait_s: float = 1.0) -> None:
+                 camera: dict | None = None, scorer=None, wait_s: float = 1.0,
+                 extras: dict | None = None) -> None:
         if not fps or fps <= 0:
             raise ValueError("the risk module needs the clip's fps")
         if tracks is not None and points is None:
@@ -57,6 +58,9 @@ class RiskModule:
         self.density, self.flow, self.points, self.tracks = density, flow, points, tracks
         self.cfg, self.rule, self.fps = cfg or FeatureConfig(), rule or RuleConfig(), fps
         self.camera, self.scorer, self.wait_s = camera, scorer, wait_s
+        # trained scorers run beside the main one live, so the site can switch its display
+        # between them without a restart (decision 0039); they never drive the alert counter here
+        self.extras = dict(extras or {})
         self.scorer_name = getattr(scorer, "name", "rule") if scorer is not None else "rule"
         if flow.every != self.cfg.every or flow.cfg.gap > self.cfg.tick_offset:
             raise ValueError("flow must sample every tick, with its gap at most tick_offset")
@@ -159,6 +163,16 @@ class RiskModule:
                   "history": self._engine.window.history().tolist(),
                   "count_source": step.count_source.astype(int).tolist(),
                   "stop_go_valid": feature("stop_go")[1].astype(int).tolist()}
+        if self.live:
+            for name, extra in self.extras.items():
+                lags = getattr(extra, "lags", 0)
+                hist = self._engine.window.stack("density")[0][-lags:] if lags else None
+                e_risk, _ = extra(step.tick.values, step.tick.valid, hist) if lags else extra(
+                    step.tick.values, step.tick.valid)
+                e_ok = step.scored & np.isfinite(e_risk)
+                sample[f"risk_{name}"] = np.round(np.where(e_ok, np.nan_to_num(e_risk), 0),
+                                                  4).tolist()
+                sample[f"valid_{name}"] = e_ok.astype(int).tolist()
         for n in FEATURE_NAMES:
             sample[f"why_{n}"] = grid(why.get(n, np.zeros(shape)))
         self._frames[str(frame_id)] = sample

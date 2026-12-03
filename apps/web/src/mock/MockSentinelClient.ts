@@ -41,6 +41,8 @@ import type {
   SuggestionOption,
   SuggestionQuery,
   SystemHealth,
+  RiskModelId,
+  RiskModelState,
   ThresholdSet,
   TimeRange,
   Unsubscribe,
@@ -751,6 +753,24 @@ export class MockSentinelClient implements SentinelClient {
 
   async getExits(_siteId: string): Promise<Exit[]> {
     return [...this.exits.values()]
+  }
+
+  private riskModel: RiskModelId = 'rule'
+
+  async getRiskModel(_siteId: string): Promise<RiskModelState> {
+    return {
+      active: this.riskModel,
+      models: [
+        { id: 'rule', name: 'Rule', experimental: false, description: 'Density over the critical density.', available: true },
+        { id: 'g', name: 'Model G', experimental: true, description: 'Not part of the demo data.', available: false },
+        { id: 'f', name: 'Model F', experimental: true, description: 'Not part of the demo data.', available: false },
+      ],
+    }
+  }
+
+  async setRiskModel(siteId: string, model: RiskModelId): Promise<RiskModelState> {
+    if (model !== 'rule') return this.apiError('VALIDATION', 'The demo data has only the rule.', 'model')
+    return this.getRiskModel(siteId)
   }
 
   async getThresholds(_siteId: string): Promise<ThresholdSet[]> {

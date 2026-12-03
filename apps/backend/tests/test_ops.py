@@ -822,3 +822,47 @@ def test_overlapping_drones_give_the_density_of_the_scored_reading(engine):
     engine._update_cells(2000.0, seen)
     cell = engine.cells[cid]
     assert cell.risk == 0.9 and cell.density == 2.4
+
+
+# ------------------------------------------------------------------ risk model switch (0039)
+
+
+def feed_models(eng, drone_id, t_s, rule=0.2, g=0.9, f=None):
+    src = eng.fake[drone_id]
+    src.put("density", {"valid": grid(1), "density": grid(5.0)}, t_s, DENS_HEADER)
+    data = {"valid": grid(1), "risk": grid(rule), "risk_g": grid(g), "valid_g": grid(1)}
+    if f is not None:
+        data.update(risk_f=grid(f), valid_f=grid(1))
+    src.put("risk", data, t_s, {**RISK_HEADER, "scorer": "rule"})
+
+
+def test_the_engine_shows_the_chosen_model_and_keeps_all_scores(engine):
+    out = run_models_ticks(engine)
+    cell = next(c for c in out["cells"] if c["observationState"] == C.OBSERVED)
+    assert cell["risk"]["score"] == 0.2  # the rule is the default
+    zone = next(z for z in out["zones"] if z["risk"])
+    assert zone["riskModels"]["rule"] == 0.2 and zone["riskModels"]["g"] == 0.9
+    assert zone["riskModels"]["f"] == 0.5
+    engine.set_risk_scorer("g")
+    out = run_models_ticks(engine, start_s=1_000_100.0)
+    assert next(z for z in out["zones"] if z["risk"])["risk"]["score"] == 0.9
+
+
+def run_models_ticks(eng, start_s=1_000_000.0, seconds=40):
+    out = None
+    for k in range(seconds):
+        for d in eng.drones:
+            feed_models(eng, d, start_s + k, f=0.5)
+        out = eng.tick((start_s + k) * 1000 + 100)
+    return out
+
+
+def test_risk_model_endpoint_defaults_to_the_rule_and_gates_roles(api):
+    r = api("get", f"sites/{seed.SITE_ID}/risk-model")
+    assert r.status_code == 200 and r.json()["active"] == "rule"
+    ids = [m["id"] for m in r.json()["models"]]
+    assert ids == ["rule", "g", "f"]
+    assert r.json()["models"][0]["experimental"] is False
+    assert api("put", f"sites/{seed.SITE_ID}/risk-model", data={"model": "x"}).status_code == 400
+    assert api("put", f"sites/{seed.SITE_ID}/risk-model", user="n.hassan",
+               data={"model": "rule"}).status_code == 403

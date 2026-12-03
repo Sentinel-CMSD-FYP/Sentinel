@@ -12,6 +12,7 @@ import math
 import os
 import statistics
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.cache import cache
@@ -463,6 +464,64 @@ def thresholds(request, site_id):
                  zone_id)
     reload_engine()
     return ok(row.wire())
+
+
+@csrf_exempt
+@require(*C.READ_SITE_CONFIG, C.DRONE_OPERATOR)
+def risk_model(request, site_id):
+    """Which model drives risk: the rule (default) or the experimental models G and F."""
+    site = site_of(site_id)
+    if request.method == "GET":
+        return ok(_risk_model_state(site))
+    method(request, "PUT")
+    if request.account.role not in CAP["SET_RISK_MODEL"]:
+        raise ApiError(403, "FORBIDDEN", "Your role does not allow this.")
+    choice = str(body(request).get("model") or "").lower()
+    if choice not in ("rule", "g", "f"):
+        raise ApiError(400, "VALIDATION", "model must be rule, g or f.", "model")
+    if choice != "rule" and choice not in _available_models():
+        raise ApiError(400, "VALIDATION", f"Model {choice.upper()} is not installed on the server.",
+                       "model")
+    before = site.risk_scorer
+    site.risk_scorer = choice
+    site.save(update_fields=["risk_scorer"])
+    engine = get_engine()
+    if engine:
+        engine.set_risk_scorer(choice)
+    record_audit(request.account.user_id, "SET_RISK_MODEL", "Site", site_id, {"model": before},
+                 {"model": choice})
+    config_event(site_id, f"Risk model set to {choice.upper() if choice != 'rule' else 'the rule'}",
+                 site_id)
+    return ok(_risk_model_state(site))
+
+
+def _available_models() -> list[str]:
+    from django.conf import settings as dj
+
+    root = Path(dj.BASE_DIR).parents[1] / "ml" / "models" / "risk"
+    try:
+        import xgboost  # noqa: F401
+    except ImportError:
+        return []
+    meta = root / "model_meta.json"
+    if not meta.is_file():
+        return []
+    files = json.loads(meta.read_text()).get("files", {})
+    return [k.lower() for k, v in files.items() if (root / v["weights"]).is_file()]
+
+
+def _risk_model_state(site) -> dict:
+    return {"active": site.risk_scorer,
+            "models": [
+                {"id": "rule", "name": "Rule", "experimental": False,
+                 "description": "Density over the critical density. The validated default.",
+                 "available": True},
+                {"id": "g", "name": "Model G", "experimental": True,
+                 "description": "Trained scorer on density, trend, gradient and flow.",
+                 "available": "g" in _available_models()},
+                {"id": "f", "name": "Model F", "experimental": True,
+                 "description": "Trained forecaster on the last ticks of density and neighbours.",
+                 "available": "f" in _available_models()}]}
 
 
 # ------------------------------------------------------------------ live history

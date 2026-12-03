@@ -67,7 +67,7 @@ function AlertCard({
       </div>
 
       <p className="text-xs">
-        Risk <span className="font-mono font-medium tabular-nums">{alert.score.toFixed(2)}</span> against a threshold of{' '}
+        {alert.riskModel && alert.riskModel !== 'rule' ? `Model ${alert.riskModel.toUpperCase()}, ` : ''}Risk <span className="font-mono font-medium tabular-nums">{alert.score.toFixed(2)}</span> against a threshold of{' '}
         <span className="font-mono tabular-nums">{alert.threshold.toFixed(2)}</span>, raised{' '}
         {new Date(alert.raisedAt).toLocaleTimeString()}
       </p>

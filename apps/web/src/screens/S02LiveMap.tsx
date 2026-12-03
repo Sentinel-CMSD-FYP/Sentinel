@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ConnectionBanner, MapLegend, StateChip } from '@/components'
 import { CONNECTION_STATE } from '@/domain/constants'
+import type { RiskModelId } from '@/domain/types'
 import { useFleetIdentity } from '@/hooks/useFleetIdentity'
 import {
   getSentinelClient,
@@ -17,6 +18,7 @@ import {
 import AlertRail from './live/AlertRail'
 import LiveEmptyState from './live/LiveEmptyState'
 import FootprintMap from './fleet/FootprintMap'
+import RiskModelSelector from '@/components/RiskModelSelector'
 import ZoneStrip from './live/ZoneStrip'
 import { summariseZones } from './live/zoneSummary'
 import CellInspector from '@/dialogs/CellInspector'
@@ -34,6 +36,17 @@ import { CAPABILITY, hasCapability } from '@/auth/permissions'
  * screen cannot invent a treatment, and zone risk always travels with its
  * coverage through `ZoneStrip`.
  */
+function ModelScores({ update }: { update: { riskModels?: Partial<Record<RiskModelId, number | null>> } | undefined }) {
+  const m = update?.riskModels
+  if (!m || (m.g == null && m.f == null)) return null
+  const fmt = (v: number | null | undefined) => (v == null ? 'none' : v.toFixed(2))
+  return (
+    <p className="border-b border-border px-2 py-1 text-xs tabular-nums" title="Peak score of the zone from each model">
+      Rule {fmt(m.rule)}, G {fmt(m.g)}, F {fmt(m.f)}
+    </p>
+  )
+}
+
 export default function S02LiveMap() {
   const role = useCurrentRole()
   const cellsById = useCellsById()
@@ -107,6 +120,7 @@ export default function S02LiveMap() {
               shrink to a sliver on a short phone. Below the floor the page
               scrolls instead. */}
           <div className="relative min-h-0 flex-1 overflow-y-auto p-3">
+            <RiskModelSelector className="mb-3" />
             {!running ? <LiveEmptyState canAssign={canAssign} droneId={idleDroneId} /> : (
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {runningDrones.map((drone) => {
@@ -121,6 +135,7 @@ export default function S02LiveMap() {
                         </span>
                         <StateChip kind="droneState" value={drone.state} />
                       </figcaption>
+                      <ModelScores update={identity?.assignedZoneId ? zoneUpdatesById[identity.assignedZoneId] : undefined} />
                       <FootprintMap
                         footprintCells={drone.footprintCells}
                         cellsById={cellsById}

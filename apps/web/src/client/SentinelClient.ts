@@ -35,6 +35,8 @@ import type {
   SuggestionOption,
   SuggestionQuery,
   SystemHealth,
+  RiskModelId,
+  RiskModelState,
   ThresholdSet,
   TimeRange,
   Unsubscribe,
@@ -94,6 +96,8 @@ export interface SentinelClient {
   getZones(siteId: string): Promise<Zone[]>
   getExits(siteId: string): Promise<Exit[]>
   getThresholds(siteId: string): Promise<ThresholdSet[]>
+  getRiskModel(siteId: string): Promise<RiskModelState>
+  setRiskModel(siteId: string, model: RiskModelId): Promise<RiskModelState>
   putExits(siteId: string, exits: ExitInput[]): Promise<Exit[]>
   saveZone(siteId: string, zone: ZoneInput): Promise<Zone>
   deleteZone(siteId: string, zoneId: string): Promise<void>

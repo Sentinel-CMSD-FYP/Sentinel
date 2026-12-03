@@ -101,11 +101,15 @@ def clip_scale_fits(clip_id: str | None) -> dict:
     return {}
 
 
+RISK_MODELS = ("rule", "g", "f")
+
+
 @dataclass
 class CellLive:
     density: float | None = None
     flow: dict | None = None
     risk: float | None = None
+    risks: dict = field(default_factory=dict)  # the score of each model, rule g f (0039)
     last_ms: float | None = None  # when the engine last wrote it
     capture_ms: float | None = None  # capture time of the newest frame behind its values
     dwell_start_ms: float | None = None
@@ -164,6 +168,7 @@ class Engine:
         with self.lock:
             site = M.Site.objects.get(site_id=self.site_id)
             self.site = site
+            self.risk_scorer = site.risk_scorer if site.risk_scorer in RISK_MODELS else "rule"
             self.origin = (site.origin_lat, site.origin_lon)
             self.grid_cols, self.grid_rows = site.cols, site.rows
             self.index = {C.cell_id(c, r): r * site.cols + c
@@ -192,6 +197,22 @@ class Engine:
                     rows, fp, self._make_source(d.drone_id, d.source_clip, camera),
                     state=C.OBSERVE if fp or not d.source_clip else C.TRANSIT,
                     clip_id=d.source_clip)
+
+    def set_risk_scorer(self, scorer: str) -> None:
+        """Switch which model drives the map, the bands and the alerts (decision 0039)."""
+        if scorer not in RISK_MODELS:
+            raise ValueError(f"unknown risk model {scorer!r}")
+        with self.lock:
+            self.risk_scorer = scorer
+            for cell in self.cells.values():  # at once, not at the next tick
+                if cell.state in (C.OBSERVED, C.NOT_ENOUGH_DWELL):
+                    cell.risk = cell.risks.get(scorer)
+                    if cell.risk is None:
+                        cell.state = C.NOT_ENOUGH_DWELL
+                    elif cell.state == C.NOT_ENOUGH_DWELL and cell.dwell_start_ms is not None:
+                        cell.state = C.OBSERVED if (
+                            time.time() * 1000 - cell.dwell_start_ms >= C.DWELL_GATE_MS
+                        ) else C.NOT_ENOUGH_DWELL
 
     def _make_source(self, drone_id: str, clip_id: str, camera: dict):
         """The stream of a drone's footage, or an idle source when it has none."""
@@ -368,6 +389,7 @@ class Engine:
                 if ground is not None:  # metres per pixel row by row
                     to_mps = ground.gsd_rows(fshape[0]) * fps
         rvals = None
+        primary = str((risk.header.get("scorer") if risk is not None else None) or "rule").lower()
         if risk is not None and tuple(
                 (risk.header["grid"]["rows"], risk.header["grid"]["cols"])) == shape:
             rvals = risk.data
@@ -387,10 +409,17 @@ class Engine:
                     v = float(fvals["v"][gr][gc]) * k
                     f = {"dirDeg": round((math.degrees(math.atan2(u, -v)) + 360) % 360),
                          "speedMps": round(math.hypot(u, v), 3)}
-            r = None
-            if rvals is not None and rvals["valid"][fr][fc]:
-                r = float(rvals["risk"][fr][fc])
-            seen.setdefault(cid, []).append((d.drone_id, density, f, r, dens.t_capture * 1000))
+            models: dict[str, float] = {}
+            if rvals is not None:
+                if rvals["valid"][fr][fc]:
+                    models[primary] = float(rvals["risk"][fr][fc])
+                for m in ("g", "f"):
+                    ok = rvals.get(f"valid_{m}")
+                    if ok is not None and ok[fr][fc]:
+                        models[m] = float(rvals[f"risk_{m}"][fr][fc])
+            r = models.get(self.risk_scorer)
+            seen.setdefault(cid, []).append((d.drone_id, density, f, r, dens.t_capture * 1000,
+                                             models))
 
     def _update_cells(self, now: float, seen: dict) -> list[dict]:
         batch = []
@@ -417,6 +446,9 @@ class Engine:
                 cell.flow = (lead[2] if lead and lead[2] is not None else
                              (flows[0] if flows else None))
                 cell.risk = lead[3] if lead else None
+                per = [o[5] if len(o) > 5 else {} for o in obs]
+                cell.risks = {m: max(p[m] for p in per if m in p)
+                              for m in RISK_MODELS if any(m in p for p in per)}
                 cell.observed_by = sorted({o[0] for o in obs})
                 cell.history.append((now, cell.density))
                 dwell = now - cell.dwell_start_ms
@@ -456,12 +488,16 @@ class Engine:
         for zid, z in self.zones.items():
             counts = {C.OBSERVED: 0, C.NOT_ENOUGH_DWELL: 0, C.STALE: 0, C.GAP: 0}
             peak, peak_cell = None, None
+            by_model: dict[str, float] = {}
             for cid in z["cellIds"]:
                 cell = self.cells.get(cid)
                 state = cell.state if cell else C.GAP
                 counts[state] += 1
                 if state == C.OBSERVED and (peak is None or cell.risk > peak):
                     peak, peak_cell = cell.risk, cid
+                if state in (C.OBSERVED, C.NOT_ENOUGH_DWELL):
+                    for m, v in cell.risks.items():
+                        by_model[m] = max(by_model.get(m, 0.0), v)
             upd = {"zoneId": zid, "ts": iso_ms(now),
                    "risk": ({"score": round(peak, 3), "band": C.band_of(peak)}
                             if peak is not None else None),
@@ -469,7 +505,9 @@ class Engine:
                                 "notEnoughDwell": counts[C.NOT_ENOUGH_DWELL],
                                 "stale": counts[C.STALE], "gap": counts[C.GAP],
                                 "total": len(z["cellIds"])},
-                   "peakCellId": peak_cell}
+                   "peakCellId": peak_cell,
+                   "riskModels": {m: round(by_model[m], 3) if m in by_model else None
+                                  for m in RISK_MODELS}}
             self.zone_live[zid] = upd
             out.append(upd)
         return out
@@ -707,10 +745,13 @@ class Engine:
         alert = M.Alert.objects.create(
             alert_id=f"A-{next_number('alert', 1000):04d}", raised_at=when,
             site_id=self.site_id, zone_id=zid, cell_id=cid, score=score, threshold=threshold,
-            band=C.band_of(score), attribution=self.attribution(cid))
+            band=C.band_of(score), attribution=self.attribution(cid),
+            risk_model=self.risk_scorer)
         zone = self.zones[zid]
         record_event("ALERT", self.site_id, zid,
-                     f"{alert.band.title()} risk {score:.2f} in {zone['name']} at {cid}",
+                     f"{alert.band.title()} risk {score:.2f} in {zone['name']} at {cid}"
+                     + ("" if self.risk_scorer == "rule"
+                        else f" (model {self.risk_scorer.upper()})"),
                      alert.alert_id, when)
         options = ranker.rank(alert.wire(), zone, self.exits, self._view)
         rows = []

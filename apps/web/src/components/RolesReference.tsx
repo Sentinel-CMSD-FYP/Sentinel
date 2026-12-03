@@ -23,6 +23,7 @@ const CAPABILITY_LABEL: Record<Capability, string> = {
   [CAPABILITY.ASSIGN_DRONE]: 'Assign a drone',
   [CAPABILITY.VENUE_SETUP]: 'Venue setup',
   [CAPABILITY.EDIT_THRESHOLDS]: 'Edit thresholds',
+  [CAPABILITY.SET_RISK_MODEL]: 'Turn the experimental risk models G and F on or off',
   [CAPABILITY.VIEW_ROLES_REFERENCE]: 'View roles reference',
   [CAPABILITY.MANAGE_ACCOUNTS]: 'Manage accounts',
   [CAPABILITY.VIEW_SYSTEM_HEALTH]: 'View system health',

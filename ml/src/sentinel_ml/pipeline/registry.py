@@ -144,6 +144,22 @@ def _density_fill(device: str | None, settings: dict | None):
     return DensityFill(DMCount(cfg), wide, layer_cfg.wide_scale, fill_cfg)
 
 
+def _model_scorers(critical: float) -> dict:
+    """Models G and F, when their weights and xgboost are there; live they run beside the rule."""
+    from sentinel_ml.risk import ScorerConfig, build_scorer
+
+    out = {}
+    for key in ("g", "f"):
+        try:
+            cfg = ScorerConfig.from_yaml(CONFIGS / f"risk_scorer_{key}.yaml")
+            built = build_scorer(cfg, resolve=_from_repo, critical=critical, explain=False)
+        except Exception:  # missing weights or xgboost: the model is simply not offered
+            continue
+        if built is not None:
+            out[key] = built
+    return out
+
+
 def _risk(device: str | None, density: Module, flow: Module, points: Module | None = None,
           tracks: Module | None = None, fps: float | None = None, camera: dict | None = None,
           **overrides) -> Module:
@@ -168,8 +184,9 @@ def _risk(device: str | None, density: Module, flow: Module, points: Module | No
     scorer = build_scorer(scorer_cfg, resolve=_from_repo, critical=rule.critical_density)
     if scorer is not None and scorer_cfg.threshold is not None:
         rule = replace(rule, threshold=scorer_cfg.threshold)
+    extras = _model_scorers(rule.critical_density) if scorer is None else {}
     m = RiskModule(density, flow, points, tracks, FeatureConfig.from_yaml(CONFIGS / "risk.yaml"),
-                   rule, fps, camera, scorer)  # pure numpy; no device
+                   rule, fps, camera, scorer, extras=extras)  # pure numpy; no device
     weights = _from_repo(scorer_cfg.weights) if scorer is not None else None
     return _about(m, f"risk ({m.scorer_name}, decision 0023)", m.cfg.every, "cpu", weights)
 

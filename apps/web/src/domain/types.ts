@@ -118,6 +118,24 @@ export interface ZoneUpdate {
   risk: Risk | null
   coverage: ZoneCoverage
   peakCellId: string | null
+  /** The zone's peak score from each model, null where a model has no reading. Only the model
+   * chosen with the risk model switch drives `risk` and the alerts. */
+  riskModels?: Partial<Record<RiskModelId, number | null>>
+}
+
+export type RiskModelId = 'rule' | 'g' | 'f'
+
+export interface RiskModelOption {
+  id: RiskModelId
+  name: string
+  experimental: boolean
+  description: string
+  available: boolean
+}
+
+export interface RiskModelState {
+  active: RiskModelId
+  models: RiskModelOption[]
 }
 
 /** Zone history is the same per-zone wire shape, one series per zone. */
@@ -221,6 +239,8 @@ export interface Alert {
   attribution: AlertAttribution[]
   acknowledgedBy: string | null
   acknowledgedAt: string | null
+  /** The model that raised it: the rule, or the experimental model G or F. */
+  riskModel?: RiskModelId
 }
 
 export interface SafeguardResult {
