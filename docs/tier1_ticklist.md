@@ -28,9 +28,9 @@ DroneCrowd official test split (30 clips, 9000 frames, all clips incl. night) un
 
 | # | Target | Source | Measured | Verdict |
 |---|---|---|---|---|
-| 1 | A density, sparse (< 100 people) count error ≤ 15% (MAE main number) | sprint [2-5], 0005 | 25.1%, MAE 17.3 (day only 10.2%). v3: retraining with scale and low light augmentation (0024) gave no checkpoint past the val guard, so `finetune_e4` stays and test was not scored again (0026) | fail, night drives it (night approved as out of scope, 0019) |
-| 2 | A density, moderate (100 to 200) ≤ 15% | sprint [2-5], 0005 | 28.0%, MAE 39.9 (day only 24.6%); unchanged after 0026 | fail |
-| 3 | A density, dense (> 200) ≤ 25% | sprint [2-5], 0005 | 8.0%, MAE 18.6 | pass (provisional) |
+| 1 | A density, sparse (< 100 people) count error ≤ 15% (MAE main number) | sprint [2-5], 0005 | 25.1%, MAE 17.3 (day only 10.2%). v3: retraining with scale and low light augmentation (0024) gave no checkpoint past the val guard, so `finetune_e4` stays and test was not scored again (0026) | fail, night drives it (night approved as out of scope, 0019); v4 (0040, 2026.12.04): `jhu_e5` (JHU-CROWD++ plus DroneCrowd) sparse 23.7% (MAE 16.4, day only 10.0%), tested once. Still above 15%, night drives it |
+| 2 | A density, moderate (100 to 200) ≤ 15% | sprint [2-5], 0005 | 28.0%, MAE 39.9 (day only 24.6%); unchanged after 0026 | fail; v4 (0040): `jhu_e5` moderate 24.1% (MAE 34.6, day only 20.5%), was 28.0%. Still above 15% |
+| 3 | A density, dense (> 200) ≤ 25% | sprint [2-5], 0005 | 8.0%, MAE 18.6 | pass (provisional); v4 (0040): `jhu_e5` dense 9.3% (MAE 22.0), was 8.0%, inside the 2 point guard; JHU-CROWD++ test dense 200 to 1000 16.3%, very dense 25.2% |
 | 4 | System count per bucket with the chosen split (B points for sparse and moderate, A for dense; step 10) | sprint [2-7] | sparse 24.2% (B), moderate 26.3% (B), dense 8.0% (A) | sparse and moderate fail, dense pass (provisional) |
 | 5 | B point localisation F1 at 10 px | sprint [0-3], [0-4] | 0.689 (P 0.718, R 0.662) | gap: no numeric target set (log 11 Oct) |
 | 6 | E tracking count error ≤ 25% with the 45 frame filter (supervisor approved, reported 2026.11.30; signature not confirmed) | sprint [0-7], 0019 | v3: **16.8%** filtered (median 11.6%) with the per clip score threshold (0017; third look at test, not blind); IDF1 0.465, HOTA 0.361. Old (v2): 37.9% filtered, IDF1 0.388 | pass on DroneCrowd, with limits (not blind, offline filter, about 1 ID switch per person) |
