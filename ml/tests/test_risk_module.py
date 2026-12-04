@@ -9,7 +9,7 @@ from sentinel_ml.features import FeatureConfig
 from sentinel_ml.pipeline import run_clip
 from sentinel_ml.pipeline.registry import CONFIGS, NEEDS, OFFLINE_ONLY, available
 from sentinel_ml.risk.module import FIELDS, RiskModule
-from sentinel_ml.risk.rule import RuleConfig, rule_score
+from sentinel_ml.risk.rule import RuleConfig, rule_score, smooth_density
 
 CFG = FeatureConfig(rows=3, cols=4, window_ticks=2)
 CAMERA = {"altitude_m": 50, "hfov_deg": 90, "altitude_source": "stated"}   # 400 px: 0.25 m/px
@@ -92,6 +92,27 @@ def test_dense_scene_is_scored_after_the_window_then_flagged():
     assert np.allclose(last["risk"], 1.0) and np.allclose(last["why_density"], 1.0)
     assert doc["units"] == "risk_0_1" and doc["geometry"] == "stated"
     assert doc["fields"] == FIELDS and set(last) == {"valid", *FIELDS}
+
+
+def test_smoothing_is_a_trailing_mean_of_valid_ticks():
+    values = np.array([[[1.0, 9.0]], [[3.0, np.nan]], [[5.0, 2.0]]])  # 3 ticks, 1 x 2 zones
+    valid = np.array([[[True, True]], [[True, False]], [[True, True]]])
+    mean, ok = smooth_density(values, valid, 2)
+    assert np.allclose(mean, [[4.0, 2.0]]) and ok.tolist() == [[True, True]]
+    mean, _ = smooth_density(values, valid, 5)  # more than held: all ticks held
+    assert np.allclose(mean, [[3.0, 5.5]])
+    _, ok = smooth_density(values, ~valid, 2)
+    assert ok.tolist() == [[False, False]]
+    with pytest.raises(ValueError):
+        RuleConfig(smooth_ticks=0)
+
+
+def test_smoothed_rule_on_a_steady_scene_equals_the_plain_rule():
+    density, flow, points, tracks = parts(100.0)
+    risk = RiskModule(density, flow, points, tracks, CFG, RuleConfig(smooth_ticks=3), 25.0, CAMERA)
+    blank = np.zeros((300, 400, 3), np.uint8)
+    run_clip(((i, blank) for i in range(130)), [density, flow, points, tracks, risk], "c1")
+    assert np.allclose(risk.layer("c1")["frames"]["105"]["risk"], 0.16 / 5)
 
 
 def test_calm_scene_is_never_flagged_and_unscored_values_are_zero():
