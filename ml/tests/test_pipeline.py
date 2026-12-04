@@ -131,7 +131,7 @@ def test_registry_finds_the_repo_configs():
 
 def test_density_module_from_the_registry_runs_on_cpu():
     pytest.importorskip("torch")
-    if not (REPO / "data" / "weights" / "dmcount" / "finetune_e4.pth").is_file():
+    if not (REPO / "data" / "weights" / "dmcount" / "jhu_e5.pth").is_file():
         pytest.skip("fine tuned DM-Count weights not on this machine")
     module = build_module("density", device="cpu")
     layers = run_clip(((i, np.zeros((240, 320, 3), np.uint8)) for i in range(30)), [module], "c1")
@@ -139,13 +139,13 @@ def test_density_module_from_the_registry_runs_on_cpu():
     assert doc["type"] == "grid" and doc["frame_size"] == [320, 240]
     assert list(doc["frames"]) == ["0", "25"]  # every 25th frame (density_layer.yaml)
     made = module.produced_by
-    assert made["weights"] == "finetune_e4.pth"
+    assert made["weights"] == "jhu_e5.pth"
     if (REPO / "data" / "weights" / "dmcount_public" / "model_qnrf.pth").is_file():
         assert made["model"] == "dmcount fp32 + qnrf x0.5"
         assert made["wide_weights"] == "model_qnrf.pth" and made["wide_scale"] == 0.5
     else:  # without the QNRF file the DroneCrowd model runs alone
         assert made["model"] == "dmcount fp32"
-    assert made["weights_md5"] == "725694ba" + made["weights_md5"][8:] and made["every"] == 25
+    assert made["weights_md5"] == "ab94a536" + made["weights_md5"][8:] and made["every"] == 25
     assert made["device"] == "cpu" and module.default_visible is True
 
 
@@ -174,7 +174,7 @@ def test_registry_overrides_replace_model_config_fields():
     pytest.importorskip("torch")
     with pytest.raises(TypeError):
         build_module("density", device="cpu", no_such_field=1)
-    if not (REPO / "data" / "weights" / "dmcount" / "finetune_e4.pth").is_file():
+    if not (REPO / "data" / "weights" / "dmcount" / "jhu_e5.pth").is_file():
         pytest.skip("fine tuned DM-Count weights not on this machine")
     module = build_module("density", device="cpu", half=True)
     assert module.model.config.half and not module.model.half  # fp16 is CUDA only
