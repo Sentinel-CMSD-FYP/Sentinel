@@ -277,6 +277,59 @@ def cmd_serve(a: argparse.Namespace) -> None:
     server.serve_forever()
 
 
+def cmd_score(a: argparse.Namespace) -> None:
+    """Score model B against the saved labels (status done): point F1 at a pixel radius and count error.
+
+    Dev clips (tune on these): real01, real02. Held out (score once, frozen): real03, real04.
+    """
+    import cv2
+    from scipy.optimize import linear_sum_assignment
+    from scipy.spatial.distance import cdist
+    from sentinel_ml.pipeline.registry import BUILDERS
+
+    module = BUILDERS["points"](a.device)
+    thr = module.cfg.score_thr
+    groups = {"dev": ("real01", "real02"), "held_out": ("real03", "real04")}
+    tally: dict = {}
+    per_crop = {}
+    for p in sorted(LABELS.glob("real*_f*.json")):
+        doc = json.loads(p.read_text())
+        if doc.get("status") != "done":
+            continue
+        gt = np.array(doc["points"], float).reshape(-1, 2)
+        crop = cv2.imread(str(IMAGES / f"{doc['crop_id']}.png"))
+        h, w = crop.shape[:2]
+        scale_rows = {}
+        for s in SCALES:
+            canvas, kx, ky = on_canvas(crop, s)
+            pts = module.detector(cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB))
+            pts = pts[pts[:, 2] >= thr]
+            xy = pts[:, :2] * [kx, ky]
+            xy = xy[(xy[:, 0] < w) & (xy[:, 1] < h)]
+            tp = 0
+            if len(xy) and len(gt):
+                r, c = linear_sum_assignment(cdist(xy, gt))
+                tp = int((cdist(xy, gt)[r, c] <= a.radius).sum())
+            scale_rows[round(s, 3)] = (tp, len(xy), len(gt))
+        best = max(scale_rows, key=lambda s: scale_rows[s][1])  # the prefill rule: most points
+        per_crop[doc["crop_id"]] = {"gt": len(gt), "best_scale": best, "tp_pred_gt": scale_rows[best]}
+        group = next((g for g, clips in groups.items() if doc["clip_id"] in clips), "other")
+        for key in (group, doc["clip_id"]):
+            t = tally.setdefault(key, [0, 0, 0, 0.0, 0])
+            tp, npred, ngt = scale_rows[best]
+            t[0] += tp; t[1] += npred; t[2] += ngt; t[3] += abs(npred - ngt); t[4] += 1
+    report = {}
+    for key, (tp, npred, ngt, abserr, n) in tally.items():
+        pr = tp / npred if npred else 0.0
+        rc = tp / ngt if ngt else 0.0
+        report[key] = {"crops": n, "gt": ngt, "pred": npred, "precision": round(pr, 3), "recall": round(rc, 3),
+                       "f1": round(2 * pr * rc / (pr + rc), 3) if pr + rc else 0.0,
+                       "count_error_pct": round(100 * abs(npred - ngt) / ngt, 1) if ngt else None,
+                       "mae_per_crop": round(abserr / n, 1)}
+        print(key, report[key])
+    (LABELS / "score_b.json").write_text(json.dumps({"radius_px": a.radius, "report": report, "per_crop": per_crop}, indent=1) + "\n")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -286,8 +339,11 @@ def main() -> None:
     pp.add_argument("--device", default="cpu")
     ps = sub.add_parser("serve")
     ps.add_argument("--port", type=int, default=8765)
+    pe = sub.add_parser("score")
+    pe.add_argument("--device", default="cuda")
+    pe.add_argument("--radius", type=float, default=10.0)
     a = p.parse_args()
-    {"crops": cmd_crops, "prefill": cmd_prefill, "serve": cmd_serve}[a.cmd](a)
+    {"crops": cmd_crops, "prefill": cmd_prefill, "serve": cmd_serve, "score": cmd_score}[a.cmd](a)
 
 
 if __name__ == "__main__":
