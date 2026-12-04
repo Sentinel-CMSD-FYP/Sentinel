@@ -14,6 +14,8 @@ Model A counts they depend on), in order, whether it worked or not. Author: Abdu
 | 4 | Juelich crowd experiment archive (positions and videos) | not the hoped for source: 1 of 136 runs reaches danger |
 | 5 | G and F trained on 240 simulated crowds, tested on real (decisions 0043, 0044) | G and F rank danger 2 to 2.5 times better than the rule on the real Juelich build up, but alerts at the frozen threshold fail; rule still wins on alerts and on CroHD |
 
+| 6 | Ahmar's guide received (no simulation, labelling first); the rule's density smoothed over 2 s (decision 0045) | adopted: on the CroHD test scene event F1 0.552 to 0.599, density error 12 percent lower |
+
 State at the end of the day: the shipped rule (density over 5 people per m2 for 3 s) stays the
 default risk scorer. G and F are built, run live on the site (decision 0039) and have now been
 measured four times against counted or simulated truth.
@@ -109,11 +111,27 @@ measured four times against counted or simulated truth.
      kept apart from the test;
   3. find more real build ups to test on.
 
-## 7. Where things are
+## 7. Ahmar's guide, and smoothing the rule's density (adopted)
+
+* After step 5, Ahmar's guide for the next person arrived (via Mahid). It says the simulated dataset
+  (0027 Part A) is out of scope, the main job is labelling the 32 real footage crops, and G and F
+  are kept only if they beat the rule on validation and then on test. Steps 4 and 5 were done
+  before the guide arrived; they stay recorded, and no more simulation work is done. Whether to keep
+  or revert them, and whether to move to Mahid's own clone and account, is still open.
+* Of the quick wins without simulation, Mahid chose only one: smooth Model A's zone density over a
+  few seconds before the rule. Protocol fixed first (decision 0045, commit f7d7c33); code
+  `RuleConfig.smooth_ticks` and `smooth_density` with tests (commit edc2453).
+* Result: on CroHD validation (scenes 01 to 03) 2 ticks gave the lowest density error (0.417 against
+  0.434 per m2; 3 and 5 ticks worse). On the test scene HT21-04, scored once: density error 0.522 to
+  0.461 per m2, rule average precision 0.210 to 0.227 at 5 per m2, shipped rule event F1 0.552 to
+  0.599 (recall 0.50 to 0.58, precision unchanged 0.62); at 4 per m2 F1 0.261 to 0.315. Cost: the
+  median lead time at 5 per m2 falls from 7 to 4 s. Adopted: `risk_score.yaml` `smooth_ticks: 2`.
+
+## 8. Where things are
 
 * Decisions: `docs/decisions/0040` to `0044`. Scores: `model_scores.md`, `docs/tier1_ticklist.md`.
-* Scripts: `eval/risk_crohd.py`, `eval/sim_crowd.py`, `eval/risk_sim.py`, `eval/density_wide.py`
+* Scripts: `eval/density_smoothing.py`, `eval/risk_crohd.py`, `eval/sim_crowd.py`, `eval/risk_sim.py`, `eval/density_wide.py`
   (`--base-weights`).
 * On the lab PC only (not in git): `data/crohd`, `data/juelich`, `data/sim/jupedsim`,
-  `data/outputs/risk_crohd`, `data/outputs/risk_sim`, `data/weights/dmcount/jhu_e5.pth`.
-* Tests: ml suite 624 passed, 4 skipped after the changes.
+  `data/outputs/risk_crohd`, `data/outputs/risk_sim`, `data/outputs/density_smoothing`, `data/weights/dmcount/jhu_e5.pth`.
+* Tests: ml suite 626 passed, 4 skipped; backend 169 passed. Web tests not run (no web code changed; `npx` is not on this shell's PATH).

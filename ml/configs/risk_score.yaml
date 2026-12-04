@@ -8,3 +8,5 @@ convergence_weight: 0.0   # OFF: no sourced or validated scale for convergence y
 convergence_ref: null     # 1/s that would count as strong convergence; needed if weight > 0
 horizon_s: 0.0            # seconds of density trend added before scoring (baseline B2 of 0027).
                           # 0 = off, the shipped rule. Chosen on validation only, never on test
+smooth_ticks: 2           # mean of a zone's density over the latest 2 ticks (2 s) before scoring.
+                          # Chosen on CroHD validation, scored once on test (decision 0045)

@@ -1,6 +1,6 @@
 # 0045 Smoothing Model A's zone density over a few seconds before the rule: protocol
 
-Date: 2026.12.04   Owner: Abdul Mahid   Status: fixed before any smoothed result is seen
+Date: 2026.12.04   Owner: Abdul Mahid   Status: protocol fixed before any smoothed result was seen; result added below the same day, adopted
 Context: 0042 showed that Model A's counting error costs the shipped rule a fifth to a half of its
 ranking quality on CroHD (average precision 0.234 with A against 0.298 with the true heads). Part of
 that error is noise from one sample to the next. A trailing mean over the last few ticks removes
@@ -44,3 +44,34 @@ is recorded.
 
 * Four elevated CCTV scenes, not drone footage; few danger events (HT21-04 only at 5 per m2).
 * The truth is itself a 1 s mean; smoothing helps only the noise part of A's error, not its bias.
+
+## 6. Result (added after the run, protocol unchanged)
+
+Script `eval/density_smoothing.py` (CPU, under a minute). Result file
+`data/outputs/density_smoothing/result.json` (not in git).
+
+Validation, HT21-01 to 03 (4,677 dense zone ticks):
+
+| ticks | dense zone error (per m2) | error, all zones | rule average precision at 4 per m2 |
+|---|---|---|---|
+| 1 (today) | 0.434 | 0.255 | 0.078 |
+| 2 | **0.417** | 0.235 | 0.077 (guard met) |
+| 3 | 0.427 | 0.242 | 0.073 |
+| 5 | 0.462 | 0.270 | 0.070 |
+
+Chosen: 2 ticks. Test, HT21-04, scored once (3,386 dense zone ticks):
+
+| measure | 1 tick | 2 ticks |
+|---|---|---|
+| dense zone error (per m2) | 0.522 | **0.461** (12 percent lower) |
+| rule average precision, 5 per m2 | 0.210 | **0.227** |
+| rule average precision, 4 per m2 | 0.222 | **0.239** |
+| shipped rule at 5 per m2: recall, precision, event F1 | 0.50, 0.62, 0.552 | **0.58**, 0.62, **0.599** |
+| shipped rule at 5 per m2: median lead time | 7 s | 4 s |
+| shipped rule at 4 per m2: recall, precision, event F1 | 0.27, 0.25, 0.261 | **0.42**, 0.25, **0.315** |
+
+Adopted: `risk_score.yaml` `smooth_ticks: 2`. Cost: no compute to speak of; the density the rule
+sees lags by half a second on average. One more event of 12 is found at 5 per m2 with the same
+alert precision; the median lead time falls from 7 to 4 s because the events newly found are caught
+later. Longer windows lag too much (5 ticks is worse than none). Note the numbers here are in the
+product's own zones (pooling below 9 m2), so they differ from 0042, which used larger areas.
