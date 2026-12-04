@@ -75,7 +75,6 @@ s_frontend() {
     bash -c "npm ci && npm run lint --if-present && npm test --if-present && npm run build"
 }
 s_pipeline() {  # density, flow, points, tracks and risk on one val clip (Tier 1 chain plus Tier 2)
-  [ -f data/weights/dmcount/jhu_e5.pth ] || { echo "Model A weights jhu_e5.pth missing: copy from the lab PC (decision 0040)"; return 1; }
   [ -f data/weights/dmcount/finetune_e4.pth ] || { echo "Model A weights missing: python eval/pipeline/fetch_weights.py"; return 1; }
   [ -d "${SENTINEL_DATA_DIR:-data/dronecrowd}/val_data" ] || { echo "dataset missing: set SENTINEL_DATA_DIR (see docs/gpu-pc-setup.md)"; return 1; }
   ml env PYTHONPATH=ml/src python eval/pipeline/tier2_smoke.py --out data/outputs/smoke/tier2_risk.json

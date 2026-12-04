@@ -39,6 +39,7 @@ def main() -> None:
     from sentinel_ml.pipeline.registry import CONFIGS, _from_repo
 
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("--base-weights", help="base model weights; default: the one in density_dmcount.yaml")
     p.add_argument("--wide-weights", default="data/weights/dmcount_public/model_qnrf.pth")
     p.add_argument("--scales", default="0.5,0.75")
     p.add_argument("--device", default="cuda")
@@ -46,7 +47,8 @@ def main() -> None:
     a = p.parse_args()
     scales = [float(s) for s in a.scales.split(",")]
     cfg = DMCountConfig.from_yaml(CONFIGS / "density_dmcount.yaml")
-    cfg = replace(cfg, device=a.device, weights=_from_repo(cfg.weights))
+    cfg = replace(cfg, device=a.device, weights=_from_repo(a.base_weights or cfg.weights))
+    print("base weights:", cfg.weights, flush=True)
     base, wide = DMCount(cfg), DMCount(replace(cfg, weights=_from_repo(a.wide_weights)))
 
     def zones(frame):
