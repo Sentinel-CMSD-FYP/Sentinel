@@ -40,6 +40,7 @@ REPO = Path(__file__).resolve().parents[1]
 CLIPS_ROOT = Path(os.environ.get("CLIPS_ROOT", REPO / "data" / "samples"))
 IMAGES = REPO / "data" / "outputs" / "real_footage" / "crops"
 LABELS = REPO / "eval" / "labels" / "real_footage"
+SAMPLES = REPO / "data" / "samples"
 PAGE = Path(__file__).resolve().parent / "real_footage_label_tool.html"
 CROP_W, CROP_H = 960, 540
 FRAMES_PER_CLIP = 8
@@ -191,13 +192,21 @@ def check_label(doc: dict, crop: dict) -> dict:
         if not (0 <= p[0] < w and 0 <= p[1] < h):
             raise ValueError(f"point {p} is outside the crop")
         clean.append([round(float(p[0]), 1), round(float(p[1]), 1)])
+    region = doc.get("region")
+    if region is not None:
+        ok = (isinstance(region, list) and len(region) == 4 and all(isinstance(v, (int, float)) for v in region)
+              and region[2] > 0 and region[3] > 0 and region[0] >= 0 and region[1] >= 0
+              and region[0] + region[2] <= w and region[1] + region[3] <= h)
+        if not ok:
+            raise ValueError("region is [x, y, w, h] inside the crop")
+        region = [round(float(v), 1) for v in region]
     status = doc.get("status", "partial")
     if status not in ("partial", "done"):
         raise ValueError("status is partial or done")
     return {"crop_id": crop["crop_id"], "clip_id": crop["clip_id"], "frame": crop["frame"],
             "box": crop["box"], "status": status, "annotator": "owner",
             "started_from": doc.get("started_from", "Model B pre fill"),
-            "note": str(doc.get("note", ""))[:500], "count": len(clean), "points": clean,
+            "note": str(doc.get("note", ""))[:500], "count": len(clean), "points": clean, "region": region,
             "updated": datetime.now(UTC).isoformat(timespec="seconds")}
 
 
@@ -277,6 +286,29 @@ def cmd_serve(a: argparse.Namespace) -> None:
     server.serve_forever()
 
 
+def density_count_in_box(clip_id: str, frame: int, box: list) -> float | None:
+    """Model A's count inside a crop box: the saved density grid of the clip at that frame, cells weighted by overlap."""
+    f = SAMPLES / clip_id / "layers" / "density.json"
+    if not f.is_file():
+        return None
+    d = json.loads(f.read_text())
+    fr = d["frames"].get(str(frame))
+    if fr is None:
+        return None
+    rows, cols = d["grid"]["rows"], d["grid"]["cols"]
+    fw, fh = d["frame_size"]
+    cw, ch = fw / cols, fh / rows
+    x0, y0, bw, bh = box
+    total = 0.0
+    for r in range(rows):
+        for c in range(cols):
+            ox = max(0.0, min(x0 + bw, (c + 1) * cw) - max(x0, c * cw))
+            oy = max(0.0, min(y0 + bh, (r + 1) * ch) - max(y0, r * ch))
+            if ox and oy:
+                total += fr["density"][r][c] * (ox * oy) / (cw * ch)
+    return total
+
+
 def cmd_score(a: argparse.Namespace) -> None:
     """Score model B against the saved labels (status done): point F1 at a pixel radius and count error.
 
@@ -299,33 +331,50 @@ def cmd_score(a: argparse.Namespace) -> None:
         gt = np.array(doc["points"], float).reshape(-1, 2)
         crop = cv2.imread(str(IMAGES / f"{doc['crop_id']}.png"))
         h, w = crop.shape[:2]
+        reg = doc.get("region")  # [x, y, w, h] inside the crop: only this part was labelled completely
+
+        def inside(xy, reg=reg):
+            if reg is None or not len(xy):
+                return xy
+            return xy[(xy[:, 0] >= reg[0]) & (xy[:, 0] < reg[0] + reg[2]) & (xy[:, 1] >= reg[1]) & (xy[:, 1] < reg[1] + reg[3])]
+
+        gt = inside(gt)
         scale_rows = {}
         for s in SCALES:
             canvas, kx, ky = on_canvas(crop, s)
             pts = module.detector(cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB))
             pts = pts[pts[:, 2] >= thr]
             xy = pts[:, :2] * [kx, ky]
-            xy = xy[(xy[:, 0] < w) & (xy[:, 1] < h)]
+            xy = inside(xy[(xy[:, 0] < w) & (xy[:, 1] < h)])
             tp = 0
             if len(xy) and len(gt):
                 r, c = linear_sum_assignment(cdist(xy, gt))
                 tp = int((cdist(xy, gt)[r, c] <= a.radius).sum())
             scale_rows[round(s, 3)] = (tp, len(xy), len(gt))
         best = max(scale_rows, key=lambda s: scale_rows[s][1])  # the prefill rule: most points
-        per_crop[doc["crop_id"]] = {"gt": len(gt), "best_scale": best, "tp_pred_gt": scale_rows[best]}
+        bx, by = doc["box"][0], doc["box"][1]
+        abox = doc["box"] if reg is None else [bx + reg[0], by + reg[1], reg[2], reg[3]]
+        a_count = density_count_in_box(doc["clip_id"], doc["frame"], abox)
+        per_crop[doc["crop_id"]] = {"gt": len(gt), "best_scale": best, "tp_pred_gt": scale_rows[best],
+                                    "a_count": None if a_count is None else round(a_count, 1)}
         group = next((g for g, clips in groups.items() if doc["clip_id"] in clips), "other")
         for key in (group, doc["clip_id"]):
-            t = tally.setdefault(key, [0, 0, 0, 0.0, 0])
+            t = tally.setdefault(key, [0, 0, 0, 0.0, 0, 0.0, 0.0])
             tp, npred, ngt = scale_rows[best]
             t[0] += tp; t[1] += npred; t[2] += ngt; t[3] += abs(npred - ngt); t[4] += 1
+            if a_count is not None:
+                t[5] += a_count; t[6] += abs(a_count - ngt)
     report = {}
-    for key, (tp, npred, ngt, abserr, n) in tally.items():
+    for key, (tp, npred, ngt, abserr, n, a_sum, a_abs) in tally.items():
         pr = tp / npred if npred else 0.0
         rc = tp / ngt if ngt else 0.0
         report[key] = {"crops": n, "gt": ngt, "pred": npred, "precision": round(pr, 3), "recall": round(rc, 3),
                        "f1": round(2 * pr * rc / (pr + rc), 3) if pr + rc else 0.0,
                        "count_error_pct": round(100 * abs(npred - ngt) / ngt, 1) if ngt else None,
-                       "mae_per_crop": round(abserr / n, 1)}
+                       "mae_per_crop": round(abserr / n, 1),
+                       "a_count": round(a_sum, 1),
+                       "a_count_error_pct": round(100 * abs(a_sum - ngt) / ngt, 1) if ngt else None,
+                       "a_mae_per_crop": round(a_abs / n, 1)}
         print(key, report[key])
     (LABELS / "score_b.json").write_text(json.dumps({"radius_px": a.radius, "report": report, "per_crop": per_crop}, indent=1) + "\n")
 

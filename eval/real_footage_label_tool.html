@@ -31,19 +31,20 @@
     <span>People: <span id="count">0</span></span>
     <label>Zoom <select id="zoom"><option value="1">1x</option><option value="1.5">1.5x</option><option value="2" selected>2x</option><option value="3">3x</option></select></label>
     <button id="undo" title="Z">Undo</button>
+    <button id="clearregion" title="Remove the yellow region">Clear region</button>
     <button id="hide" title="H">Hide points</button>
     <input id="note" placeholder="Note (optional), for example: heads hidden under umbrellas">
     <button id="save">Save</button>
     <button id="done" class="primary">Save as done</button>
     <span id="msg"></span>
   </div>
-  <div id="help">Click a head to add a point. Click a point to remove it. One point per person, on the head; include people cut by the edge if their head is inside. The points you see first come from Model B and may be wrong or missing. Keys: Z undo, H hide points, N next crop, P previous crop. Work is saved by itself every few seconds.</div>
+  <div id="help">Click a head to add a point. Click a point to remove it. One point per person, on the head; include people cut by the edge if their head is inside. The points you see first come from Model B and may be wrong or missing. Dense crop? Hold Shift and drag a box (about 50 to 150 heads) to label only that region completely: the rest is ignored in scoring. Keys: Z undo, H hide points, N next crop, P previous crop. Work is saved by itself every few seconds.</div>
   <div id="wrap"><canvas id="cv"></canvas></div>
 </div>
 <script>
 const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
 let crops = [], cur = -1, img = null, pts = [], history = [], hidden = false, dirty = false, status = "new", startedFrom = "";
-let timer = null;
+let timer = null, region = null, dragStart = null, dragNow = null;
 
 function zoom() { return parseFloat(document.getElementById("zoom").value); }
 
@@ -68,6 +69,7 @@ async function open(i) {
   const c = crops[i];
   const lab = await (await fetch("/api/labels/" + c.crop_id)).json();
   pts = lab.points.map(p => [p[0], p[1]]);
+  region = lab.region || null;
   status = lab.status; startedFrom = lab.started_from || "";
   document.getElementById("note").value = lab.note || "";
   history = []; dirty = false;
@@ -92,8 +94,34 @@ function draw() {
       ctx.lineWidth = 1.5; ctx.strokeStyle = "#000"; ctx.stroke();
     }
   }
-  document.getElementById("count").textContent = pts.length;
+  const rg = dragStart && dragNow ? normRect(dragStart, dragNow) : region;
+  if (rg) {
+    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.fillRect(0, 0, cv.width, rg[1] * z);
+    ctx.fillRect(0, (rg[1] + rg[3]) * z, cv.width, cv.height - (rg[1] + rg[3]) * z);
+    ctx.fillRect(0, rg[1] * z, rg[0] * z, rg[3] * z);
+    ctx.fillRect((rg[0] + rg[2]) * z, rg[1] * z, cv.width - (rg[0] + rg[2]) * z, rg[3] * z);
+    ctx.lineWidth = 2; ctx.strokeStyle = "#ffd400"; ctx.strokeRect(rg[0] * z, rg[1] * z, rg[2] * z, rg[3] * z);
+  }
+  document.getElementById("count").textContent = region ? pts.filter(([x, y]) => x >= region[0] && x < region[0] + region[2] && y >= region[1] && y < region[1] + region[3]).length + " in region of " + pts.length : pts.length;
 }
+
+function normRect(a, b) {
+  const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
+  return [x, y, Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])];
+}
+function canvasXY(e) {
+  const r = cv.getBoundingClientRect(), z = zoom();
+  return [Math.max(0, Math.min(img.width - 1, (e.clientX - r.left) / z)), Math.max(0, Math.min(img.height - 1, (e.clientY - r.top) / z))];
+}
+cv.addEventListener("mousedown", e => { if (img && e.shiftKey) { dragStart = canvasXY(e); dragNow = dragStart; e.preventDefault(); } });
+cv.addEventListener("mousemove", e => { if (dragStart) { dragNow = canvasXY(e); draw(); } });
+window.addEventListener("mouseup", () => {
+  if (!dragStart) return;
+  const rc = normRect(dragStart, dragNow); dragStart = null; dragNow = null;
+  if (rc[2] >= 40 && rc[3] >= 40) { region = rc.map(v => Math.round(v * 10) / 10); changed(); } else draw();
+});
+document.getElementById("clearregion").onclick = () => { region = null; changed(); };
 
 function msg(t) { document.getElementById("msg").textContent = t; }
 
@@ -104,7 +132,7 @@ function changed() {
 }
 
 cv.addEventListener("click", e => {
-  if (!img) return;
+  if (!img || e.shiftKey) return;
   const r = cv.getBoundingClientRect(), z = zoom();
   const x = (e.clientX - r.left) / z, y = (e.clientY - r.top) / z;
   if (x < 0 || y < 0 || x >= img.width || y >= img.height) return;
@@ -118,7 +146,7 @@ async function save(st) {
   if (cur < 0) return;
   clearTimeout(timer);
   const c = crops[cur];
-  const body = { points: pts, status: st, note: document.getElementById("note").value, started_from: startedFrom };
+  const body = { points: pts, status: st, note: document.getElementById("note").value, started_from: startedFrom, region: region };
   const res = await fetch("/api/labels/" + c.crop_id, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const out = await res.json();
   if (res.ok) { dirty = false; status = st; msg(`saved ${out.saved} points (${st})`); loadList(); }
