@@ -28,3 +28,7 @@ The check **after the first epoch** (continue or stop) uses every 5th val frame 
 
 Alternatives & why not: training from scratch (far beyond the cap); judging on test clips where B is known to fail (tuning on test).
 Open issues: whether the team accepts these limits; clean validation would need B trained without the val clips.
+
+## Second run: more epochs (written before it started, 2026-12-01)
+One run of **5 epochs** from the released weights, same config and seed (the learning-rate decay spans the 5 epochs, so it does not resume the 1-epoch run). Expected about 50 minutes of training and 20 to 30 of validation; about 0.6 of the 8 GPU hours were used before it.
+Both fine-tuned weights are compared with the released ones on all 3,000 val frames. **Chosen:** among those with normal-val F1 at most 0.01 below the released weights and small-scale F1 at least 0.03 above them, the one with the higher small-scale F1; within 0.005 of each other, the 1-epoch weights (less training). Test is scored only after this choice, once.
