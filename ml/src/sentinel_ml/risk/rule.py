@@ -26,12 +26,15 @@ class RuleConfig:
     convergence_weight: float = 0.0
     convergence_ref: float | None = None  # 1/s
     horizon_s: float = 0.0  # seconds of density trend added before scoring; 0 = no projection
+    smooth_ticks: int = 1  # mean of the zone's density over this many latest ticks; 1 = none (0045)
 
     def __post_init__(self) -> None:
         if not self.critical_density > 0:
             raise ValueError("critical_density must be positive")
         if not 0 < self.threshold <= 1 or self.persist_ticks < 1:
             raise ValueError("threshold must be in (0, 1] and persist_ticks at least 1")
+        if self.smooth_ticks < 1:
+            raise ValueError("smooth_ticks must be at least 1")
         if self.convergence_weight < 0 or self.horizon_s < 0:
             raise ValueError("convergence_weight and horizon_s cannot be negative")
         if self.convergence_weight > 0 and not (self.convergence_ref or 0) > 0:
@@ -44,6 +47,19 @@ class RuleConfig:
         if unknown:
             raise ValueError(f"unknown settings {sorted(unknown)}")
         return cls(**data)
+
+
+def smooth_density(values: np.ndarray, valid: np.ndarray,
+                   ticks: int) -> tuple[np.ndarray, np.ndarray]:
+    """Trailing mean of each zone's valid density over the latest ``ticks`` ticks (decision 0045).
+
+    ``values`` and ``valid`` are (ticks held, rows, cols), oldest first, as ``WindowBuffer.stack``
+    gives them. A zone stays valid only where its newest tick is valid.
+    """
+    values, valid = np.asarray(values, float)[-ticks:], np.asarray(valid, bool)[-ticks:]
+    n = valid.sum(axis=0)
+    mean = np.where(valid, np.nan_to_num(values), 0.0).sum(axis=0) / np.maximum(n, 1)
+    return mean, valid[-1]
 
 
 def rule_score(density: np.ndarray, density_valid: np.ndarray, convergence: np.ndarray,

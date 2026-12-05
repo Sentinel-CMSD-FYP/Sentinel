@@ -31,7 +31,7 @@ from sentinel_ml.features.engine import FeatureEngine, Layers
 from sentinel_ml.features.units import ground_for
 
 from .persistence import AlertPersistence
-from .rule import RuleConfig, rule_score
+from .rule import RuleConfig, rule_score, smooth_density
 
 FIELDS = ["risk", "flag", "history", "count_source", "stop_go_valid",
           *(f"why_{n}" for n in FEATURE_NAMES)]
@@ -143,7 +143,11 @@ class RiskModule:
 
         scored = step.scored
         if self.scorer is None:
-            risk, why = rule_score(*feature("density"), *feature("convergence"), self.rule,
+            density = feature("density")
+            if self.rule.smooth_ticks > 1:  # decision 0045: less of A's noise from tick to tick
+                density = smooth_density(*self._engine.window.stack("density"),
+                                         self.rule.smooth_ticks)
+            risk, why = rule_score(*density, *feature("convergence"), self.rule,
                                    *feature("density_trend"))
         else:
             lags = getattr(self.scorer, "lags", 0)
