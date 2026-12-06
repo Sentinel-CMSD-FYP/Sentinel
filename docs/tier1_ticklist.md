@@ -170,3 +170,11 @@ Live soak of the four real videos (2026.12.02, decision 0035 section 12): 10 min
 sample age p95 1328 ms (pass), end to end latency p95 median 1398 ms (target 1000, FAIL), GPU memory
 flat at 12173 MiB, 2 alerts raised (zone c A-1003, zone a A-1004). Upload of real04 through the
 tunnel: 38.8 MB in 38.4 s, scale measured (2 fits, 8.6 s).
+
+
+## Added 2026.12.06: real footage hand labelled points (decision 0046)
+
+* 13 development crops (real01 x 5, real02 x 8, 5,803 heads) labelled by hand by Mahid and Ahmar and scored on a Kaggle T4 (the 4000 Ada is gone; accuracy only, no latency rows changed).
+* Model A (product layer, `finetune_e4` plus QNRF maximum): count error 3.7% in total (real01 8.4% over, real02 4.7% under), MAE 46.6 per crop, mean relative error per crop 13.0% (median 6.4%) without the near empty crop. Worst crops: real01_f575 32% over, real02_f125 62% under. Development clips only; real03 and real04 have no point labels.
+* Model B (released): point F1 0.053 at 10 px (precision 0.897, recall 0.027), 175 of 5,803 heads found, count error 97%. Row 5 (B point F1) now has a real footage figure; it stays a gap against DroneCrowd because no numeric target was set.
+* No fine tune of A or B on these labels (decision 0046). Row 28 is unchanged: no labelled risk events exist.
